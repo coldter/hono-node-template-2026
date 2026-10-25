@@ -12,8 +12,8 @@ services:
     image: axllent/mailpit:v1.30
     restart: unless-stopped
     ports:
-      - "8026:8025"  # Web UI (8025 is taken, using 8026)
-      - "1025:1025"  # SMTP
+      - "8026:8025" # Web UI (8025 is taken, using 8026)
+      - "1025:1025" # SMTP
     volumes:
       - mailpit_data:/data
     environment:

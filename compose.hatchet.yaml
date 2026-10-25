@@ -4,7 +4,7 @@
 # Default Admin User Credentials:
 # Email: admin@example.com
 # Password: Admin123!!
-# Engine v0.105.2 - pin matches @hatchet-dev/typescript-sdk 1.29.2
+# Engine v0.110.5 - paired with @hatchet-dev/typescript-sdk 1.43.0
 name: hatchet-lite
 services:
   postgres:
@@ -18,13 +18,13 @@ services:
     volumes:
       - hatchet_lite_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -d hatchet -U hatchet"]
+      test: [ "CMD-SHELL", "pg_isready -d hatchet -U hatchet" ]
       interval: 10s
       timeout: 10s
       retries: 5
       start_period: 10s
   hatchet-lite:
-    image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:v0.105.2
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:v0.110.5
     ports:
       - "8888:8888"
       - "7077:7077"

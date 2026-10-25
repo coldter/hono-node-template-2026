@@ -5,7 +5,7 @@ import { URL } from "node:url";
 import type { UserConfig } from "@hey-api/openapi-ts";
 import type { Plugin, ViteDevServer } from "vite";
 import * as z from "zod/mini";
-import { openApiConfig } from "../openapi-ts.config";
+import { openApiConfig } from "../openapi-ts.config.ts";
 
 const isValidUrl = (str: string) => {
   try {

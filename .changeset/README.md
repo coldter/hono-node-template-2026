@@ -32,6 +32,7 @@ It asks three things and writes a file like `.changeset/silly-otters-jump.md`:
 
 ```md
 ---
+
 "server": minor
 "web": patch
 ---

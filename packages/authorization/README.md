@@ -129,10 +129,10 @@ import {
 
 type AppEnv = { Variables: { principal: AppPrincipal | null } };
 
-export const authorize = createAuthorize<typeof authorization.resources, AppEnv>(
-  authorization,
-  { resolvePrincipal: (c) => c.get("principal") ?? null }
-);
+export const authorize = createAuthorize<
+  typeof authorization.resources,
+  AppEnv
+>(authorization, { resolvePrincipal: (c) => c.get("principal") ?? null });
 
 app.get("/users", authorize("user", "list"), listUsers);
 
@@ -165,13 +165,13 @@ A principal holding a `systemAdminRoles` role bypasses tenancy checks for polici
 
 ## Conditions
 
-| Builder | Checks |
-| --- | --- |
-| `whereOwner()` | `resolveOwner(resource) === principal.id`. Requires `resolveOwner` on the resource. |
-| `whereTargetIsSelf()` | `resource.id === principal.id`. |
-| `where(predicate, opts?)` | Custom predicate over `{ principal, resource }`. Defaults to `requires_resource`; pass `{ effect: "principal_only" }` for resource-independent checks. |
-| `withOrgRole(...)` | `principal.organization.role` is one of the listed org roles. Requires `resolveOrganization` on the resource. |
-| `whereCondition(condition)` | Attaches a prebuilt condition. Used by global policies with `principalNotActive()`. |
+| Builder                     | Checks                                                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `whereOwner()`              | `resolveOwner(resource) === principal.id`. Requires `resolveOwner` on the resource.                                                                    |
+| `whereTargetIsSelf()`       | `resource.id === principal.id`.                                                                                                                        |
+| `where(predicate, opts?)`   | Custom predicate over `{ principal, resource }`. Defaults to `requires_resource`; pass `{ effect: "principal_only" }` for resource-independent checks. |
+| `withOrgRole(...)`          | `principal.organization.role` is one of the listed org roles. Requires `resolveOrganization` on the resource.                                          |
+| `whereCondition(condition)` | Attaches a prebuilt condition. Used by global policies with `principalNotActive()`.                                                                    |
 
 `.to(...)` is required before conditions can be added. `allow()` and `deny()` return a stage that exposes only `to(...)`.
 

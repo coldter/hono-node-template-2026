@@ -89,14 +89,14 @@ changelogs.
 
 ## Structure
 
-| Path                      | Purpose                                        |
-| ------------------------- | ---------------------------------------------- |
-| `apps/server`             | Main Hono API with OpenAPI + Drizzle/Postgres  |
-| `apps/web`                | React SPA (TanStack Router/Query, Zustand)     |
-| `packages/authorization`  | Policy/RBAC evaluation engine                  |
-| `packages/db`             | Drizzle schema, client, IDs, and migrations    |
-| `packages/shared`         | Shared runtime constants, types, and helpers   |
-| `packages/email`          | React Email templates + transport utilities    |
+| Path                     | Purpose                                       |
+| ------------------------ | --------------------------------------------- |
+| `apps/server`            | Main Hono API with OpenAPI + Drizzle/Postgres |
+| `apps/web`               | React SPA (TanStack Router/Query, Zustand)    |
+| `packages/authorization` | Policy/RBAC evaluation engine                 |
+| `packages/db`            | Drizzle schema, client, IDs, and migrations   |
+| `packages/shared`        | Shared runtime constants, types, and helpers  |
+| `packages/email`         | React Email templates + transport utilities   |
 
 ## Tech Stack
 

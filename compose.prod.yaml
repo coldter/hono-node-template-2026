@@ -27,7 +27,7 @@ services:
   db:
     image: postgis/postgis:18-3.6
     restart: always
-    command: ["-c", "wal_level=logical"]
+    command: [ "-c", "wal_level=logical" ]
     environment:
       PGDATA: /var/lib/postgresql/data/pgdata
       POSTGRES_DB: ${POSTGRES_DB}
@@ -37,7 +37,7 @@ services:
       - pg_data:/var/lib/postgresql/data
       - ./docker/db/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -d ${POSTGRES_DB} -U ${POSTGRES_USER}"]
+      test: [ "CMD-SHELL", "pg_isready -d ${POSTGRES_DB} -U ${POSTGRES_USER}" ]
       interval: 10s
       timeout: 10s
       retries: 5
@@ -48,11 +48,11 @@ services:
   redis:
     image: redis:8.0-alpine
     restart: always
-    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    command: [ "redis-server", "--maxmemory-policy", "noeviction" ]
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [ "CMD", "redis-cli", "ping" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -82,7 +82,7 @@ services:
       context: .
       dockerfile: deploy/Dockerfile
       target: server
-    command: ["bunx", "drizzle-kit", "migrate"]
+    command: [ "bunx", "drizzle-kit", "migrate" ]
     working_dir: /app/apps/server
     restart: "no"
     environment:
@@ -154,7 +154,11 @@ services:
       OTEL_LOGS_ENDPOINT: ${OTEL_LOGS_ENDPOINT:-}
       OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/status/ready || exit 1"]
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://localhost:3000/api/status/ready || exit 1",
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -174,7 +178,7 @@ services:
 
   hatchet-postgres:
     image: postgres:15.6
-    profiles: ["hatchet"]
+    profiles: [ "hatchet" ]
     restart: always
     command: postgres -c 'max_connections=1000'
     environment:
@@ -184,7 +188,7 @@ services:
     volumes:
       - hatchet_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -d hatchet -U hatchet"]
+      test: [ "CMD-SHELL", "pg_isready -d hatchet -U hatchet" ]
       interval: 10s
       timeout: 10s
       retries: 5
@@ -194,7 +198,7 @@ services:
 
   hatchet-migration:
     image: ghcr.io/hatchet-dev/hatchet/hatchet-migrate:v0.105.2
-    profiles: ["hatchet"]
+    profiles: [ "hatchet" ]
     restart: "no"
     command: /hatchet/hatchet-migrate
     environment:
@@ -207,7 +211,7 @@ services:
 
   hatchet-setup:
     image: ghcr.io/hatchet-dev/hatchet/hatchet-admin:v0.105.2
-    profiles: ["hatchet"]
+    profiles: [ "hatchet" ]
     restart: on-failure
     command: /hatchet/hatchet-admin quickstart --skip certs --generated-config-dir /hatchet/config --overwrite=false
     environment:
@@ -233,7 +237,7 @@ services:
 
   hatchet-engine:
     image: ghcr.io/hatchet-dev/hatchet/hatchet-engine:v0.105.2
-    profiles: ["hatchet"]
+    profiles: [ "hatchet" ]
     restart: always
     command: /hatchet/hatchet-engine --config /hatchet/config
     environment:
@@ -255,7 +259,7 @@ services:
 
   hatchet-dashboard:
     image: ghcr.io/hatchet-dev/hatchet/hatchet-dashboard:v0.105.2
-    profiles: ["hatchet"]
+    profiles: [ "hatchet" ]
     restart: always
     command: sh -c "sh ./entrypoint.sh --config /hatchet/config"
     environment:
@@ -293,7 +297,7 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:2019/config/"]
+      test: [ "CMD", "wget", "-qO-", "http://localhost:2019/config/" ]
       interval: 30s
       timeout: 5s
       retries: 3

@@ -139,19 +139,18 @@ export function isHeaderSafe(headerName: string): boolean {
   return false;
 }
 
-export function redactSensitiveFields<T extends RedactableRecord>(
-  record: T
-): T {
+export function redactSensitiveFields(
+  record: Record<string, unknown>
+): RedactableRecord {
   const entries = Object.entries(record).map(([key, value]) => [
     key,
     SENSITIVE_BODY_FIELD_SET.has(key) ? REDACTED : redactValue(value),
   ]);
 
-  // SAFETY: every key is rebuilt from the input record, with values replaced only by the redaction marker or by a parsed value of the same domain.
-  return Object.fromEntries(entries) as T;
+  return Object.fromEntries(entries);
 }
 
-function redactValue(value: RedactableValue): RedactableValue {
+function redactValue(value: unknown): RedactableValue {
   if (Array.isArray(value)) {
     return value.map(redactValue);
   }

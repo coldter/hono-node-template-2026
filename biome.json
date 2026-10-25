@@ -79,7 +79,7 @@
         "useConsistentMethodSignatures": "off"
       },
       "nursery": {
-        "useSortedClasses": "off"
+        "useTailwindSortedClasses": "off"
       },
       "complexity": {
         "noExcessiveCognitiveComplexity": "off"
@@ -88,5 +88,17 @@
         "useImportExtensions": "off"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/web/src/modules/ui/**"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noLabelWithoutControl": "off"
+          }
+        }
+      }
+    }
+  ]
 }

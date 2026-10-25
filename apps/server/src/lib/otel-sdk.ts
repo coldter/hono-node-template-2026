@@ -46,7 +46,7 @@ export async function initializeOpenTelemetry(): Promise<void> {
     import("@opentelemetry/sdk-logs"),
     import("@opentelemetry/sdk-metrics"),
     import("@opentelemetry/sdk-node"),
-    import("@opentelemetry/sdk-trace-base"),
+    import("@opentelemetry/sdk-trace"),
   ]);
 
   if (env.NODE_ENV === "development") {
@@ -57,16 +57,16 @@ export async function initializeOpenTelemetry(): Promise<void> {
 
   const spanProcessor = (() => {
     if (env.OTEL_TRACES_ENDPOINT) {
-      return new BatchSpanProcessor(
-        new OTLPTraceExporter({
+      return new BatchSpanProcessor({
+        exporter: new OTLPTraceExporter({
           headers: env.OTEL_EXPORTER_OTLP_HEADERS,
           timeoutMillis: EXPORTER_TIMEOUT_MS,
           url: env.OTEL_TRACES_ENDPOINT,
-        })
-      );
+        }),
+      });
     }
     if (env.NODE_ENV === "development") {
-      return new BatchSpanProcessor(new ConsoleSpanExporter());
+      return new BatchSpanProcessor({ exporter: new ConsoleSpanExporter() });
     }
     pipelineWarnings.push(
       "OTEL traces pipeline disabled: OTEL_TRACES_ENDPOINT is not set"
