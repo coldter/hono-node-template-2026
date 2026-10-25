@@ -1,17 +1,11 @@
 import { firstOrThrow } from "@repo/db";
 import { accounts, sessions, users } from "@repo/db/schema";
-import {
-  and,
-  arrayContains,
-  count,
-  eq,
-  ilike,
-  or,
-  type SQL,
-} from "drizzle-orm";
+import { and, arrayContains, count, eq, ilike, or } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
-import { db, type Executor } from "@/db";
+import { db } from "@/db";
+import type { Executor } from "@/db";
 import type { AuditContext } from "@/lib/audit-context";
 import { AUDIT_EVENTS, TARGET_TYPES } from "@/modules/audit-logs/constants";
 import { auditLogService } from "@/modules/audit-logs/service";
@@ -54,7 +48,9 @@ export const userService = {
       if (!existing) {
         throw new UserNotFoundError(id);
       }
+
       previousStatus = existing.status;
+
       const updatedUsers = await tx
         .update(users)
         .set({
@@ -160,7 +156,9 @@ export const userService = {
       if (!existing) {
         throw new UserNotFoundError(id);
       }
+
       previousStatus = existing.status;
+
       const updatedUsers = await tx
         .update(users)
         .set({
@@ -206,6 +204,7 @@ export const userService = {
       const nameMatch = ilike(users.name, searchPattern);
       const emailMatch = ilike(users.email, searchPattern);
       const searchCondition = or(nameMatch, emailMatch);
+
       if (searchCondition) {
         conditions.push(searchCondition);
       }
@@ -282,6 +281,7 @@ export const userService = {
       .from(users)
       .where(eq(users.id, id))
       .limit(1);
+
     return row ?? null;
   },
 
@@ -291,6 +291,7 @@ export const userService = {
       .from(users)
       .where(eq(users.id, id))
       .limit(1);
+
     return user ?? null;
   },
 
@@ -315,6 +316,7 @@ export const userService = {
       .from(users)
       .where(eq(users.id, id))
       .limit(1);
+
     return user ?? null;
   },
 
@@ -336,7 +338,9 @@ export const userService = {
       if (!existing) {
         throw new UserNotFoundError(id);
       }
+
       previousStatus = existing.status;
+
       const updatedUsers = await tx
         .update(users)
         .set({
@@ -368,7 +372,7 @@ export const userService = {
     await onUserStatusChange(id, USER_STATUS.ACTIVE, previousStatus, null);
   },
 
-  async update(
+  update(
     id: string,
     input: UpdateUserInput,
     actorId: string,
@@ -436,7 +440,7 @@ export const userService = {
     });
   },
 
-  async updateRoles(
+  updateRoles(
     id: string,
     input: UpdateUserRolesInput,
     actorId: string,

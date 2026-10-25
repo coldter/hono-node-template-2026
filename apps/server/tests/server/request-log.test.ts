@@ -1,16 +1,18 @@
 import { Hono } from "hono";
 import { requestId } from "hono/request-id";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import type { Env } from "@/lib/context";
 import { logger } from "@/lib/logger";
 
 const httpLogger = logger.child({ label: "Http-Request" });
 const logSpy = vi.spyOn(httpLogger, "log").mockReturnValue(httpLogger);
+
 vi.spyOn(logger, "child").mockReturnValue(httpLogger);
 
 const { requestLogMiddleware } = await import("@/middlewares/request-log");
 
-function makeApp() {
+const makeApp = () => {
   const app = new Hono<Env>();
   app.use(requestId());
   app.use(requestLogMiddleware);
@@ -20,22 +22,22 @@ function makeApp() {
     throw new Error("boom");
   });
   app.onError((_err, c) => c.json({ error: true }, 500));
-  return app;
-}
 
-beforeEach(() => {
-  logSpy.mockClear();
-});
+  return app;
+};
 
 describe("requestLogMiddleware", () => {
-  it("should log the request shape, level by status, and skip health paths", async () => {
+  beforeEach(() => {
+    logSpy.mockClear();
+  });
+
+  it("should log the request shape of successful requests", async () => {
     const app = makeApp();
 
     const ok = await app.request("/api/users/42");
 
     expect(ok.status).toBe(200);
-    expect(logSpy).toHaveBeenCalledTimes(1);
-    expect(logSpy).toHaveBeenCalledWith(
+    expect(logSpy).toHaveBeenCalledExactlyOnceWith(
       "info",
       "request completed",
       expect.objectContaining({
@@ -47,6 +49,10 @@ describe("requestLogMiddleware", () => {
         status: 200,
       })
     );
+  });
+
+  it("should log server errors at error level", async () => {
+    const app = makeApp();
 
     const boom = await app.request("/boom");
 
@@ -56,6 +62,10 @@ describe("requestLogMiddleware", () => {
       "request completed",
       expect.objectContaining({ status: 500 })
     );
+  });
+
+  it("should log unmatched routes at warn level", async () => {
+    const app = makeApp();
 
     const missing = await app.request("/nope");
 
@@ -65,8 +75,10 @@ describe("requestLogMiddleware", () => {
       "request completed",
       expect.objectContaining({ status: 404 })
     );
+  });
 
-    logSpy.mockClear();
+  it("should skip health paths", async () => {
+    const app = makeApp();
 
     const health = await app.request("/api/status");
 

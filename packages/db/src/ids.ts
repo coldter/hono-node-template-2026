@@ -23,25 +23,24 @@ const MODEL_PREFIXES = {
   verification: ID_PREFIXES.verification,
 } satisfies Record<string, IdPrefix>;
 
-export function generatePrefixedCuid<P extends string>(
+export const generatePrefixedCuid = <P extends string>(
   prefix: P
-): `${P}_${string}` {
+): `${P}_${string}` => {
   const timestampSeconds = Math.floor(Date.now() / 1000);
   const timestampHex = timestampSeconds.toString(16).toLowerCase();
 
   const randomBytes = new Uint8Array(8);
   crypto.getRandomValues(randomBytes);
 
-  const randomHex = Array.from(randomBytes)
+  const randomHex = [...randomBytes]
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 
   return `${prefix}_${timestampHex}${randomHex}`;
-}
+};
 
-function isIdModel(model: string): model is keyof typeof MODEL_PREFIXES {
-  return Object.hasOwn(MODEL_PREFIXES, model);
-}
+const isIdModel = (model: string): model is keyof typeof MODEL_PREFIXES =>
+  Object.hasOwn(MODEL_PREFIXES, model);
 
 export const generateIdForModel = (model: string) =>
   generatePrefixedCuid(isIdModel(model) ? MODEL_PREFIXES[model] : "ent");

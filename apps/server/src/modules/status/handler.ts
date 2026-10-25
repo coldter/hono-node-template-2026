@@ -6,11 +6,12 @@ import { getRedis, isRedisEnabled } from "@/lib/redis";
 import { defaultHook } from "@/utils/default-hook";
 
 import statusRoutes from "./routes";
-import { checkReadiness, type ReadinessChecks } from "./service";
+import { checkReadiness } from "./service";
+import type { ReadinessChecks } from "./service";
 
 export type ReadinessCheck = () => Promise<ReadinessChecks>;
 
-export function createStatusHandler(check: ReadinessCheck) {
+export const createStatusHandler = (check: ReadinessCheck) => {
   const app = new OpenAPIHono<Env>({ defaultHook });
 
   return app
@@ -20,12 +21,14 @@ export function createStatusHandler(check: ReadinessCheck) {
     .openapi(statusRoutes.getReadiness, async (c) => {
       const checks = await check();
       const ready = checks.database && checks.redis !== false;
+
       if (!ready) {
         return c.json({ checks, status: "unavailable" as const }, 503);
       }
+
       return c.json({ checks, status: "ok" as const }, 200);
     });
-}
+};
 
 const statusHandler = createStatusHandler(() =>
   checkReadiness({

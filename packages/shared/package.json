@@ -12,7 +12,7 @@
     "./brand": "./src/brand.ts"
   },
   "scripts": {
-    "check-types": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {

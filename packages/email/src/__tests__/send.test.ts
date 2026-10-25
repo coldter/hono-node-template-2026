@@ -1,111 +1,108 @@
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { createEmailSender } from "../lib/send";
+import type { SendEmailParams } from "../lib/send";
 import { createTransport } from "../transports";
+import type {
+  CreateNodemailerTransporter,
+  EmailTransport,
+  MailTransporter,
+  SendEmailResult,
+} from "../transports";
 
 interface DummyProps {
   name: string;
 }
 
-function DummyTemplate({ name }: DummyProps) {
-  return createElement("div", null, `Hello ${name}`);
-}
+type EmailSender = <T>(
+  params: SendEmailParams<T>
+) => Promise<{ messageId?: string }>;
 
-function createFakeTransporter(sendMail: () => Promise<{ messageId: string }>) {
-  return {
-    close: vi.fn(),
-    sendMail: vi.fn(sendMail),
-  };
-}
+const DummyTemplate = ({ name }: DummyProps) =>
+  createElement("div", null, `Hello ${name}`);
 
-const MANAGED_ENV_KEYS = [
-  "BRAND_PRIMARY_COLOR",
-  "EMAIL_FROM",
-  "EMAIL_FROM_NAME",
-  "EMAIL_PROVIDER",
-  "NODE_ENV",
-  "SMTP_HOST",
-  "SMTP_PASS",
-  "SMTP_PORT",
-  "SMTP_SECURE",
-  "SMTP_USER",
-] as const;
+const createMessageTransporter = (messageId: string): MailTransporter => ({
+  close: vi.fn<() => void>(),
+  sendMail: vi
+    .fn<MailTransporter["sendMail"]>()
+    .mockResolvedValue({ messageId }),
+});
 
-const initialEnv = new Map(
-  MANAGED_ENV_KEYS.map((key) => [key, process.env[key]])
-);
+const createFailingTransporter = (error: Error): MailTransporter => ({
+  close: vi.fn<() => void>(),
+  sendMail: vi.fn<MailTransporter["sendMail"]>().mockRejectedValue(error),
+});
 
-function restoreEnv(): void {
-  for (const key of MANAGED_ENV_KEYS) {
-    const value = initialEnv.get(key);
-    if (value === undefined) {
-      delete process.env[key];
-    } else {
-      process.env[key] = value;
-    }
+const createStubSender = (result: SendEmailResult) =>
+  createEmailSender(() => ({
+    close: vi.fn<() => void>(),
+    send: vi.fn<EmailTransport["send"]>().mockResolvedValue(result),
+  }));
+
+const SMTP_DEFAULTS = {
+  SMTP_HOST: "smtp.example.com",
+  SMTP_PASS: "smtp-pass",
+  SMTP_PORT: "587",
+  SMTP_SECURE: "false",
+  SMTP_USER: "smtp-user",
+};
+
+const setSmtpEnv = (overrides: Partial<typeof SMTP_DEFAULTS> = {}): void => {
+  const values = { ...SMTP_DEFAULTS, ...overrides };
+
+  for (const [key, value] of Object.entries(values)) {
+    vi.stubEnv(key, value);
   }
-}
+};
 
-function setSmtpEnv(overrides: Record<string, string> = {}): void {
-  process.env.SMTP_HOST = "smtp.example.com";
-  process.env.SMTP_PORT = "587";
-  process.env.SMTP_USER = "smtp-user";
-  process.env.SMTP_PASS = "smtp-pass";
-  process.env.SMTP_SECURE = "false";
+const createTransporter = vi.fn<CreateNodemailerTransporter>();
 
-  for (const [key, value] of Object.entries(overrides)) {
-    process.env[key] = value;
-  }
-}
+let sender: EmailSender;
 
-const createTransporter = vi.fn();
-
-let sender: ReturnType<typeof createEmailSender>;
-
-async function sendDummy(
-  emailSender: ReturnType<typeof createEmailSender> = sender
-) {
-  return emailSender<DummyProps>({
+const sendDummy = (emailSender: EmailSender = sender) =>
+  emailSender<DummyProps>({
     props: { name: "Ada" },
     subject: "Hello",
     template: DummyTemplate,
     to: "ada@example.com",
   });
-}
 
-function tlsMismatchError(): Error {
-  return Object.assign(new Error("wrong version number"), {
+const socketHandshakeError = (message: string, reason?: string): Error =>
+  Object.assign(new Error(message), {
     code: "ESOCKET",
     command: "CONN",
-    reason: "wrong version number",
+    reason,
   });
-}
 
-const CONSOLE_MESSAGE_ID_PATTERN = /^console-/;
-const NO_EMAIL_TRANSPORT_PATTERN = /No email transport is configured/;
+const CONSOLE_MESSAGE_ID_PATTERN = /^console-/u;
+const NO_EMAIL_TRANSPORT_PATTERN = /No email transport is configured/u;
+
 const CONSOLE_PROVIDER_PATTERN =
-  /EMAIL_PROVIDER="console" is not allowed in production/;
-const SMTP_PORT_PATTERN = /SMTP_PORT/;
-const SMTP_SECURE_PATTERN = /SMTP_SECURE/;
+  /EMAIL_PROVIDER="console" is not allowed in production/u;
 
-beforeEach(() => {
-  restoreEnv();
-  createTransporter.mockReset();
-  sender = createEmailSender((config) =>
-    createTransport(config, createTransporter)
-  );
-  vi.spyOn(console, "log").mockImplementation(() => undefined);
-  vi.spyOn(console, "warn").mockImplementation(() => undefined);
-});
-
-afterEach(() => {
-  restoreEnv();
-  vi.restoreAllMocks();
-});
+const SMTP_PORT_PATTERN = /SMTP_PORT/u;
+const SMTP_SECURE_PATTERN = /SMTP_SECURE/u;
 
 describe("sendEmail", () => {
-  test("falls back to the console transport outside production", async () => {
-    delete process.env.SMTP_HOST;
+  beforeEach(() => {
+    vi.unstubAllEnvs();
+    vi.stubEnv("EMAIL_PROVIDER", undefined);
+    createTransporter.mockReset();
+    sender = createEmailSender((config) =>
+      createTransport(config, createTransporter)
+    );
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("falls back to the console transport outside production", async () => {
+    vi.stubEnv("SMTP_HOST", undefined);
 
     const result = await sendDummy();
 
@@ -113,207 +110,201 @@ describe("sendEmail", () => {
     expect(createTransporter).not.toHaveBeenCalled();
   });
 
-  test("returns the messageId, caches the transport, and rebuilds it when the SMTP password rotates", async () => {
+  it("returns the messageId and reuses the cached transport for unchanged SMTP settings", async () => {
     setSmtpEnv({ SMTP_PASS: "first-pass" });
-    const firstTransporter = createFakeTransporter(async () => ({
-      messageId: "first-message-id",
-    }));
-    const secondTransporter = createFakeTransporter(async () => ({
-      messageId: "second-message-id",
-    }));
-    createTransporter
-      .mockReturnValueOnce(firstTransporter)
-      .mockReturnValueOnce(secondTransporter);
 
-    await expect(sendDummy()).resolves.toEqual({
+    const transporter = createMessageTransporter("first-message-id");
+
+    createTransporter.mockReturnValue(transporter);
+
+    await expect(sendDummy()).resolves.toStrictEqual({
       messageId: "first-message-id",
     });
-    await expect(sendDummy()).resolves.toEqual({
+    await expect(sendDummy()).resolves.toStrictEqual({
       messageId: "first-message-id",
     });
 
-    expect(createTransporter).toHaveBeenCalledTimes(1);
+    expect(createTransporter).toHaveBeenCalledOnce();
     expect(createTransporter.mock.calls[0]?.[0]).toMatchObject({
       requireTLS: false,
       tls: { minVersion: "TLSv1.2" },
     });
-    expect(firstTransporter.sendMail).toHaveBeenCalledTimes(2);
+    expect(transporter.sendMail).toHaveBeenCalledTimes(2);
+  });
 
-    process.env.SMTP_PASS = "second-pass";
+  it("rebuilds the transport when the SMTP password rotates", async () => {
+    setSmtpEnv({ SMTP_PASS: "first-pass" });
 
-    await expect(sendDummy()).resolves.toEqual({
+    const firstTransporter = createMessageTransporter("first-message-id");
+    const secondTransporter = createMessageTransporter("second-message-id");
+
+    createTransporter
+      .mockReturnValueOnce(firstTransporter)
+      .mockReturnValueOnce(secondTransporter);
+
+    await expect(sendDummy()).resolves.toStrictEqual({
+      messageId: "first-message-id",
+    });
+
+    vi.stubEnv("SMTP_PASS", "second-pass");
+
+    await expect(sendDummy()).resolves.toStrictEqual({
       messageId: "second-message-id",
     });
 
     expect(createTransporter).toHaveBeenCalledTimes(2);
-    expect(firstTransporter.close).toHaveBeenCalledTimes(1);
+    expect(firstTransporter.close).toHaveBeenCalledOnce();
     expect(secondTransporter.close).not.toHaveBeenCalled();
   });
 
-  test("propagates API errors and thrown delivery errors", async () => {
+  it("propagates API errors and thrown delivery errors", async () => {
     const apiError = new Error("SMTP API rejected the message");
-    const apiSender = createEmailSender(() => ({
-      close: vi.fn(),
-      send: async () => ({ error: apiError, success: false }),
-    }));
+
+    const apiSender = createStubSender({ error: apiError, success: false });
 
     await expect(sendDummy(apiSender)).rejects.toBe(apiError);
 
-    const silentSender = createEmailSender(() => ({
-      close: vi.fn(),
-      send: async () => ({ success: false }),
-    }));
+    const silentSender = createStubSender({ success: false });
 
-    await expect(sendDummy(silentSender)).rejects.toEqual(
+    await expect(sendDummy(silentSender)).rejects.toStrictEqual(
       new Error("Email delivery failed")
     );
 
     setSmtpEnv();
     createTransporter.mockReturnValue(
-      createFakeTransporter(async () => {
-        throw new Error("SMTP delivery failed");
-      })
+      createFailingTransporter(new Error("SMTP delivery failed"))
     );
 
     await expect(sendDummy()).rejects.toThrow("SMTP delivery failed");
   });
 
-  test("enforces production transport policy and validates SMTP settings", async () => {
-    process.env.NODE_ENV = "production";
-    delete process.env.SMTP_HOST;
+  it("requires a configured transport in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SMTP_HOST", undefined);
 
     await expect(sendDummy()).rejects.toThrow(NO_EMAIL_TRANSPORT_PATTERN);
 
-    process.env.EMAIL_PROVIDER = "console";
+    vi.stubEnv("EMAIL_PROVIDER", "console");
 
     await expect(sendDummy()).rejects.toThrow(CONSOLE_PROVIDER_PATTERN);
+  });
 
-    delete process.env.EMAIL_PROVIDER;
-    process.env.SMTP_PORT = "70000";
+  it("validates SMTP settings in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SMTP_HOST", undefined);
+    vi.stubEnv("SMTP_PORT", "70000");
 
     await expect(sendDummy()).rejects.toThrow(SMTP_PORT_PATTERN);
 
-    process.env.SMTP_PORT = "not-a-port";
+    vi.stubEnv("SMTP_PORT", "not-a-port");
 
     await expect(sendDummy()).rejects.toThrow(SMTP_PORT_PATTERN);
 
-    delete process.env.SMTP_PORT;
-    process.env.SMTP_SECURE = "sometimes";
+    vi.stubEnv("SMTP_PORT", undefined);
+    vi.stubEnv("SMTP_SECURE", "sometimes");
 
     await expect(sendDummy()).rejects.toThrow(SMTP_SECURE_PATTERN);
 
     setSmtpEnv();
     createTransporter.mockReturnValue(
-      createFakeTransporter(async () => ({ messageId: "prod-message-id" }))
+      createMessageTransporter("prod-message-id")
     );
 
-    await expect(sendDummy()).resolves.toEqual({
+    await expect(sendDummy()).resolves.toStrictEqual({
       messageId: "prod-message-id",
     });
-    expect(createTransporter.mock.calls[0]?.[0]).toMatchObject({
-      requireTLS: true,
-      tls: { minVersion: "TLSv1.2" },
-    });
+    expect(
+      createTransporter.mock.calls.map(([options]) => ({
+        requireTLS: options.requireTLS,
+        secure: options.secure,
+        tls: options.tls,
+      }))
+    ).toStrictEqual([
+      { requireTLS: true, secure: false, tls: { minVersion: "TLSv1.2" } },
+    ]);
   });
 
-  test("upgrades an insecure transport on a TLS mismatch and never downgrades a secure one", async () => {
+  it("upgrades an insecure transport on a TLS mismatch and keeps the upgraded one", async () => {
     setSmtpEnv({ SMTP_SECURE: "false" });
-    const failingTransporter = createFakeTransporter(async () => {
-      throw Object.assign(
-        new Error(
-          "error:100000f7:SSL routines:OPENSSL_internal:WRONG_VERSION_NUMBER"
-        ),
-        {
-          code: "ESOCKET",
-          command: "CONN",
-          reason: "WRONG_VERSION_NUMBER",
-        }
-      );
-    });
-    const upgradedTransporter = createFakeTransporter(async () => ({
-      messageId: "upgraded-message-id",
-    }));
+
+    const failingTransporter = createFailingTransporter(
+      socketHandshakeError(
+        "error:100000f7:SSL routines:OPENSSL_internal:WRONG_VERSION_NUMBER",
+        "WRONG_VERSION_NUMBER"
+      )
+    );
+
     createTransporter
       .mockReturnValueOnce(failingTransporter)
-      .mockReturnValueOnce(upgradedTransporter);
+      .mockReturnValueOnce(createMessageTransporter("upgraded-message-id"));
 
-    await expect(sendDummy()).resolves.toEqual({
+    await expect(sendDummy()).resolves.toStrictEqual({
       messageId: "upgraded-message-id",
     });
-    expect(createTransporter).toHaveBeenCalledTimes(2);
-    expect(createTransporter.mock.calls[1]?.[0]).toMatchObject({
-      secure: true,
-    });
-    expect(failingTransporter.close).toHaveBeenCalledTimes(1);
+    expect(
+      createTransporter.mock.calls.map(([options]) => ({
+        requireTLS: options.requireTLS,
+        secure: options.secure,
+      }))
+    ).toStrictEqual([
+      { requireTLS: false, secure: false },
+      { requireTLS: false, secure: true },
+    ]);
+    expect(failingTransporter.close).toHaveBeenCalledOnce();
 
-    await expect(sendDummy()).resolves.toEqual({
+    await expect(sendDummy()).resolves.toStrictEqual({
       messageId: "upgraded-message-id",
     });
-    expect(createTransporter).toHaveBeenCalledTimes(2);
+    expect(
+      createTransporter.mock.calls.map(([options]) => options.secure)
+    ).toStrictEqual([false, true]);
+  });
 
-    createTransporter.mockClear();
-    process.env.SMTP_SECURE = "true";
+  it("never downgrades a secure transport on a TLS mismatch", async () => {
+    setSmtpEnv({ SMTP_SECURE: "true" });
     createTransporter.mockReturnValue(
-      createFakeTransporter(async () => {
-        throw tlsMismatchError();
-      })
+      createFailingTransporter(
+        socketHandshakeError("wrong version number", "wrong version number")
+      )
     );
 
     await expect(sendDummy()).rejects.toThrow("wrong version number");
-    expect(createTransporter).toHaveBeenCalledTimes(1);
+    expect(createTransporter).toHaveBeenCalledOnce();
     expect(createTransporter.mock.calls[0]?.[0]).toMatchObject({
       secure: true,
     });
+  });
 
-    process.env.SMTP_SECURE = "false";
-    createTransporter.mockClear();
-    const reasonOnlySender = createEmailSender((config) =>
-      createTransport(config, createTransporter)
-    );
+  it("upgrades when only the socket reason reports a TLS mismatch", async () => {
+    setSmtpEnv({ SMTP_SECURE: "false" });
+
     createTransporter
       .mockReturnValueOnce(
-        createFakeTransporter(async () => {
-          throw Object.assign(new Error("TLS handshake failed"), {
-            code: "ESOCKET",
-            command: "CONN",
-            reason: "wrong version number",
-          });
-        })
+        createFailingTransporter(
+          socketHandshakeError("TLS handshake failed", "wrong version number")
+        )
       )
-      .mockReturnValueOnce(
-        createFakeTransporter(async () => ({
-          messageId: "reason-only-message-id",
-        }))
-      );
+      .mockReturnValueOnce(createMessageTransporter("reason-only-message-id"));
 
-    await expect(sendDummy(reasonOnlySender)).resolves.toEqual({
+    await expect(sendDummy()).resolves.toStrictEqual({
       messageId: "reason-only-message-id",
     });
     expect(createTransporter).toHaveBeenCalledTimes(2);
     expect(createTransporter.mock.calls[1]?.[0]).toMatchObject({
       secure: true,
     });
+  });
 
-    createTransporter.mockClear();
-    const messageOnlySender = createEmailSender((config) =>
-      createTransport(config, createTransporter)
-    );
+  it("upgrades when only the socket message reports a TLS mismatch", async () => {
+    setSmtpEnv({ SMTP_SECURE: "false" });
+
     createTransporter
       .mockReturnValueOnce(
-        createFakeTransporter(async () => {
-          throw Object.assign(new Error("wrong version number"), {
-            code: "ESOCKET",
-            command: "CONN",
-          });
-        })
+        createFailingTransporter(socketHandshakeError("wrong version number"))
       )
-      .mockReturnValueOnce(
-        createFakeTransporter(async () => ({
-          messageId: "message-only-message-id",
-        }))
-      );
+      .mockReturnValueOnce(createMessageTransporter("message-only-message-id"));
 
-    await expect(sendDummy(messageOnlySender)).resolves.toEqual({
+    await expect(sendDummy()).resolves.toStrictEqual({
       messageId: "message-only-message-id",
     });
     expect(createTransporter).toHaveBeenCalledTimes(2);

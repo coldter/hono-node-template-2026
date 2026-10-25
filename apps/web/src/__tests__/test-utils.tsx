@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { type RenderOptions, render } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import type { RenderOptions } from "@testing-library/react";
 import type * as React from "react";
 
-export function createTestQueryClient() {
-  return new QueryClient({
+export const createTestQueryClient = () =>
+  new QueryClient({
     defaultOptions: {
       mutations: {
         retry: false,
@@ -15,34 +16,33 @@ export function createTestQueryClient() {
       },
     },
   });
-}
 
-type TestProviderProps = {
+interface TestProviderProps {
   children: React.ReactNode;
   queryClient?: QueryClient;
-};
-
-function AllProviders({ children, queryClient }: TestProviderProps) {
-  return (
-    <QueryClientProvider client={queryClient ?? createTestQueryClient()}>
-      {children}
-    </QueryClientProvider>
-  );
 }
+
+const AllProviders = ({ children, queryClient }: TestProviderProps) => (
+  <QueryClientProvider client={queryClient ?? createTestQueryClient()}>
+    {children}
+  </QueryClientProvider>
+);
 
 type TestRenderOptions = Omit<RenderOptions, "wrapper"> & {
   queryClient?: QueryClient;
 };
 
-function customRender(ui: React.ReactElement, options?: TestRenderOptions) {
+const customRender = (ui: React.ReactElement, options?: TestRenderOptions) => {
   const { queryClient, ...renderOptions } = options ?? {};
+
   return render(ui, {
     wrapper: ({ children }: TestProviderProps) => (
       <AllProviders queryClient={queryClient}>{children}</AllProviders>
     ),
     ...renderOptions,
   });
-}
+};
 
 export * from "@testing-library/react";
+
 export { customRender as render };

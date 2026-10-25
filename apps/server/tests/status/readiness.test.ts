@@ -1,11 +1,14 @@
+import { setTimeout as delay } from "node:timers/promises";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+
 import type { Executor } from "@/db";
 import { createStatusHandler } from "@/modules/status/handler";
-import {
-  checkReadiness,
-  type ReadinessChecks,
-  type ReadinessDependencies,
+import { checkReadiness } from "@/modules/status/service";
+import type {
+  ReadinessChecks,
+  ReadinessDependencies,
 } from "@/modules/status/service";
 
 const readinessBodySchema = z.object({
@@ -16,37 +19,34 @@ const readinessBodySchema = z.object({
   status: z.enum(["ok", "unavailable"]),
 });
 
-function fakeDatabase(execute: () => Promise<void>): Executor {
+const fakeDatabase = (execute: () => Promise<void>): Executor =>
   // SAFETY: the readiness probe only calls db.execute and awaits it, so the proxy answering every member with the probe is a complete double for that call path.
-  return new Proxy({} as Executor, { get: () => execute });
-}
+  new Proxy({} as Executor, { get: () => execute });
 
-function redisDependencies(options: {
+const redisDependencies = (options: {
   enabled: boolean;
   ping: () => Promise<string>;
-}): ReadinessDependencies["redis"] {
-  return {
-    getClient: async () => ({ ping: options.ping }),
-    isEnabled: () => options.enabled,
-  };
-}
-
-function handlerFor(dependencies: ReadinessDependencies, timeoutMs?: number) {
-  return createStatusHandler(() => checkReadiness(dependencies, timeoutMs));
-}
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.resetModules();
+}): ReadinessDependencies["redis"] => ({
+  getClient: () => Promise.resolve({ ping: options.ping }),
+  isEnabled: () => options.enabled,
 });
+
+const handlerFor = (dependencies: ReadinessDependencies, timeoutMs?: number) =>
+  createStatusHandler(() => checkReadiness(dependencies, timeoutMs));
 
 const redisUnset = redisDependencies({
   enabled: false,
-  ping: async () => "PONG",
+  ping: () => Promise.resolve("PONG"),
 });
-const databaseUp = () => fakeDatabase(async () => {});
+
+const databaseUp = () => fakeDatabase(() => Promise.resolve());
 
 describe("GET /ready", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
   it("maps every database and redis probe outcome to 200 or 503", async () => {
     const scenarios: {
       dependencies: ReadinessDependencies;
@@ -68,7 +68,9 @@ describe("GET /ready", () => {
       },
       {
         dependencies: {
-          database: fakeDatabase(() => new Promise<void>(() => undefined)),
+          database: fakeDatabase(() =>
+            delay(60_000, undefined, { ref: false })
+          ),
           redis: redisUnset,
         },
         expected: { checks: { database: false, redis: null }, status: 503 },
@@ -91,7 +93,10 @@ describe("GET /ready", () => {
       {
         dependencies: {
           database: databaseUp(),
-          redis: redisDependencies({ enabled: true, ping: async () => "PONG" }),
+          redis: redisDependencies({
+            enabled: true,
+            ping: () => Promise.resolve("PONG"),
+          }),
         },
         expected: { checks: { database: true, redis: true }, status: 200 },
       },
@@ -105,7 +110,7 @@ describe("GET /ready", () => {
         ).request("/ready");
 
         expect(response.status).toBe(scenario.expected.status);
-        expect(readinessBodySchema.parse(await response.json())).toEqual({
+        expect(readinessBodySchema.parse(await response.json())).toStrictEqual({
           checks: scenario.expected.checks,
           status: scenario.expected.status === 200 ? "ok" : "unavailable",
         });
@@ -117,13 +122,13 @@ describe("GET /ready", () => {
     vi.stubEnv("REDIS_URL", "");
     vi.resetModules();
 
-    const { default: freshStatusHandler } = await import(
-      "@/modules/status/handler"
-    );
+    const { default: freshStatusHandler } =
+      await import("@/modules/status/handler");
+
     const res = await freshStatusHandler.request("/ready");
 
     expect(res.status).toBe(200);
-    expect(readinessBodySchema.parse(await res.json())).toEqual({
+    expect(readinessBodySchema.parse(await res.json())).toStrictEqual({
       checks: { database: true, redis: null },
       status: "ok",
     });
@@ -131,13 +136,15 @@ describe("GET /ready", () => {
     vi.stubEnv("REDIS_URL", "redis://127.0.0.1:1");
     vi.resetModules();
 
-    const { default: unreachableRedisHandler } = await import(
-      "@/modules/status/handler"
-    );
+    const { default: unreachableRedisHandler } =
+      await import("@/modules/status/handler");
+
     const unreachableRes = await unreachableRedisHandler.request("/ready");
 
     expect(unreachableRes.status).toBe(503);
-    expect(readinessBodySchema.parse(await unreachableRes.json())).toEqual({
+    expect(
+      readinessBodySchema.parse(await unreachableRes.json())
+    ).toStrictEqual({
       checks: { database: true, redis: false },
       status: "unavailable",
     });

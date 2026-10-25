@@ -1,4 +1,6 @@
+/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy -- strict boolean assertions are intentional */
 import { describe, expect, it } from "vitest";
+
 import { principalNotActive } from "../conditions";
 import { AuthorizationError } from "../errors";
 import { createAuthSchema } from "../schema";
@@ -49,9 +51,9 @@ const inactivePrincipal: Principal = {
 };
 
 describe("buildRegistry", () => {
-  it("enforces allow, deny, owner, and global policies", async () => {
+  it("allows admin actions and owner-scoped views", async () => {
     const adminList = await registry.can(adminPrincipal, "test", "list");
-    expect(adminList).toEqual({
+    expect(adminList).toStrictEqual({
       allowed: true,
       matchedPolicy: "allow:admin:*",
     });
@@ -59,14 +61,18 @@ describe("buildRegistry", () => {
     const ownView = await registry.can(userPrincipal, "test", "view", {
       resource: { createdBy: "usr_1", id: "res_1" },
     });
-    expect(ownView).toEqual({
+
+    expect(ownView).toStrictEqual({
       allowed: true,
       matchedPolicy: "allow:user:view,update:whereOwner",
     });
+  });
 
+  it("denies non-owner views and actions without an allow policy", async () => {
     const otherView = await registry.can(userPrincipal, "test", "view", {
       resource: { createdBy: "usr_other", id: "res_1" },
     });
+
     expect(otherView).toMatchObject({
       allowed: false,
       reason: "NO_MATCHING_POLICY",
@@ -77,10 +83,13 @@ describe("buildRegistry", () => {
       allowed: false,
       reason: "NO_MATCHING_POLICY",
     });
+  });
 
+  it("applies self-target denies only to the targeted principal", async () => {
     const selfDelete = await registry.can(adminPrincipal, "test", "delete", {
       resource: { createdBy: "usr_admin", id: "usr_admin" },
     });
+
     expect(selfDelete).toMatchObject({
       allowed: false,
       reason: "EXPLICIT_DENY",
@@ -89,8 +98,11 @@ describe("buildRegistry", () => {
     const otherDelete = await registry.can(adminPrincipal, "test", "delete", {
       resource: { createdBy: "usr_other", id: "res_2" },
     });
-    expect(otherDelete.allowed).toBe(true);
 
+    expect(otherDelete.allowed).toBe(true);
+  });
+
+  it("applies global deny policies to inactive principals", async () => {
     const inactive = await registry.can(inactivePrincipal, "test", "list");
     expect(inactive).toMatchObject({ allowed: false, reason: "GLOBAL_DENY" });
   });
@@ -116,39 +128,43 @@ describe("buildRegistry", () => {
     expect(capabilities["test:delete"]).toBe(false);
   });
 
-  it("denies unknown resources, actions, and prototype keys without throwing", async () => {
-    // @ts-expect-error
+  it("denies unknown resources and actions without throwing", async () => {
+    // @ts-expect-error: "fly" is not a declared action; must fail closed.
     const unknownAction = await registry.can(adminPrincipal, "test", "fly");
-    expect(unknownAction).toEqual({
+    expect(unknownAction).toStrictEqual({
       allowed: false,
       reason: "NO_MATCHING_POLICY",
     });
 
-    // @ts-expect-error
+    // @ts-expect-error: "ghost" is not a registered resource; must fail closed.
     const unknownResource = await registry.can(adminPrincipal, "ghost", "list");
-    expect(unknownResource).toEqual({
+    expect(unknownResource).toStrictEqual({
       allowed: false,
       reason: "NO_MATCHING_POLICY",
     });
+  });
 
+  it("denies prototype keys used as resources and actions", async () => {
     const toStringResource = await registry.can(
       adminPrincipal,
-      // @ts-expect-error
+      // @ts-expect-error: "toString" is not a registered resource.
       "toString",
       "list"
     );
-    expect(toStringResource).toEqual({
+
+    expect(toStringResource).toStrictEqual({
       allowed: false,
       reason: "NO_MATCHING_POLICY",
     });
 
     const constructorResource = await registry.can(
       adminPrincipal,
-      // @ts-expect-error
+      // @ts-expect-error: "constructor" is not a registered resource.
       "constructor",
       "list"
     );
-    expect(constructorResource).toEqual({
+
+    expect(constructorResource).toStrictEqual({
       allowed: false,
       reason: "NO_MATCHING_POLICY",
     });
@@ -156,10 +172,11 @@ describe("buildRegistry", () => {
     const toStringAction = await registry.can(
       adminPrincipal,
       "test",
-      // @ts-expect-error
+      // @ts-expect-error: "toString" is not a declared action.
       "toString"
     );
-    expect(toStringAction).toEqual({
+
+    expect(toStringAction).toStrictEqual({
       allowed: false,
       reason: "NO_MATCHING_POLICY",
     });
@@ -167,10 +184,11 @@ describe("buildRegistry", () => {
     const constructorAction = await registry.can(
       adminPrincipal,
       "test",
-      // @ts-expect-error
+      // @ts-expect-error: "constructor" is not a declared action.
       "constructor"
     );
-    expect(constructorAction).toEqual({
+
+    expect(constructorAction).toStrictEqual({
       allowed: false,
       reason: "NO_MATCHING_POLICY",
     });
@@ -249,11 +267,13 @@ describe("org scoping through the registry", () => {
     const ownerDelete = await orgRegistry.can(orgOwner, "project", "delete", {
       resource: project,
     });
+
     expect(ownerDelete.allowed).toBe(true);
 
     const wrongOrg = await orgRegistry.can(orgMember, "project", "list", {
       resource: otherOrgProject,
     });
+
     expect(wrongOrg).toMatchObject({
       allowed: false,
       reason: "TENANT_MISMATCH",
@@ -267,6 +287,7 @@ describe("org scoping through the registry", () => {
         resource: project,
       }
     );
+
     expect(missingOrgContext).toMatchObject({
       allowed: false,
       reason: "ORG_CONTEXT_MISSING",
@@ -278,6 +299,7 @@ describe("org scoping through the registry", () => {
       "delete",
       { resource: otherOrgProject }
     );
+
     expect(systemAdminBypass.allowed).toBe(true);
   });
 });

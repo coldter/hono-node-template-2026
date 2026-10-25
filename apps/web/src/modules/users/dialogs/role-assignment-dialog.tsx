@@ -20,6 +20,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/modules/ui/form";
+
 import { RoleMultiSelect } from "../components/role-multi-select";
 import { useUpdateUserRolesMutation } from "../query";
 import type { User, UserDetail } from "../types";
@@ -36,11 +37,11 @@ interface RoleAssignmentDialogProps {
   user: User | UserDetail;
 }
 
-export function RoleAssignmentDialog({
+export const RoleAssignmentDialog = ({
   user,
   open,
   onOpenChange,
-}: RoleAssignmentDialogProps) {
+}: RoleAssignmentDialogProps) => {
   const updateMutation = useUpdateUserRolesMutation();
 
   const form = useForm<RolesFormValues>({
@@ -67,6 +68,7 @@ export function RoleAssignmentDialog({
     } catch {
       return;
     }
+
     onOpenChange(false);
   };
 
@@ -90,7 +92,7 @@ export function RoleAssignmentDialog({
                   <FormLabel>Roles</FormLabel>
                   <FormControl>
                     <RoleMultiSelect
-                      onChange={field.onChange}
+                      onChange={(roleSlugs) => field.onChange(roleSlugs)}
                       value={field.value}
                     />
                   </FormControl>
@@ -116,4 +118,4 @@ export function RoleAssignmentDialog({
       </DialogContent>
     </Dialog>
   );
-}
+};

@@ -6,6 +6,8 @@ import { sessionQueryOptions } from "@/query/session-query";
 import { useAlertStore } from "@/store/alert";
 import { useUserStore } from "@/store/user";
 
+const ProtectedLayout = () => <AuthenticatedLayout />;
+
 export const Route = createFileRoute("/(protected)")({
   beforeLoad: async ({ context, location }) => {
     const session =
@@ -35,7 +37,3 @@ export const Route = createFileRoute("/(protected)")({
   },
   component: ProtectedLayout,
 });
-
-function ProtectedLayout() {
-  return <AuthenticatedLayout />;
-}

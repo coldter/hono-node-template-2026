@@ -1,4 +1,5 @@
 import type { PushEventOptions } from "@hatchet-dev/typescript-sdk/clients/event/event-client";
+
 import { env } from "@/env";
 import { getHatchet } from "@/lib/hatchet";
 import { logger } from "@/lib/logger";
@@ -22,12 +23,12 @@ export type EventFieldValue =
   | EventFieldValue[]
   | { [key: string]: EventFieldValue };
 
-export type EventFieldChange = {
+export interface EventFieldChange {
   readonly from: EventFieldValue;
   readonly to: EventFieldValue;
-};
+}
 
-export type EventPayloads = {
+export interface EventPayloads {
   [EVENTS.USER_CREATED]: {
     userId: string;
     email: string;
@@ -48,19 +49,23 @@ export type EventPayloads = {
   [EVENTS.NOTIFICATION_PUSH_SEND]: {
     notificationId: string;
   };
-};
+}
 
-export type PushEventResult = { success: boolean; error?: Error };
+export interface PushEventResult {
+  success: boolean;
+  error?: Error;
+}
 
-export async function pushEvent<K extends keyof EventPayloads>(
+export const pushEvent = async <K extends keyof EventPayloads>(
   eventName: K,
   payload: EventPayloads[K],
   options?: PushEventOptions
-): Promise<PushEventResult> {
+): Promise<PushEventResult> => {
   const hatchet = getHatchet();
 
   if (!hatchet) {
     logger.debug(`Hatchet disabled, skipping event: ${eventName}`);
+
     return { success: true };
   }
 
@@ -69,6 +74,7 @@ export async function pushEvent<K extends keyof EventPayloads>(
     await hatchet.events.push(eventName, payload, options);
     recordHatchetEventPush(eventName, "success");
     logger.debug(`Event pushed: ${eventName}`, { payload });
+
     return { success: true };
   } catch (error) {
     recordHatchetEventPush(eventName, "failure");
@@ -92,17 +98,18 @@ export async function pushEvent<K extends keyof EventPayloads>(
 
     return { error: err, success: false };
   }
-}
+};
 
-export async function pushEvents<K extends keyof EventPayloads>(
+export const pushEvents = async <K extends keyof EventPayloads>(
   eventName: K,
   payloads: EventPayloads[K][],
   options?: PushEventOptions
-): Promise<PushEventResult> {
+): Promise<PushEventResult> => {
   const hatchet = getHatchet();
 
   if (!hatchet) {
     logger.debug(`Hatchet disabled, skipping bulk events: ${eventName}`);
+
     return { success: true };
   }
 
@@ -119,6 +126,7 @@ export async function pushEvents<K extends keyof EventPayloads>(
     logger.debug(`Bulk events pushed: ${eventName}`, {
       count: payloads.length,
     });
+
     return { success: true };
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));
@@ -141,4 +149,4 @@ export async function pushEvents<K extends keyof EventPayloads>(
 
     return { error: err, success: false };
   }
-}
+};

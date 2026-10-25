@@ -1,5 +1,7 @@
+import { getRouteApi } from "@tanstack/react-router";
 import { flexRender, functionalUpdate, useTable } from "@tanstack/react-table";
 import { useEffect, useState } from "react";
+
 import type { NavigateFn } from "@/hooks/use-table-url-state";
 import { useTableUrlState } from "@/hooks/use-table-url-state";
 import { DataTablePagination, dataTableFeatures } from "@/modules/data-table";
@@ -14,22 +16,26 @@ import {
   TableHeader,
   TableRow,
 } from "@/modules/ui/table";
-import { Route } from "@/routes/(protected)/audit-logs/index";
+
 import { AuditLogDetailSheet } from "../detail";
 import { useAuditLogsQuery } from "../query";
-import { type AuditLog, auditLogsColumns } from "./columns";
+import { auditLogsColumns } from "./columns";
+import type { AuditLog } from "./columns";
 import { AuditLogsFilters } from "./filters";
 import { AuditLogsHeader } from "./header";
 
-export function AuditLogsTable() {
-  const routeNavigate = Route.useNavigate();
-  const search = Route.useSearch();
+const auditLogsRoute = getRouteApi("/(protected)/audit-logs/");
+
+export const AuditLogsTable = () => {
+  const routeNavigate = auditLogsRoute.useNavigate();
+  const search = auditLogsRoute.useSearch();
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
   const tableNavigate: NavigateFn = ({ search: searchUpdate, replace }) => {
     if (searchUpdate === true) {
       routeNavigate({ replace, search: true });
+
       return;
     }
 
@@ -90,10 +96,10 @@ export function AuditLogsTable() {
     state: { pagination, sorting },
   });
 
-  function handleRowClick(log: AuditLog) {
+  const handleRowClick = (log: AuditLog) => {
     setSelectedLog(log);
     setDetailOpen(true);
-  }
+  };
 
   const renderContent = () => {
     if (isError) {
@@ -105,6 +111,7 @@ export function AuditLogsTable() {
     }
 
     const { rows } = table.getRowModel();
+
     if (rows.length === 0) {
       return (
         <TableEmpty
@@ -126,7 +133,6 @@ export function AuditLogsTable() {
             handleRowClick(row.original);
           }
         }}
-        role="button"
         tabIndex={0}
       >
         {row.getVisibleCells().map((cell) => (
@@ -175,4 +181,4 @@ export function AuditLogsTable() {
       />
     </div>
   );
-}
+};

@@ -6,17 +6,20 @@ import { db } from "@/db";
 import { env } from "@/env";
 import { hashPassword } from "@/modules/auth/helpers/argon2id";
 import { SYSTEM_ROLES } from "@/modules/auth/roles";
+
 import { defaultAdminUser } from "../fixtures";
 import { isUserSeeded } from "../utils";
 
 export const userSeed = async () => {
   if (env.NODE_ENV === "production") {
     console.error("Not allowed in production.");
+
     return;
   }
 
   if (await isUserSeeded()) {
     console.warn("Users table is not empty - skipping seed");
+
     return;
   }
 
@@ -38,6 +41,7 @@ export const userSeed = async () => {
 
   if (!user) {
     console.error("Failed to create admin user");
+
     return;
   }
 

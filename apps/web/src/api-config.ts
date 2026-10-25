@@ -12,6 +12,7 @@ export const createClientConfig: CreateClientConfig = (baseConfig) => ({
     }
 
     let json: unknown;
+
     try {
       json = await response.json();
     } catch (error) {
@@ -21,6 +22,7 @@ export const createClientConfig: CreateClientConfig = (baseConfig) => ({
         error instanceof Error ? error : undefined
       );
     }
+
     throw ApiError.fromResponse(response, json);
   },
   responseStyle: "data",

@@ -2,7 +2,8 @@ import { notifications, pushTokens } from "@repo/db/schema";
 import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { EVENTS, type EventPayloads } from "@/lib/events";
+import { EVENTS } from "@/lib/events";
+import type { EventPayloads } from "@/lib/events";
 import { getPushProvider } from "@/lib/firebase";
 import { isHatchetEnabled, requireHatchet } from "@/lib/hatchet";
 import { logger } from "@/lib/logger";
@@ -12,11 +13,16 @@ import { registerWorkflow } from "@/worker";
 type PushNotificationInput =
   EventPayloads[typeof EVENTS.NOTIFICATION_PUSH_SEND];
 
-type PushNotificationOutput = {
+interface PushNotificationOutput {
+  [taskName: string]: {
+    deliveredCount: number;
+    failedCount: number;
+    sent: boolean;
+  };
   sendPush: { sent: boolean; deliveredCount: number; failedCount: number };
-};
+}
 
-function createPushNotificationWorkflow() {
+const createPushNotificationWorkflow = () => {
   const hatchet = requireHatchet();
 
   const workflow = hatchet.workflow<
@@ -54,6 +60,7 @@ function createPushNotificationWorkflow() {
         taskLogger.warn("Notification is not in pending status, skipping", {
           status: notification.status,
         });
+
         return { deliveredCount: 0, failedCount: 0, sent: false };
       }
 
@@ -101,16 +108,19 @@ function createPushNotificationWorkflow() {
               },
               token: pushToken.token,
             });
+
             return { error: undefined, pushToken, result } as const;
-          } catch (err) {
-            return { error: err, pushToken, result: undefined } as const;
+          } catch (error) {
+            return { error, pushToken, result: undefined } as const;
           }
         })
       );
 
-      const invalidTokens: Array<{ id: string; token: string }> = [];
+      const invalidTokens: { id: string; token: string }[] = [];
+
       for (const settled of sendResults) {
         const { pushToken, result, error } = settled;
+
         if (error !== undefined || result === undefined) {
           failedCount += 1;
           taskLogger.warn("Push failed for device", {
@@ -146,6 +156,7 @@ function createPushNotificationWorkflow() {
             notificationService.deletePushTokenByToken(token)
           )
         );
+
         for (const { id } of invalidTokens) {
           taskLogger.info("Removed invalid push token", { tokenId: id });
         }
@@ -175,7 +186,7 @@ function createPushNotificationWorkflow() {
   });
 
   return workflow;
-}
+};
 
 if (isHatchetEnabled()) {
   registerWorkflow(createPushNotificationWorkflow());

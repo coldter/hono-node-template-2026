@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+
 import { useAuthorization } from "@/hooks/use-authorization";
 
 interface AuthorizedProps {
@@ -7,11 +8,11 @@ interface AuthorizedProps {
   fallback?: ReactNode;
 }
 
-export function Authorized({
+export const Authorized = ({
   capability,
   children,
   fallback = null,
-}: AuthorizedProps) {
+}: AuthorizedProps) => {
   const { capabilities, isLoading } = useAuthorization();
 
   if (isLoading) {
@@ -23,4 +24,4 @@ export function Authorized({
   }
 
   return children;
-}
+};

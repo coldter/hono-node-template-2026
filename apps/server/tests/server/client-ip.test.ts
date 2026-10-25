@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+
 import { resolveRateLimitKey } from "@/lib/client-ip";
 
-describe("resolveRateLimitKey", () => {
+describe(resolveRateLimitKey, () => {
   it("should resolve forwarded, remote, and missing client IPs", () => {
     expect(
       resolveRateLimitKey({

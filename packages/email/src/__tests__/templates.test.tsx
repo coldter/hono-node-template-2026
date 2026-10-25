@@ -1,11 +1,12 @@
 import { render } from "@react-email/render";
-import { describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
+
 import { NotificationEmail } from "../templates/notification";
 import { TwoFactorOtpEmail } from "../templates/two-factor-otp";
 import { VerificationOtpEmail } from "../templates/verification-otp";
 
 describe("Email templates", () => {
-  test("NotificationEmail renders the action button only when actionUrl is set", async () => {
+  it("NotificationEmail renders the action button when actionUrl is set", async () => {
     const withAction = await render(
       <NotificationEmail
         actionLabel="View Invitation"
@@ -21,7 +22,9 @@ describe("Email templates", () => {
     );
     expect(withAction).toContain("https://example.com/shares/123");
     expect(withAction).toContain("View Invitation");
+  });
 
+  it("NotificationEmail omits the action button when actionUrl is unset", async () => {
     const withoutAction = await render(
       <NotificationEmail
         body="Just letting you know your statement is ready."
@@ -36,7 +39,7 @@ describe("Email templates", () => {
     expect(withoutAction).not.toContain("View Details");
   });
 
-  test("TwoFactorOtpEmail renders the code and device metadata only when present", async () => {
+  it("TwoFactorOtpEmail renders the code and device metadata when present", async () => {
     const withMetadata = await render(
       <TwoFactorOtpEmail
         expiresIn="3 minutes"
@@ -52,7 +55,9 @@ describe("Email templates", () => {
     expect(withMetadata).toContain("192.168.1.1");
     expect(withMetadata).toContain("Chrome on macOS");
     expect(withMetadata).toContain("Sign-in attempt details");
+  });
 
+  it("TwoFactorOtpEmail omits the device metadata when absent", async () => {
     const withoutMetadata = await render(
       <TwoFactorOtpEmail expiresIn="3 minutes" otp="654321" userName="Ada" />
     );
@@ -61,7 +66,7 @@ describe("Email templates", () => {
     expect(withoutMetadata).not.toContain("Sign-in attempt details");
   });
 
-  test("VerificationOtpEmail renders the type-specific title and code", async () => {
+  it("VerificationOtpEmail renders the type-specific title and code", async () => {
     const html = await render(
       <VerificationOtpEmail
         expiresIn="10 minutes"

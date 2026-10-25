@@ -1,19 +1,21 @@
 import { SearchIcon } from "lucide-react";
-import { useSearchBar } from "@/context/search-provider";
+
+import { useSearchBar } from "@/context/search-context";
 import { cn } from "@/lib/utils";
 import { Button } from "@/modules/ui/button";
 
-type SearchProps = {
+interface SearchProps {
   className?: string;
   type?: React.HTMLInputTypeAttribute;
   placeholder?: string;
-};
+}
 
-export function Search({
+export const Search = ({
   className = "",
   placeholder = "Search",
-}: SearchProps) {
+}: SearchProps) => {
   const { setOpen } = useSearchBar();
+
   return (
     <Button
       className={cn(
@@ -34,4 +36,4 @@ export function Search({
       </kbd>
     </Button>
   );
-}
+};

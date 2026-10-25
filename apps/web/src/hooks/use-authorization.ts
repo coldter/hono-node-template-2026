@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+
 import { getAuthorizationCapabilities } from "@/api.gen/sdk.gen";
 
 const EMPTY_CAPABILITIES: Record<string, boolean> = {};
@@ -7,6 +8,7 @@ const EMPTY_CAPABILITIES: Record<string, boolean> = {};
 export const capabilitiesQueryOptions = queryOptions({
   queryFn: async () => {
     const response = await getAuthorizationCapabilities();
+
     return response.capabilities;
   },
   queryKey: ["authorization", "capabilities"],
@@ -14,7 +16,7 @@ export const capabilitiesQueryOptions = queryOptions({
   staleTime: 60 * 1000,
 });
 
-export function useAuthorization() {
+export const useAuthorization = () => {
   const query = useQuery(capabilitiesQueryOptions);
 
   const capabilities = useMemo(
@@ -27,4 +29,4 @@ export function useAuthorization() {
     isLoading: query.isLoading,
     refetch: query.refetch,
   };
-}
+};

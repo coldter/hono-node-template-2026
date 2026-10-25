@@ -1,35 +1,32 @@
-import {
-  type Attributes,
-  type Span,
-  type SpanOptions,
-  SpanStatusCode,
-  trace,
-} from "@opentelemetry/api";
+import { SpanStatusCode, trace } from "@opentelemetry/api";
+import type { Attributes, Span, SpanOptions } from "@opentelemetry/api";
 import type { Context } from "hono";
+
 import type { Env } from "@/lib/context";
+
 import {
   OTEL_ENABLED,
   redactSensitiveFields,
   SERVICE_NAME,
 } from "./otel-config";
 
-export function getTracer() {
-  return trace.getTracer(SERVICE_NAME);
-}
+export const getTracer = () => trace.getTracer(SERVICE_NAME);
 
-export async function withSpan<T>(
+export const withSpan = <T>(
   name: string,
   fn: (span: Span) => Promise<T>,
   options?: SpanOptions
-): Promise<T> {
+): Promise<T> => {
   if (!OTEL_ENABLED) {
     const tracer = trace.getTracer(SERVICE_NAME);
+
     return fn(tracer.startSpan(name));
   }
 
   const tracer = getTracer();
 
   const safeOptions: SpanOptions = { ...options };
+
   if (options?.attributes) {
     safeOptions.attributes = redactSensitiveFields(options.attributes);
   }
@@ -38,6 +35,7 @@ export async function withSpan<T>(
     try {
       const result = await fn(span);
       span.end();
+
       return result;
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));
@@ -54,42 +52,45 @@ export async function withSpan<T>(
       throw error;
     }
   });
-}
+};
 
-export function setSpanAttributes(attributes: Attributes): void {
+export const setSpanAttributes = (attributes: Attributes): void => {
   if (!OTEL_ENABLED) {
     return;
   }
 
   const span = trace.getActiveSpan();
+
   if (!span) {
     return;
   }
 
   const sanitized = redactSensitiveFields(attributes);
   span.setAttributes(sanitized);
-}
+};
 
-export function addSpanEvent(name: string, attributes?: Attributes): void {
+export const addSpanEvent = (name: string, attributes?: Attributes): void => {
   if (!OTEL_ENABLED) {
     return;
   }
 
   const span = trace.getActiveSpan();
+
   if (!span) {
     return;
   }
 
   const sanitized = attributes ? redactSensitiveFields(attributes) : undefined;
   span.addEvent(name, sanitized);
-}
+};
 
-export function recordSpanException(error: Error): void {
+export const recordSpanException = (error: Error): void => {
   if (!OTEL_ENABLED) {
     return;
   }
 
   const span = trace.getActiveSpan();
+
   if (!span) {
     return;
   }
@@ -100,50 +101,53 @@ export function recordSpanException(error: Error): void {
     code: SpanStatusCode.ERROR,
     message: error.message,
   });
-}
+};
 
-export function startSpan(name: string, options?: SpanOptions): Span {
+export const startSpan = (name: string, options?: SpanOptions): Span => {
   if (!OTEL_ENABLED) {
     const tracer = trace.getTracer(SERVICE_NAME);
+
     return tracer.startSpan(name);
   }
 
   const tracer = getTracer();
 
   const safeOptions: SpanOptions = { ...options };
+
   if (options?.attributes) {
     safeOptions.attributes = redactSensitiveFields(options.attributes);
   }
 
   return tracer.startSpan(name, safeOptions);
-}
+};
 
-export function getTraceId(): string | undefined {
+export const getTraceId = (): string | undefined => {
   if (!OTEL_ENABLED) {
     return;
   }
 
   const span = trace.getActiveSpan();
+
   if (!span) {
     return;
   }
 
   return span.spanContext().traceId;
-}
+};
 
-export function getSpanId(): string | undefined {
+export const getSpanId = (): string | undefined => {
   if (!OTEL_ENABLED) {
     return;
   }
 
   const span = trace.getActiveSpan();
+
   if (!span) {
     return;
   }
 
   return span.spanContext().spanId;
-}
+};
 
-export function getTraceIdFromContext(c: Context<Env>): string | null {
-  return c.get("otel")?.traceId ?? null;
-}
+export const getTraceIdFromContext = (c: Context<Env>): string | null =>
+  c.get("otel")?.traceId ?? null;

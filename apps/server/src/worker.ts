@@ -6,6 +6,7 @@ import type {
   InputType,
   OutputType,
 } from "@hatchet-dev/typescript-sdk/v1/types";
+
 import { env } from "@/env";
 import { getHatchet } from "@/lib/hatchet";
 import { logger } from "@/lib/logger";
@@ -15,13 +16,14 @@ type AnyWorkflowDeclaration = BaseWorkflowDeclaration<InputType, OutputType>;
 let worker: Worker | null = null;
 const workflowsToRegister: AnyWorkflowDeclaration[] = [];
 
-export function registerWorkflow(workflow: AnyWorkflowDeclaration): void {
+export const registerWorkflow = (workflow: AnyWorkflowDeclaration): void => {
   workflowsToRegister.push(workflow);
-}
+};
 
-export async function createWorker(): Promise<Worker | null> {
+export const createWorker = async (): Promise<Worker | null> => {
   if (!env.HATCHET_ENABLED) {
     logger.info("Hatchet disabled, worker not started");
+
     return null;
   }
 
@@ -30,12 +32,14 @@ export async function createWorker(): Promise<Worker | null> {
   }
 
   const hatchet = getHatchet();
+
   if (!hatchet) {
     return null;
   }
 
   if (workflowsToRegister.length === 0) {
     logger.warn("No workflows registered, worker not started");
+
     return null;
   }
 
@@ -45,9 +49,9 @@ export async function createWorker(): Promise<Worker | null> {
   });
 
   return worker;
-}
+};
 
-export async function startWorker(): Promise<void> {
+export const startWorker = async (): Promise<void> => {
   if (!env.HATCHET_ENABLED) {
     return;
   }
@@ -68,13 +72,14 @@ export async function startWorker(): Promise<void> {
   });
 
   await workerInstance.start();
-}
+};
 
-export async function stopWorker(): Promise<void> {
+export const stopWorker = async (): Promise<void> => {
   if (!worker) {
     return;
   }
+
   const workerInstance = worker;
   worker = null;
   await workerInstance.stop();
-}
+};

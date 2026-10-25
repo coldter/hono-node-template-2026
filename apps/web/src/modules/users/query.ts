@@ -32,42 +32,42 @@ export const usersKeys = {
   lists: () => [...usersKeys.all, "list"] as const,
 };
 
-export function usersListQueryOptions(
+export const usersListQueryOptions = (
   params: NonNullable<ListUsersData["query"]>
-) {
-  return queryOptions({
+) =>
+  queryOptions({
     queryFn: async () => {
       const response = await listUsers({ query: params });
+
       return response;
     },
     queryKey: usersKeys.list(params),
   });
-}
 
-export function useUsersQuery(params: NonNullable<ListUsersData["query"]>) {
-  return useQuery({
+export const useUsersQuery = (params: NonNullable<ListUsersData["query"]>) =>
+  useQuery({
     ...usersListQueryOptions(params),
     placeholderData: (prev) => prev,
   });
-}
 
-export function useUserQuery(userId: string) {
-  return useQuery({
+export const useUserQuery = (userId: string) =>
+  useQuery({
     enabled: Boolean(userId),
     queryFn: async () => {
       const response = await getUser({ path: { userId } });
+
       return response.user;
     },
     queryKey: usersKeys.detail(userId),
   });
-}
 
-export function useCreateUserMutation() {
+export const useCreateUserMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (data: CreateUserData["body"]) => {
       const response = await createUser({ body: data });
+
       return response.user;
     },
     onError: (error) => {
@@ -78,9 +78,9 @@ export function useCreateUserMutation() {
       toast.success("User created successfully");
     },
   });
-}
+};
 
-export function useUpdateUserMutation() {
+export const useUpdateUserMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -92,6 +92,7 @@ export function useUpdateUserMutation() {
       data: UpdateUserData["body"];
     }) => {
       const response = await updateUser({ body: data, path: { userId } });
+
       return response.user;
     },
     onError: (error) => {
@@ -103,9 +104,9 @@ export function useUpdateUserMutation() {
       toast.success("User updated successfully");
     },
   });
-}
+};
 
-export function useUpdateUserRolesMutation() {
+export const useUpdateUserRolesMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -117,6 +118,7 @@ export function useUpdateUserRolesMutation() {
       data: UpdateUserRolesData["body"];
     }) => {
       const response = await updateUserRoles({ body: data, path: { userId } });
+
       return response.user;
     },
     onError: (error) => {
@@ -131,9 +133,9 @@ export function useUpdateUserRolesMutation() {
       toast.success("Roles updated successfully");
     },
   });
-}
+};
 
-export function useDeactivateUserMutation() {
+export const useDeactivateUserMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -158,9 +160,9 @@ export function useDeactivateUserMutation() {
       toast.success("User deactivated");
     },
   });
-}
+};
 
-export function useActivateUserMutation() {
+export const useActivateUserMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -179,9 +181,9 @@ export function useActivateUserMutation() {
       toast.success("User activated");
     },
   });
-}
+};
 
-export function useUnlockUserMutation() {
+export const useUnlockUserMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -200,4 +202,4 @@ export function useUnlockUserMutation() {
       toast.success("User unlocked");
     },
   });
-}
+};

@@ -4,11 +4,12 @@ import {
   QueryCache,
   QueryClient,
 } from "@tanstack/react-query";
+
 import { handleGlobalError, handleGlobalSuccess } from "./on-error";
 
-function syncOnlineStatus() {
+const syncOnlineStatus = () => {
   onlineManager.setOnline(navigator.onLine);
-}
+};
 
 if (typeof window !== "undefined") {
   window.addEventListener("online", syncOnlineStatus);
@@ -16,8 +17,18 @@ if (typeof window !== "undefined") {
   syncOnlineStatus();
 }
 
+interface SessionCacheControl {
+  reset?: () => void;
+}
+
+const sessionCacheControl: SessionCacheControl = {};
+
 const cacheConfig = {
-  onError: handleGlobalError,
+  onError: async (error: Error) => {
+    if (await handleGlobalError(error)) {
+      sessionCacheControl.reset?.();
+    }
+  },
   onSuccess: handleGlobalSuccess,
 };
 
@@ -37,3 +48,7 @@ export const queryClient = new QueryClient({
   mutationCache: new MutationCache(cacheConfig),
   queryCache: new QueryCache(cacheConfig),
 });
+
+sessionCacheControl.reset = () => {
+  queryClient.clear();
+};

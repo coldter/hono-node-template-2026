@@ -9,13 +9,15 @@ export const updatedAt = () =>
     .$onUpdate(() => new Date())
     .notNull();
 
-export function firstOrThrow<T>(
+export const firstOrThrow = <T>(
   rows: readonly T[],
   message = "Expected at least one row"
-): T {
+): T => {
   const [first] = rows;
+
   if (first === undefined) {
     throw new Error(message);
   }
+
   return first;
-}
+};

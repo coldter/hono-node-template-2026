@@ -1,7 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, ChevronRight, Laptop, Moon, Sun } from "lucide-react";
 import React from "react";
-import { useSearchBar } from "@/context/search-provider";
+
+import { useSearchBar } from "@/context/search-context";
 import { useTheme } from "@/context/theme-provider";
 import { sidebarData } from "@/modules/layout/data/sidebar-data";
 import {
@@ -15,7 +16,7 @@ import {
 } from "@/modules/ui/command";
 import { ScrollArea } from "@/modules/ui/scroll-area";
 
-export function CommandMenu() {
+export const CommandMenu = () => {
   const navigate = useNavigate();
   const { setTheme } = useTheme();
   const { open, setOpen } = useSearchBar();
@@ -89,4 +90,4 @@ export function CommandMenu() {
       </CommandList>
     </CommandDialog>
   );
-}
+};

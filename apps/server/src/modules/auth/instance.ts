@@ -5,29 +5,25 @@ import {
   TwoFactorOtpEmail,
   VerificationOtpEmail,
 } from "@repo/email";
-import {
-  type BetterAuthOptions,
-  betterAuth,
-  type Session,
-  type User,
-} from "better-auth";
+import { betterAuth } from "better-auth";
+import type { BetterAuthOptions, Session, User } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP, openAPI, twoFactor } from "better-auth/plugins";
 import { and, desc, eq } from "drizzle-orm";
 import { seconds } from "itty-time";
 import { z } from "zod";
+
 import { db } from "@/db";
 import { env } from "@/env";
 import { resolveClientIpFromHeaders } from "@/lib/ip";
 import { logger } from "@/lib/logger";
 import { getRedis, isRedisEnabled } from "@/lib/redis";
 import { loginSecurityPlugin } from "@/modules/auth/plugins/login-security";
-import {
-  enhancedUserPlugin,
-  type UserWithStatusFields,
-} from "@/modules/auth/plugins/user-status";
+import { enhancedUserPlugin } from "@/modules/auth/plugins/user-status";
+import type { UserWithStatusFields } from "@/modules/auth/plugins/user-status";
 import { createRedisRateLimitStorage } from "@/modules/auth/rate-limit-storage";
 import { SYSTEM_ROLES } from "@/modules/auth/roles";
+
 import { RATE_LIMIT_CONFIG, TWO_FACTOR_CONFIG } from "./constants";
 import { hashPassword, verifyPasswordHash } from "./helpers/argon2id";
 
@@ -46,66 +42,72 @@ const SESSION_CONFIG = {
 
 type Platform = "web" | "mobile";
 
-function maskEmail(email: string): string {
+const maskEmail = (email: string): string => {
   const atIndex = email.indexOf("@");
+
   if (atIndex <= 0) {
     return "***";
   }
+
   const localPart = email.slice(0, atIndex);
   const domain = email.slice(atIndex);
   const visible = localPart.slice(0, 2);
-  return `${visible}***${domain}`;
-}
 
-function sanitizeHeaderText(
+  return `${visible}***${domain}`;
+};
+
+const sanitizeHeaderText = (
   value: string | undefined,
   maxLength: number
-): string | undefined {
+): string | undefined => {
   if (value === undefined) {
     return;
   }
-  const stripped = value.replace(/[\r\n<>]/g, "");
-  return stripped.slice(0, maxLength);
-}
 
-export type SessionWithAdditionalFields = {
+  const stripped = value.replaceAll(/[\r\n<>]/gu, "");
+
+  return stripped.slice(0, maxLength);
+};
+
+export interface SessionWithAdditionalFields {
   platform: Platform;
   expiresAt: Date;
   activeOrganizationId: string | null;
   activeOrgRole: string | null;
-};
+}
 
-type SessionInference = {
+interface SessionInference {
   Session: {
     user: User & UserWithStatusFields;
     session: Session & SessionWithAdditionalFields;
   };
-};
+}
 
-type EndpointContext = {
+interface EndpointContext {
   context?: {
     session?: {
       user?: { id?: string } | null;
     } | null;
   };
-};
+}
 
 const MOBILE_PATTERNS = [
-  /android/i,
-  /iphone/i,
-  /ipad/i,
-  /mobile/i,
-  /okhttp/i,
-  /dart/i,
-  /flutter/i,
-  /react-native/i,
-  /expo/i,
+  /android/iu,
+  /iphone/iu,
+  /ipad/iu,
+  /mobile/iu,
+  /okhttp/iu,
+  /dart/iu,
+  /flutter/iu,
+  /react-native/iu,
+  /expo/iu,
 ];
 
 const detectPlatform = (userAgent: string | null): Platform => {
   if (!userAgent) {
     return "web";
   }
+
   return MOBILE_PATTERNS.some((pattern) => pattern.test(userAgent))
     ? "mobile"
     : "web";
@@ -133,24 +135,24 @@ const endpointCtxSchema = z
   })
   .loose();
 
-function getSessionUserId(
+const getSessionUserId = (
   ctx: EndpointContext | null | undefined
-): string | undefined {
+): string | undefined => {
   const parsed = endpointCtxSchema.safeParse(ctx);
+
   if (!parsed.success) {
     return;
   }
+
   return parsed.data.context?.session?.user?.id;
-}
+};
 
-function resolveClientIp(headers: Headers | undefined): string | null {
-  return resolveClientIpFromHeaders(headers, env.TRUST_PROXY);
-}
-
-async function resolveInitialOrganizationContext(userId: string): Promise<{
+const resolveInitialOrganizationContext = async (
+  userId: string
+): Promise<{
   activeOrganizationId: string;
   activeOrgRole: string;
-} | null> {
+} | null> => {
   try {
     const [firstMembership] = await db
       .select({
@@ -175,14 +177,15 @@ async function resolveInitialOrganizationContext(userId: string): Promise<{
       error: error instanceof Error ? error.message : String(error),
       userId,
     });
+
     return null;
   }
-}
+};
 
-async function resolveActiveOrganizationRole(
+const resolveActiveOrganizationRole = async (
   userId: string,
   organizationId: string
-): Promise<string | null | undefined> {
+): Promise<string | null | undefined> => {
   try {
     const [membership] = await db
       .select({ role: schema.members.role })
@@ -202,25 +205,28 @@ async function resolveActiveOrganizationRole(
       organizationId,
       userId,
     });
+
     return undefined;
   }
-}
+};
 
-function queueNewDeviceNotification(params: {
+const queueNewDeviceNotification = async (params: {
   userId: string;
   ipAddress: string | null;
   userAgent: string | null;
   platform: Platform;
-}) {
-  import("./auth-notifications")
-    .then((module) => module.notifyLoginNewDevice(params))
-    .catch((error) => {
-      logger.warn("Failed to queue new-device notification", {
-        error: error instanceof Error ? error.message : String(error),
-        userId: params.userId,
-      });
+}): Promise<void> => {
+  try {
+    const { notifyLoginNewDevice } = await import("./auth-notifications");
+
+    await notifyLoginNewDevice(params);
+  } catch (error) {
+    logger.warn("Failed to queue new-device notification", {
+      error: error instanceof Error ? error.message : String(error),
+      userId: params.userId,
     });
-}
+  }
+};
 
 const authConfig = {
   advanced: {
@@ -254,7 +260,12 @@ const authConfig = {
       create: {
         before: async (session, context) => {
           const userAgent = context?.headers?.get("user-agent") ?? null;
-          const ipAddress = resolveClientIp(context?.headers);
+
+          const ipAddress = resolveClientIpFromHeaders(
+            context?.headers,
+            env.TRUST_PROXY
+          );
+
           const platform = detectPlatform(userAgent);
           const config = SESSION_CONFIG[platform];
 
@@ -280,9 +291,14 @@ const authConfig = {
                 userAgent: schema.sessions.userAgent,
               });
 
-            [previousSession] = revokedSessions.sort(
-              (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
-            );
+            for (const revokedSession of revokedSessions) {
+              if (
+                previousSession === undefined ||
+                revokedSession.createdAt > previousSession.createdAt
+              ) {
+                previousSession = revokedSession;
+              }
+            }
           } else {
             const [latest] = await db
               .select({
@@ -322,7 +338,7 @@ const authConfig = {
               ...session,
               expiresAt,
               platform,
-              ...(orgContext ?? {}),
+              ...orgContext,
             },
           };
         },
@@ -330,6 +346,7 @@ const authConfig = {
       update: {
         before: async (session, context) => {
           const parsedUpdate = sessionUpdateInputSchema.safeParse(session);
+
           const activeOrganizationId = parsedUpdate.success
             ? parsedUpdate.data.activeOrganizationId
             : undefined;
@@ -391,9 +408,10 @@ const authConfig = {
     },
     user: {
       create: {
-        before: async (user) => {
+        before: (user) => {
           const email = z.string().safeParse(user.email);
-          return {
+
+          return Promise.resolve({
             data: {
               ...user,
               email: email.success
@@ -404,22 +422,24 @@ const authConfig = {
               status: "active",
               twoFactorEnabled: false,
             },
-          };
+          });
         },
       },
       update: {
         after: async (user, context) => {
           try {
-            const { auditLogService } = await import(
-              "@/modules/audit-logs/service"
-            );
-            const { AUDIT_EVENTS, TARGET_TYPES } = await import(
-              "@/modules/audit-logs/constants"
-            );
+            const { auditLogService } =
+              await import("@/modules/audit-logs/service");
+
+            const { AUDIT_EVENTS, TARGET_TYPES } =
+              await import("@/modules/audit-logs/constants");
+
             const parsedUserId = z.string().safeParse(user?.id);
+
             if (!(parsedUserId.success && parsedUserId.data)) {
               return;
             }
+
             const userId = parsedUserId.data;
             const actorId = getSessionUserId(context) ?? userId;
             await auditLogService.create({
@@ -445,7 +465,7 @@ const authConfig = {
 
     password: {
       hash: async (password: string) => await hashPassword(password),
-      verify: async ({ hash, password }: { hash: string; password: string }) =>
+      verify: ({ hash, password }: { hash: string; password: string }) =>
         verifyPasswordHash(hash, password),
     },
     requireEmailVerification: true,
@@ -484,59 +504,74 @@ const authConfig = {
         const templateType =
           type === "change-email" ? "email-verification" : type;
 
-        sendEmail({
-          props: {
-            expiresIn: `${Math.floor(TWO_FACTOR_CONFIG.emailOtpExpiresIn / 60)} minutes`,
-            otp,
-            type: templateType,
-            userName: user?.name ?? "User",
-          },
-          subject: subjectByType[type],
-          template: VerificationOtpEmail,
-          to: email,
-        }).catch((error) => {
-          logger.error("Failed to send verification OTP email", {
-            email: maskEmail(email),
-            error: error instanceof Error ? error.message : String(error),
-            type,
-          });
-        });
+        const deliverEmail = async () => {
+          try {
+            await sendEmail({
+              props: {
+                expiresIn: `${Math.floor(TWO_FACTOR_CONFIG.emailOtpExpiresIn / 60)} minutes`,
+                otp,
+                type: templateType,
+                userName: user?.name ?? "User",
+              },
+              subject: subjectByType[type],
+              template: VerificationOtpEmail,
+              to: email,
+            });
+          } catch (error) {
+            logger.error("Failed to send verification OTP email", {
+              email: maskEmail(email),
+              error: error instanceof Error ? error.message : String(error),
+              type,
+            });
+          }
+        };
+
+        void deliverEmail();
       },
     }),
 
     twoFactor({
       otpOptions: {
         period: TWO_FACTOR_CONFIG.twoFactorOtpPeriodMinutes,
-        async sendOTP({ user, otp }, ctx) {
+        sendOTP({ user, otp }, ctx) {
           logger.info(`Sending 2FA OTP to ${maskEmail(user.email)}`);
 
           const ipAddress = sanitizeHeaderText(
             ctx?.headers?.get("x-forwarded-for") ?? undefined,
             64
           );
+
           const userAgent = sanitizeHeaderText(
             ctx?.headers?.get("user-agent") ?? undefined,
             200
           );
 
-          sendEmail({
-            props: {
-              expiresIn: `${TWO_FACTOR_CONFIG.twoFactorOtpPeriodMinutes} minutes`,
-              ipAddress,
-              otp,
-              userAgent,
-              userName: user.name,
-            },
-            subject: "Your Two-Factor Authentication Code",
-            template: TwoFactorOtpEmail,
-            to: user.email,
-          }).catch((error) => {
-            logger.error("Failed to send 2FA OTP email", {
-              email: maskEmail(user.email),
-              error: error instanceof Error ? error.message : String(error),
-              userId: user.id,
-            });
-          });
+          const deliverEmail = async () => {
+            try {
+              await sendEmail({
+                props: {
+                  expiresIn: `${TWO_FACTOR_CONFIG.twoFactorOtpPeriodMinutes} minutes`,
+                  ipAddress,
+                  otp,
+                  userAgent,
+                  userName: user.name,
+                },
+                subject: "Your Two-Factor Authentication Code",
+                template: TwoFactorOtpEmail,
+                to: user.email,
+              });
+            } catch (error) {
+              logger.error("Failed to send 2FA OTP email", {
+                email: maskEmail(user.email),
+                error: error instanceof Error ? error.message : String(error),
+                userId: user.id,
+              });
+            }
+          };
+
+          void deliverEmail();
+
+          return Promise.resolve();
         },
       },
 

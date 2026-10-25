@@ -1,17 +1,19 @@
 import fs from "node:fs/promises";
+
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { Scalar } from "@scalar/hono-api-reference";
 import chalk from "chalk";
+
 import { env } from "@/env";
 import type { Env } from "@/lib/context";
 import { logger } from "@/lib/logger";
 import { auth } from "@/modules/auth/instance";
 
-const customCss: string = `
+const customCss = `
 `;
 
-const DOCS_REGEX = /\/docs*$/;
-const DOCS_AUTH_REGEX = /\/docs\/auth*$/;
+const DOCS_REGEX = /\/docs*$/u;
+const DOCS_AUTH_REGEX = /\/docs\/auth*$/u;
 
 const openApiConfig = {
   info: {
@@ -29,17 +31,21 @@ export const docs = async (
   skipScalar = false
 ) => {
   const shouldGenerate = enable || skipScalar;
+
   if (!shouldGenerate) {
     return;
   }
 
   const isProduction = env.NODE_ENV === "production";
+
   if (isProduction && !env.ENABLE_DOCS_IN_PRODUCTION && !skipScalar) {
     logger.info(
       "Skipping public OpenAPI/docs endpoints in production (set ENABLE_DOCS_IN_PRODUCTION=true to override)"
     );
+
     return;
   }
+
   const registry = app.openAPIRegistry;
 
   registry.registerComponent("securitySchemes", "cookieAuth", {
@@ -65,8 +71,9 @@ export const docs = async (
     return;
   }
 
-  app.get("/docs", (c) =>
-    Scalar<Env>({
+  app.get(
+    "/docs",
+    Scalar<Env>((c) => ({
       customCss,
       servers: [
         {
@@ -93,38 +100,42 @@ export const docs = async (
       ],
       theme: "deepSpace",
       url: "openapi.json",
-    })(c, async () => {})
+    }))
   );
 
-  app.get("/docs/auth", async (c) => {
-    const authSchema = await auth.api.generateOpenAPISchema();
-    return Scalar<Env>({
-      content: authSchema,
-      customCss,
-      servers: [
-        {
-          description: "Current",
-          url: `${new URL(c.req.url).origin}`,
-        },
-        {
-          description: "Current_With_Params",
-          url: `${c.req.url.replace(DOCS_AUTH_REGEX, "/api/auth")}`,
-        },
-        {
-          description: "Localhost",
-          url: "http://localhost:3000/api/auth",
-        },
-        {
-          description: "Custom",
-          url: "{CUSTOM_URL}",
-          variables: {
-            CUSTOM_URL: {
-              default: "http://localhost:3000/api/auth",
+  app.get(
+    "/docs/auth",
+    Scalar<Env>(async (c) => {
+      const authSchema = await auth.api.generateOpenAPISchema();
+
+      return {
+        content: authSchema,
+        customCss,
+        servers: [
+          {
+            description: "Current",
+            url: `${new URL(c.req.url).origin}`,
+          },
+          {
+            description: "Current_With_Params",
+            url: `${c.req.url.replace(DOCS_AUTH_REGEX, "/api/auth")}`,
+          },
+          {
+            description: "Localhost",
+            url: "http://localhost:3000/api/auth",
+          },
+          {
+            description: "Custom",
+            url: "{CUSTOM_URL}",
+            variables: {
+              CUSTOM_URL: {
+                default: "http://localhost:3000/api/auth",
+              },
             },
           },
-        },
-      ],
-      theme: "deepSpace",
-    })(c, async () => {});
-  });
+        ],
+        theme: "deepSpace",
+      };
+    })
+  );
 };

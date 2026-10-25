@@ -1,5 +1,7 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+
 import type { Env } from "@/lib/context";
+
 import { resolvePrincipalFromContext } from "./middleware";
 import { authorization } from "./registry";
 
@@ -50,6 +52,7 @@ app.openapi(capabilitiesRoute, async (c) => {
 
   const capabilities = await authorization.evaluateCapabilities(principal);
   c.header("Cache-Control", "no-store");
+
   return c.json({ capabilities }, 200);
 });
 

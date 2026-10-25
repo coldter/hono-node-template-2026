@@ -6,6 +6,7 @@ import {
 import type { MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
+
 import type { Env } from "@/lib/context";
 import usersRoutes from "@/modules/users/routes";
 
@@ -40,22 +41,24 @@ const sessionUser: Env["Variables"]["user"] = {
   updatedAt: new Date("2026-01-01T00:00:00.000Z"),
 };
 
-function routeMiddleware(route: RouteConfig): MiddlewareHandler[] {
+const routeMiddleware = (route: RouteConfig): MiddlewareHandler[] => {
   if (!route.middleware) {
     return [];
   }
+
   return Array.isArray(route.middleware)
     ? route.middleware
     : [route.middleware];
-}
+};
 
-function createApp(user: Env["Variables"]["user"] | null): Hono<Env> {
+const createApp = (user: Env["Variables"]["user"] | null): Hono<Env> => {
   const app = new Hono<Env>();
 
   if (user) {
-    app.use(async (c, next) => {
+    app.use((c, next) => {
       c.set("user", user);
-      await next();
+
+      return next();
     });
   }
 
@@ -66,26 +69,19 @@ function createApp(user: Env["Variables"]["user"] | null): Hono<Env> {
   app.get("/me", (c) => c.json({ ok: true }));
 
   return app;
-}
+};
 
 describe("user authorization", () => {
-  it("allows admin wildcard actions and scopes plain users to their own record", async () => {
+  it("grants admins wildcard capabilities and actions", async () => {
     const adminCapabilities = await authorization.evaluateCapabilities(admin);
-    expect(adminCapabilities["user:list"]).toBe(true);
-    expect(adminCapabilities["user:assign-roles"]).toBe(true);
-    expect(adminCapabilities["role:list"]).toBe(true);
-    expect(adminCapabilities["audit-log:list"]).toBe(true);
-    expect(adminCapabilities["notification:get-unread-count"]).toBe(true);
 
-    const userCapabilities =
-      await authorization.evaluateCapabilities(plainUser);
-    expect(userCapabilities["user:list"]).toBe(false);
-    expect(userCapabilities["user:assign-roles"]).toBe(false);
-    expect(userCapabilities["user:view"]).toBe(true);
-    expect(userCapabilities["user:update"]).toBe(true);
-    expect(userCapabilities["role:list"]).toBe(true);
-    expect(userCapabilities["audit-log:list"]).toBe(false);
-    expect(userCapabilities["notification:get-unread-count"]).toBe(true);
+    expect(adminCapabilities).toMatchObject({
+      "audit-log:list": true,
+      "notification:get-unread-count": true,
+      "role:list": true,
+      "user:assign-roles": true,
+      "user:list": true,
+    });
 
     await expect(
       authorization.can(admin, "user", "list")
@@ -95,12 +91,21 @@ describe("user authorization", () => {
         resource: { id: "usr_user" },
       })
     ).resolves.toMatchObject({ allowed: true });
-    await expect(
-      authorization.can(plainUser, "user", "list")
-    ).resolves.toMatchObject({ allowed: false, reason: "NO_MATCHING_POLICY" });
-    await expect(
-      authorization.can(plainUser, "user", "create")
-    ).resolves.toMatchObject({ allowed: false, reason: "NO_MATCHING_POLICY" });
+  });
+
+  it("scopes plain users to their own record", async () => {
+    const userCapabilities =
+      await authorization.evaluateCapabilities(plainUser);
+
+    expect(userCapabilities).toMatchObject({
+      "audit-log:list": false,
+      "notification:get-unread-count": true,
+      "role:list": true,
+      "user:assign-roles": false,
+      "user:list": false,
+      "user:update": true,
+      "user:view": true,
+    });
 
     await expect(
       authorization.can(plainUser, "user", "view", {
@@ -112,6 +117,15 @@ describe("user authorization", () => {
         resource: { id: "usr_user" },
       })
     ).resolves.toMatchObject({ allowed: true });
+  });
+
+  it("denies plain users wildcard and foreign-resource actions", async () => {
+    await expect(
+      authorization.can(plainUser, "user", "list")
+    ).resolves.toMatchObject({ allowed: false, reason: "NO_MATCHING_POLICY" });
+    await expect(
+      authorization.can(plainUser, "user", "create")
+    ).resolves.toMatchObject({ allowed: false, reason: "NO_MATCHING_POLICY" });
     await expect(
       authorization.can(plainUser, "user", "view", {
         resource: { id: "usr_other" },
@@ -124,7 +138,7 @@ describe("user authorization", () => {
     ).resolves.toMatchObject({ allowed: false, reason: "NO_MATCHING_POLICY" });
   });
 
-  it("applies self-target denies, global denies, and fail-closed statuses", async () => {
+  it("applies self-target denies while allowing other targets", async () => {
     await expect(
       authorization.can(admin, "user", "deactivate", {
         resource: { id: "usr_admin" },
@@ -145,12 +159,15 @@ describe("user authorization", () => {
         resource: { id: "usr_other" },
       })
     ).resolves.toMatchObject({ allowed: true });
+  });
 
+  it("fails closed for inactive, corrupt, and organization principals", async () => {
     const inactive = buildAuthorizationPrincipal({
       id: "usr_inactive",
       roleSlugs: ["admin"],
       status: "inactive",
     });
+
     await expect(
       authorization.can(inactive, "user", "unlock")
     ).resolves.toMatchObject({ allowed: false, reason: "GLOBAL_DENY" });
@@ -160,6 +177,7 @@ describe("user authorization", () => {
       roleSlugs: ["admin"],
       status: "corrupt",
     });
+
     expect(corrupt.attributes.status).toBe("deleted");
     await expect(
       authorization.can(corrupt, "user", "list")
@@ -169,7 +187,11 @@ describe("user authorization", () => {
       { id: "usr_member", roleSlugs: ["user"], status: "active" },
       { activeOrganizationId: "org_123", activeOrgRole: "member" }
     );
-    expect(orgMember.organization).toEqual({ id: "org_123", role: "member" });
+
+    expect(orgMember.organization).toStrictEqual({
+      id: "org_123",
+      role: "member",
+    });
   });
 
   it("guards the getMyAccount route with the caller's own resource", async () => {

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+
 import { PasswordInput } from "./password-input";
 
 const meta = {
@@ -31,18 +32,21 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const ControlledWithValue = () => {
+  const [value, setValue] = useState("hunter2-super-secret");
+
+  return (
+    <PasswordInput
+      onChange={(event) => setValue(event.target.value)}
+      value={value}
+    />
+  );
+};
+
 export const Default: Story = {};
 
 export const WithValue: Story = {
-  render: () => {
-    const [value, setValue] = useState("hunter2-super-secret");
-    return (
-      <PasswordInput
-        onChange={(event) => setValue(event.target.value)}
-        value={value}
-      />
-    );
-  },
+  render: () => <ControlledWithValue />,
 };
 
 export const ToggleShown: Story = {

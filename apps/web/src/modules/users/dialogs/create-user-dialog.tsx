@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+
 import { PasswordInput } from "@/modules/common/password-input";
 import { Button } from "@/modules/ui/button";
 import {
@@ -20,6 +21,7 @@ import {
   FormMessage,
 } from "@/modules/ui/form";
 import { Input } from "@/modules/ui/input";
+
 import { RoleMultiSelect } from "../components/role-multi-select";
 import { useCreateUserMutation } from "../query";
 
@@ -37,10 +39,10 @@ interface CreateUserDialogProps {
   open: boolean;
 }
 
-export function CreateUserDialog({
+export const CreateUserDialog = ({
   open,
   onOpenChange,
-}: CreateUserDialogProps) {
+}: CreateUserDialogProps) => {
   const createMutation = useCreateUserMutation();
 
   const form = useForm<CreateUserFormValues>({
@@ -59,6 +61,7 @@ export function CreateUserDialog({
     } catch {
       return;
     }
+
     form.reset();
     onOpenChange(false);
   };
@@ -129,7 +132,7 @@ export function CreateUserDialog({
                   <FormLabel>Roles</FormLabel>
                   <FormControl>
                     <RoleMultiSelect
-                      onChange={field.onChange}
+                      onChange={(roleSlugs) => field.onChange(roleSlugs)}
                       value={field.value}
                     />
                   </FormControl>
@@ -155,4 +158,4 @@ export function CreateUserDialog({
       </DialogContent>
     </Dialog>
   );
-}
+};

@@ -1,7 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { toast } from "sonner";
+
 import { capabilitiesQueryOptions } from "@/hooks/use-authorization";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/modules/ui/button";
@@ -17,13 +19,13 @@ interface SignUpVerifyStepProps {
   password: string;
 }
 
-export function SignUpVerifyStep({
+export const SignUpVerifyStep = ({
   email,
   password,
   onSuccess,
   onBack,
   onSignInFallback,
-}: SignUpVerifyStepProps) {
+}: SignUpVerifyStepProps) => {
   const queryClient = useQueryClient();
   const [otp, setOtp] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -38,8 +40,10 @@ export function SignUpVerifyStep({
     e.preventDefault();
 
     const trimmed = otp.trim();
+
     if (trimmed.length !== 6) {
       toast.error("Please enter the 6-digit code");
+
       return;
     }
 
@@ -55,6 +59,8 @@ export function SignUpVerifyStep({
         toast.error(verifyResult.error.message ?? "Verification failed");
         setOtp("");
         inputRef.current?.focus();
+        setIsLoading(false);
+
         return;
       }
 
@@ -63,6 +69,8 @@ export function SignUpVerifyStep({
       if (signInResult.error) {
         toast.success("Email verified. Please sign in.");
         (onSignInFallback ?? onBack)();
+        setIsLoading(false);
+
         return;
       }
 
@@ -77,30 +85,36 @@ export function SignUpVerifyStep({
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Verification failed";
+
       toast.error(message);
-    } finally {
-      setIsLoading(false);
     }
+
+    setIsLoading(false);
   };
 
   const handleResend = async () => {
     setIsSending(true);
     setOtp("");
+
     try {
       const { error } = await authClient.emailOtp.sendVerificationOtp({
         email,
         type: "email-verification",
       });
+
       if (error) {
         toast.error(error.message ?? "Failed to send verification code");
+        setIsSending(false);
+
         return;
       }
+
       toast.success(`Verification code sent to ${email}`);
     } catch {
       toast.error("Failed to send verification code");
-    } finally {
-      setIsSending(false);
     }
+
+    setIsSending(false);
   };
 
   return (
@@ -114,7 +128,7 @@ export function SignUpVerifyStep({
             id="otp"
             inputMode="numeric"
             maxLength={6}
-            onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+            onChange={(e) => setOtp(e.target.value.replaceAll(/\D/gu, ""))}
             pattern="[0-9]{6}"
             placeholder="000000"
             ref={inputRef}
@@ -148,10 +162,10 @@ export function SignUpVerifyStep({
         </Button>
       </form>
 
-      <p className="text-center text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-center text-sm">
         Didn&apos;t receive the code?{" "}
         <button
-          className="font-medium text-primary underline-offset-4 hover:underline disabled:opacity-50"
+          className="text-primary font-medium underline-offset-4 hover:underline disabled:opacity-50"
           disabled={isSending}
           onClick={handleResend}
           type="button"
@@ -161,4 +175,4 @@ export function SignUpVerifyStep({
       </p>
     </div>
   );
-}
+};

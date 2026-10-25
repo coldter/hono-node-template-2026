@@ -1,24 +1,27 @@
-type ResolveClientIpInput = {
+interface ResolveClientIpInput {
   forwardedFor?: string | null;
   realIp?: string | null;
   remoteAddress?: string | null;
   trustProxy: boolean;
-};
+}
 
-function firstForwardedIp(forwardedFor: string): string | null {
+const firstForwardedIp = (forwardedFor: string): string | null => {
   const parts = forwardedFor
     .split(",")
     .map((part) => part.trim())
     .filter((part) => part.length > 0);
-  const rightmost = parts.at(-1);
-  return rightmost ?? null;
-}
 
-export function resolveClientIpFromParts(
+  const rightmost = parts.at(-1);
+
+  return rightmost ?? null;
+};
+
+export const resolveClientIpFromParts = (
   input: ResolveClientIpInput
-): string | null {
+): string | null => {
   if (input.trustProxy && input.forwardedFor) {
     const ip = firstForwardedIp(input.forwardedFor);
+
     if (ip) {
       return ip;
     }
@@ -33,17 +36,16 @@ export function resolveClientIpFromParts(
   }
 
   return null;
-}
+};
 
-export function resolveClientIpFromHeaders(
+export const resolveClientIpFromHeaders = (
   headers: Headers | undefined,
   trustProxy: boolean,
   remoteAddress?: string | null
-): string | null {
-  return resolveClientIpFromParts({
+): string | null =>
+  resolveClientIpFromParts({
     forwardedFor: headers?.get("x-forwarded-for"),
     realIp: headers?.get("x-real-ip"),
     remoteAddress: remoteAddress ?? null,
     trustProxy,
   });
-}

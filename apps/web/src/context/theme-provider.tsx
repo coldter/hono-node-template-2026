@@ -6,24 +6,26 @@ import {
   useEffect,
   useMemo,
 } from "react";
-import { type Theme, useUIStore } from "@/store";
+
+import { useUIStore } from "@/store";
+import type { Theme } from "@/store";
 
 type ResolvedTheme = Exclude<Theme, "system">;
 
 const DEFAULT_THEME = "light";
 
-type ThemeProviderProps = {
+interface ThemeProviderProps {
   children: React.ReactNode;
   defaultTheme?: Theme;
-};
+}
 
-type ThemeProviderState = {
+interface ThemeProviderState {
   defaultTheme: Theme;
   resolvedTheme: ResolvedTheme;
   theme: Theme;
   setTheme: (theme: Theme) => void;
   resetTheme: () => void;
-};
+}
 
 const initialState: ThemeProviderState = {
   defaultTheme: DEFAULT_THEME,
@@ -35,11 +37,11 @@ const initialState: ThemeProviderState = {
 
 const ThemeContext = createContext<ThemeProviderState>(initialState);
 
-export function ThemeProvider({
+export const ThemeProvider = ({
   children,
   defaultTheme = DEFAULT_THEME,
   ...props
-}: ThemeProviderProps) {
+}: ThemeProviderProps) => {
   const theme = useUIStore((state) => state.theme);
   const setThemeStore = useUIStore((state) => state.setTheme);
 
@@ -49,6 +51,7 @@ export function ThemeProvider({
         ? "dark"
         : "light";
     }
+
     return theme;
   }, [theme]);
 
@@ -102,7 +105,7 @@ export function ThemeProvider({
       {children}
     </ThemeContext>
   );
-}
+};
 
 export const useTheme = () => {
   const context = useContext(ThemeContext);

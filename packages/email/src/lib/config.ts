@@ -3,18 +3,20 @@ import { z } from "zod";
 
 const brand = getBrandConfig(process.env);
 
-function parseBooleanString(
+const parseBooleanString = (
   name: string,
   value: string | undefined
-): boolean | undefined {
+): boolean | undefined => {
   if (value === undefined || value.trim() === "") {
     return;
   }
 
   const normalized = value.trim().toLowerCase();
+
   if (["true", "1", "yes", "on"].includes(normalized)) {
     return true;
   }
+
   if (["false", "0", "no", "off"].includes(normalized)) {
     return false;
   }
@@ -22,14 +24,15 @@ function parseBooleanString(
   throw new Error(
     `Invalid ${name}: "${value}". Expected one of true, false, 1, 0, yes, no, on, off.`
   );
-}
+};
 
-function parseSmtpPort(value: string | undefined): number | undefined {
+const parseSmtpPort = (value: string | undefined): number | undefined => {
   if (value === undefined || value.trim() === "") {
     return;
   }
 
   const parsed = Number(value);
+
   if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65_535) {
     throw new Error(
       `Invalid SMTP_PORT: "${value}". Expected an integer between 1 and 65535.`
@@ -37,7 +40,7 @@ function parseSmtpPort(value: string | undefined): number | undefined {
   }
 
   return parsed;
-}
+};
 
 const emailConfigSchema = z.object({
   from: z.object({
@@ -60,14 +63,17 @@ const emailConfigSchema = z.object({
 
 export type EmailConfig = z.infer<typeof emailConfigSchema>;
 
-export function getEmailConfig(): EmailConfig {
+export const getEmailConfig = (): EmailConfig => {
   const smtpPort = parseSmtpPort(process.env.SMTP_PORT);
+
   const secureFromEnv = parseBooleanString(
     "SMTP_SECURE",
     process.env.SMTP_SECURE
   );
+
   const isMailpitHost =
     process.env.SMTP_HOST?.trim().toLowerCase() === "mailpit";
+
   const usesSubmissionPortWithImplicitTls =
     smtpPort === 587 && secureFromEnv === true;
 
@@ -79,6 +85,7 @@ export function getEmailConfig(): EmailConfig {
       "SMTP_SECURE=true is incompatible with Mailpit SMTP. Forcing secure=false."
     );
   }
+
   if (usesSubmissionPortWithImplicitTls) {
     console.warn(
       "SMTP_SECURE=true with SMTP_PORT=587 may fail for STARTTLS SMTP servers. Prefer SMTP_SECURE=false."
@@ -112,6 +119,7 @@ export function getEmailConfig(): EmailConfig {
       );
       throw new Error("Invalid email configuration");
     }
+
     return emailConfigSchema.parse({
       from: {
         default: "noreply@example.com",
@@ -122,4 +130,4 @@ export function getEmailConfig(): EmailConfig {
   }
 
   return parsed.data;
-}
+};

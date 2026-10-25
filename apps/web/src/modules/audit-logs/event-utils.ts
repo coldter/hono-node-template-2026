@@ -1,12 +1,13 @@
 import { z } from "zod";
+
 import type { ListAuditLogsResponse } from "@/api.gen/types.gen";
 
 type EventCategory = "auth" | "user" | "role";
 
-type BadgeStyle = {
+interface BadgeStyle {
   variant: "default" | "secondary" | "destructive" | "outline";
   className: string;
-};
+}
 
 export type AuditLogMetadataValue =
   | { kind: "null" }
@@ -21,11 +22,10 @@ export type AuditLogMetadata = Record<string, AuditLogMetadataValue>;
 const metadataValueSchema: z.ZodType<AuditLogMetadataValue> = z.lazy(() =>
   z.union([
     z.null().transform((): AuditLogMetadataValue => ({ kind: "null" })),
-    z
-      .boolean()
-      .transform(
-        (value): AuditLogMetadataValue => ({ kind: "boolean", value })
-      ),
+    z.boolean().transform((value): AuditLogMetadataValue => ({
+      kind: "boolean",
+      value,
+    })),
     z
       .number()
       .transform((value): AuditLogMetadataValue => ({ kind: "number", value })),
@@ -37,9 +37,10 @@ const metadataValueSchema: z.ZodType<AuditLogMetadataValue> = z.lazy(() =>
       .transform((items): AuditLogMetadataValue => ({ items, kind: "array" })),
     z
       .record(z.string(), metadataValueSchema)
-      .transform(
-        (fields): AuditLogMetadataValue => ({ fields, kind: "object" })
-      ),
+      .transform((fields): AuditLogMetadataValue => ({
+        fields,
+        kind: "object",
+      })),
   ])
 );
 
@@ -47,56 +48,65 @@ const auditLogMetadataSchema = z.record(z.string(), metadataValueSchema);
 
 type RawAuditLogMetadata = ListAuditLogsResponse["data"][number]["metadata"];
 
-export function decodeAuditLogMetadata(
+export const decodeAuditLogMetadata = (
   metadata: RawAuditLogMetadata
-): AuditLogMetadata | null {
+): AuditLogMetadata | null => {
   if (metadata === null) {
     return null;
   }
 
   const parsed = auditLogMetadataSchema.safeParse(metadata);
-  return parsed.success ? parsed.data : null;
-}
 
-export function formatMetadataValue(value: AuditLogMetadataValue): string {
+  return parsed.success ? parsed.data : null;
+};
+
+export const formatMetadataValue = (value: AuditLogMetadataValue): string => {
   if (value.kind === "null") {
     return "null";
   }
+
   if (value.kind === "array") {
     return value.items.map(formatMetadataValue).join(",");
   }
+
   if (value.kind === "object") {
     return "[object Object]";
   }
-  return String(value.value);
-}
 
-function isPresentMetadataValue(
+  return String(value.value);
+};
+
+const isPresentMetadataValue = (
   value: AuditLogMetadataValue | undefined
-): boolean {
+): boolean => {
   if (value === undefined || value.kind === "null") {
     return false;
   }
+
   if (value.kind === "boolean") {
     return value.value;
   }
+
   if (value.kind === "number") {
     return value.value !== 0;
   }
+
   if (value.kind === "string") {
     return value.value.length > 0;
   }
-  return true;
-}
 
-function presentMetadataValueText(
+  return true;
+};
+
+const presentMetadataValueText = (
   value: AuditLogMetadataValue | undefined
-): string | null {
+): string | null => {
   if (value === undefined || !isPresentMetadataValue(value)) {
     return null;
   }
+
   return formatMetadataValue(value);
-}
+};
 
 const eventDisplayNames = {
   "auth.login.failed": "Login Failed",
@@ -121,9 +131,8 @@ const eventDisplayNames = {
 
 export type KnownEventKey = keyof typeof eventDisplayNames;
 
-export function isKnownEvent(event: string): event is KnownEventKey {
-  return Object.hasOwn(eventDisplayNames, event);
-}
+export const isKnownEvent = (event: string): event is KnownEventKey =>
+  Object.hasOwn(eventDisplayNames, event);
 
 const eventCategoryMap = {
   "auth.login.failed": "auth",
@@ -284,19 +293,16 @@ export type KnownEventIconName =
   | (typeof eventIconNames)[KnownEventKey]
   | "Activity";
 
-export function getEventCategory(event: string): EventCategory {
-  return isKnownEvent(event) ? eventCategoryMap[event] : "auth";
-}
+export const getEventCategory = (event: string): EventCategory =>
+  isKnownEvent(event) ? eventCategoryMap[event] : "auth";
 
-export function getEventDisplayName(event: string): string {
-  return isKnownEvent(event) ? eventDisplayNames[event] : event;
-}
+export const getEventDisplayName = (event: string): string =>
+  isKnownEvent(event) ? eventDisplayNames[event] : event;
 
-export function getEventBadgeStyle(event: string): BadgeStyle {
-  return isKnownEvent(event) ? eventBadgeStyles[event] : defaultBadgeStyle;
-}
+export const getEventBadgeStyle = (event: string): BadgeStyle =>
+  isKnownEvent(event) ? eventBadgeStyles[event] : defaultBadgeStyle;
 
-export function getEventBadgeDotClassName(event: string): string {
+export const getEventBadgeDotClassName = (event: string): string => {
   const badgeClassName = getEventBadgeStyle(event).className;
 
   for (const [token, dotClassName] of eventBadgeDotClassNames) {
@@ -306,13 +312,12 @@ export function getEventBadgeDotClassName(event: string): string {
   }
 
   return "bg-slate-500";
-}
+};
 
-export function getEventIconName(event: string): KnownEventIconName {
-  return isKnownEvent(event) ? eventIconNames[event] : "Activity";
-}
+export const getEventIconName = (event: string): KnownEventIconName =>
+  isKnownEvent(event) ? eventIconNames[event] : "Activity";
 
-function getActorDescription(actorType: string): string {
+const getActorDescription = (actorType: string): string => {
   if (actorType === "system") {
     return "The system";
   }
@@ -322,99 +327,198 @@ function getActorDescription(actorType: string): string {
   }
 
   return "A user";
-}
+};
 
-export function getActorTypeLabel(actorType: string): string {
+export const getActorTypeLabel = (actorType: string): string => {
   switch (actorType) {
-    case "user":
+    case "user": {
       return "User";
-    case "system":
-      return "System";
-    case "api":
-      return "API";
-    default:
-      return actorType;
-  }
-}
+    }
 
-export function getTargetTypeLabel(targetType: string | null): string {
+    case "system": {
+      return "System";
+    }
+
+    case "api": {
+      return "API";
+    }
+
+    default: {
+      return actorType;
+    }
+  }
+};
+
+export const getTargetTypeLabel = (targetType: string | null): string => {
   if (!targetType) {
     return "N/A";
   }
-  switch (targetType) {
-    case "user":
-      return "User";
-    case "role":
-      return "Role";
-    case "session":
-      return "Session";
-    default:
-      return targetType;
-  }
-}
 
-export function getEventDescription(
+  switch (targetType) {
+    case "user": {
+      return "User";
+    }
+
+    case "role": {
+      return "Role";
+    }
+
+    case "session": {
+      return "Session";
+    }
+
+    default: {
+      return targetType;
+    }
+  }
+};
+
+const describeLoginFailure = (
+  actor: string,
+  metadata: AuditLogMetadata | null
+): string => {
+  const reason = presentMetadataValueText(metadata?.reason);
+  const attempts = presentMetadataValueText(metadata?.attempts);
+
+  const reasonSuffix =
+    reason === null ? "" : ` (${reason.replaceAll("_", " ")})`;
+
+  const failedLogin = `${actor} failed to log in${reasonSuffix}`;
+
+  return attempts === null
+    ? `${failedLogin}.`
+    : `${failedLogin}. Attempt #${attempts}.`;
+};
+
+const describeUserDeactivation = (
+  actor: string,
+  metadata: AuditLogMetadata | null
+): string => {
+  const reason = presentMetadataValueText(metadata?.reason);
+
+  return reason === null
+    ? `${actor} deactivated the user.`
+    : `${actor} deactivated the user. Reason: ${reason}`;
+};
+
+const describeAuthEvent = (
+  event: string,
+  actor: string,
+  metadata: AuditLogMetadata | null
+): string | null => {
+  switch (event) {
+    case "auth.login.success": {
+      return `${actor} successfully logged in.`;
+    }
+
+    case "auth.login.failed": {
+      return describeLoginFailure(actor, metadata);
+    }
+
+    case "auth.logout": {
+      return `${actor} logged out.`;
+    }
+
+    case "auth.password.changed": {
+      return `${actor} changed the password.`;
+    }
+
+    case "auth.session.revoked": {
+      return `${actor} revoked a session.`;
+    }
+
+    default: {
+      return null;
+    }
+  }
+};
+
+const describeUserEvent = (
+  event: string,
+  actor: string,
+  metadata: AuditLogMetadata | null
+): string | null => {
+  switch (event) {
+    case "user.created": {
+      return `${actor} created a new user account.`;
+    }
+
+    case "user.updated": {
+      return `${actor} updated user details.`;
+    }
+
+    case "user.deleted": {
+      return `${actor} deleted a user account.`;
+    }
+
+    case "user.deactivated": {
+      return describeUserDeactivation(actor, metadata);
+    }
+
+    case "user.activated": {
+      return `${actor} activated the user.`;
+    }
+
+    case "user.unlocked": {
+      return `${actor} unlocked the user account.`;
+    }
+
+    case "user.viewed": {
+      return `${actor} viewed user details.`;
+    }
+
+    case "user.listed": {
+      return `${actor} listed users.`;
+    }
+
+    default: {
+      return null;
+    }
+  }
+};
+
+const describeRoleEvent = (event: string, actor: string): string | null => {
+  switch (event) {
+    case "role.created": {
+      return `${actor} created a new role.`;
+    }
+
+    case "role.updated": {
+      return `${actor} updated a role.`;
+    }
+
+    case "role.deleted": {
+      return `${actor} deleted a role.`;
+    }
+
+    case "role.assigned": {
+      return `${actor} changed role assignments.`;
+    }
+
+    case "role.unassigned": {
+      return `${actor} removed role assignments.`;
+    }
+
+    default: {
+      return null;
+    }
+  }
+};
+
+export const getEventDescription = (
   event: string,
   actorType: string,
   metadata: AuditLogMetadata | null
-): string {
+): string => {
   const actor = getActorDescription(actorType);
 
-  switch (event) {
-    case "auth.login.success":
-      return `${actor} successfully logged in.`;
-    case "auth.login.failed": {
-      const reason = presentMetadataValueText(metadata?.reason);
-      const attempts = presentMetadataValueText(metadata?.attempts);
-      const parts = [`${actor} failed to log in`];
-      if (reason !== null) {
-        parts[0] += ` (${reason.replace(/_/g, " ")})`;
-      }
-      if (attempts !== null) {
-        parts.push(`Attempt #${attempts}`);
-      }
-      return `${parts.join(". ")}.`;
-    }
-    case "auth.logout":
-      return `${actor} logged out.`;
-    case "auth.password.changed":
-      return `${actor} changed the password.`;
-    case "auth.session.revoked":
-      return `${actor} revoked a session.`;
-    case "user.created":
-      return `${actor} created a new user account.`;
-    case "user.updated":
-      return `${actor} updated user details.`;
-    case "user.deleted":
-      return `${actor} deleted a user account.`;
-    case "user.deactivated": {
-      const reason = presentMetadataValueText(metadata?.reason);
-      return reason === null
-        ? `${actor} deactivated the user.`
-        : `${actor} deactivated the user. Reason: ${reason}`;
-    }
-    case "user.activated":
-      return `${actor} activated the user.`;
-    case "user.unlocked":
-      return `${actor} unlocked the user account.`;
-    case "user.viewed":
-      return `${actor} viewed user details.`;
-    case "user.listed":
-      return `${actor} listed users.`;
-    case "role.created":
-      return `${actor} created a new role.`;
-    case "role.updated":
-      return `${actor} updated a role.`;
-    case "role.deleted":
-      return `${actor} deleted a role.`;
-    case "role.assigned":
-      return `${actor} changed role assignments.`;
-    case "role.unassigned":
-      return `${actor} removed role assignments.`;
-    default:
-      return `${actor} performed "${event}".`;
-  }
-}
+  const description =
+    describeAuthEvent(event, actor, metadata) ??
+    describeUserEvent(event, actor, metadata) ??
+    describeRoleEvent(event, actor);
+
+  return description ?? `${actor} performed "${event}".`;
+};
 
 export const ALL_EVENT_TYPES = Object.keys(eventDisplayNames);
 

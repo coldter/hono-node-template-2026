@@ -1,4 +1,5 @@
 import { createLogger, format, transports } from "winston";
+
 import { env } from "@/env";
 
 type LogLevel = typeof env.LOG_LEVEL;
@@ -8,6 +9,7 @@ const appName = env.APP_NAME;
 const serializeErrorMeta = format((info) => {
   for (const key of Object.keys(info)) {
     const value = info[key];
+
     if (value instanceof Error) {
       info[key] = {
         message: value.message,
@@ -16,11 +18,12 @@ const serializeErrorMeta = format((info) => {
       };
     }
   }
+
   return info;
 });
 
-export function getAppLogger(level: LogLevel = "info") {
-  return createLogger({
+export const getAppLogger = (level: LogLevel = "info") =>
+  createLogger({
     exitOnError: false,
     format: format.combine(
       format.errors({ stack: true }),
@@ -37,13 +40,12 @@ export function getAppLogger(level: LogLevel = "info") {
               format.timestamp(),
               format.colorize(),
               format.printf(
-                ({ timestamp, level, message, label, ...meta }) =>
-                  `[${label || appName}] ${timestamp} ${level}: ${message} ${JSON.stringify(meta)}`
+                ({ timestamp, level: lineLevel, message, label, ...meta }) =>
+                  `[${label || appName}] ${timestamp} ${lineLevel}: ${message} ${JSON.stringify(meta)}`
               )
             ),
           }),
     ],
   });
-}
 
 export const logger = getAppLogger(env.LOG_LEVEL);

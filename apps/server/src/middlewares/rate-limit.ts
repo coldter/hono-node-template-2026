@@ -1,9 +1,10 @@
-import { HTTPException } from "hono/http-exception";
 import type { HonoConfigProps, Store } from "hono-rate-limiter";
 import { rateLimiter } from "hono-rate-limiter";
+import { HTTPException } from "hono/http-exception";
 import { ms } from "itty-time";
 import type { RedisReply } from "rate-limit-redis";
 import { RedisStore } from "rate-limit-redis";
+
 import { env } from "@/env";
 import { resolveRateLimitKey } from "@/lib/client-ip";
 import type { Env } from "@/lib/context";
@@ -19,18 +20,8 @@ import {
 const REJECTION_LOG_SAMPLE_RATE = 50;
 let rejectionCount = 0;
 
-interface RedisRateLimitStore {
-  decrement(key: string): Promise<void>;
-  get(
-    key: string
-  ): Promise<{ totalHits: number; resetTime?: Date } | undefined>;
-  increment(key: string): Promise<{ totalHits: number; resetTime?: Date }>;
-  init(options: { windowMs: number }): Promise<void>;
-  resetKey(key: string): Promise<void>;
-}
-
-function createRedisRateLimitStore(): Store<Env> {
-  const store: RedisRateLimitStore = new RedisStore({
+const createRedisRateLimitStore = (): Store<Env> => {
+  const store = new RedisStore({
     prefix: "global-rl:",
     sendCommand: async (...args: string[]) => {
       const client = await getRedis();
@@ -43,15 +34,22 @@ function createRedisRateLimitStore(): Store<Env> {
     decrement: (key) => store.decrement(key),
     get: (key) => store.get(key),
     increment: (key) => store.increment(key),
-    init: (options) => store.init(options),
+    init: async (options) => {
+      store.windowMs = options.windowMs;
+      store.incrementScriptSha = store.loadIncrementScript();
+      store.getScriptSha = store.loadGetScript();
+
+      await Promise.all([store.incrementScriptSha, store.getScriptSha]);
+    },
     resetKey: (key) => store.resetKey(key),
   };
-}
+};
 
 const baseRateLimitOptions = {
   handler: (c) => {
     recordRateLimitRejection("limit_exceeded");
     rejectionCount += 1;
+
     if (rejectionCount % REJECTION_LOG_SAMPLE_RATE === 1) {
       logger.warn("rate limit exceeded", {
         key: resolveClientIp(c),
@@ -60,12 +58,14 @@ const baseRateLimitOptions = {
         rejectionCount,
       });
     }
+
     throw new HTTPException(429, {
       message: "Too many requests, please try again later.",
     });
   },
   keyGenerator: (c) => {
     const { forwardedFor, remoteAddress } = getClientAddressInfo(c);
+
     const key = resolveRateLimitKey({
       forwardedFor,
       remoteAddress,

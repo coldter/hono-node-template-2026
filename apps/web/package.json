@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vite build",
     "build-storybook": "storybook build",
-    "check-types": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "dev": "bun run generate-client && vite --port=3001",
     "generate-client": "openapi-ts",
     "preview": "vite preview --port=3002",

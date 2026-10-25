@@ -26,15 +26,19 @@ const getTargetTypeForEvent = (event: AuditEventKey): TargetType | null => {
   if (event.startsWith("user.")) {
     return "user";
   }
+
   if (event.startsWith("role.")) {
     return "role";
   }
+
   if (event.startsWith("auth.session")) {
     return "session";
   }
+
   if (event.startsWith("auth.")) {
     return "user";
   }
+
   return null;
 };
 
@@ -48,6 +52,7 @@ const generateMetadata = (event: AuditEventKey): AuditLogMetadata | null => {
       },
     };
   }
+
   if (event === "auth.login.failed") {
     return {
       attempts: faker.number.int({ max: 5, min: 1 }),
@@ -58,6 +63,7 @@ const generateMetadata = (event: AuditEventKey): AuditLogMetadata | null => {
       ]),
     };
   }
+
   if (event === "role.assigned" || event === "role.unassigned") {
     return {
       role: faker.helpers.arrayElement([
@@ -68,18 +74,22 @@ const generateMetadata = (event: AuditEventKey): AuditLogMetadata | null => {
       ]),
     };
   }
+
   return null;
 };
 
 export const auditLogsSeed = async () => {
   if (env.NODE_ENV === "production") {
     console.error("Not allowed in production.");
+
     return;
   }
 
   const existing = await db.select().from(auditLogs).limit(1);
+
   if (existing.length > 0) {
     console.warn("Audit logs table is not empty - skipping seed");
+
     return;
   }
 

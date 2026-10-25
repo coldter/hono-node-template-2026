@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+
 import { Skeleton } from "@/modules/ui/skeleton";
 
 const AnalyticsChartContent = lazy(() =>
@@ -7,10 +8,8 @@ const AnalyticsChartContent = lazy(() =>
   }))
 );
 
-export function AnalyticsChart() {
-  return (
-    <Suspense fallback={<Skeleton className="h-[300px] w-full" />}>
-      <AnalyticsChartContent />
-    </Suspense>
-  );
-}
+export const AnalyticsChart = () => (
+  <Suspense fallback={<Skeleton className="h-[300px] w-full" />}>
+    <AnalyticsChartContent />
+  </Suspense>
+);

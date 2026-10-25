@@ -1,6 +1,9 @@
 import "@/lib/tracing";
+import { once } from "node:events";
+
 import { serve } from "@hono/node-server";
 import { showRoutes } from "hono/dev";
+
 import { closeDb } from "@/db";
 import { env } from "@/env";
 import { docs } from "@/lib/docs";
@@ -23,11 +26,13 @@ process.on("unhandledRejection", (reason) => {
     reason instanceof Error
       ? { message: reason.message, stack: reason.stack }
       : { message: String(reason) };
+
   logger.error("Unhandled promise rejection", meta);
   process.exit(1);
 });
 
 await docs(app, env.ENABLE_DOCS);
+
 if (env.NODE_ENV !== "production") {
   showRoutes(app, {
     colorize: true,
@@ -57,32 +62,34 @@ const server = serve(
 const FORCE_EXIT_TIMEOUT_MS = 10_000;
 let shuttingDown = false;
 
-async function runShutdownPhase(
+const runShutdownPhase = async (
   name: string,
   fn: () => Promise<void>
-): Promise<void> {
+): Promise<void> => {
   try {
     await fn();
     logger.info(`Shutdown: ${name} complete`);
   } catch (error) {
     logger.error(`Shutdown: ${name} failed`, { error });
   }
-}
+};
 
-function closeHttpServer(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    server.close((error) => (error ? reject(error) : resolve()));
+const closeHttpServer = async (): Promise<void> => {
+  const closed = once(server, "close");
+  server.close();
 
-    if ("closeIdleConnections" in server) {
-      server.closeIdleConnections();
-    }
-  });
-}
+  if ("closeIdleConnections" in server) {
+    server.closeIdleConnections();
+  }
 
-async function shutdown(signal: string): Promise<void> {
+  await closed;
+};
+
+const shutdown = async (signal: string): Promise<void> => {
   if (shuttingDown) {
     return;
   }
+
   shuttingDown = true;
   logger.info(`Received ${signal}, shutting down gracefully...`);
 
@@ -92,6 +99,7 @@ async function shutdown(signal: string): Promise<void> {
     );
     process.exit(1);
   }, FORCE_EXIT_TIMEOUT_MS);
+
   forceExitTimer.unref();
 
   await runShutdownPhase("http server", closeHttpServer);
@@ -102,14 +110,21 @@ async function shutdown(signal: string): Promise<void> {
   await runShutdownPhase("opentelemetry", shutdownOpenTelemetry);
 
   process.exit(0);
-}
+};
 
-function onShutdownSignal(signal: string): void {
-  shutdown(signal).catch((cause: unknown) => {
-    logger.error("Shutdown failed", { error: cause });
+const onShutdownSignal = async (signal: string): Promise<void> => {
+  try {
+    await shutdown(signal);
+  } catch (error) {
+    logger.error("Shutdown failed", { error });
     process.exit(1);
-  });
-}
+  }
+};
 
-process.on("SIGINT", () => onShutdownSignal("SIGINT"));
-process.on("SIGTERM", () => onShutdownSignal("SIGTERM"));
+process.on("SIGINT", () => {
+  void onShutdownSignal("SIGINT");
+});
+
+process.on("SIGTERM", () => {
+  void onShutdownSignal("SIGTERM");
+});

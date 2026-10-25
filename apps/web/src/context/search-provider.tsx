@@ -1,19 +1,14 @@
 import type * as React from "react";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import { SearchContext } from "@/context/search-context";
 import { CommandMenu } from "@/modules/common/command-menu";
 
-type SearchContextType = {
-  open: boolean;
-  setOpen: React.Dispatch<React.SetStateAction<boolean>>;
-};
-
-const SearchContext = createContext<SearchContextType | null>(null);
-
-type SearchProviderProps = {
+interface SearchProviderProps {
   children: React.ReactNode;
-};
+}
 
-export function SearchProvider({ children }: SearchProviderProps) {
+export const SearchProvider = ({ children }: SearchProviderProps) => {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -23,7 +18,9 @@ export function SearchProvider({ children }: SearchProviderProps) {
         setOpen((prev) => !prev);
       }
     };
+
     document.addEventListener("keydown", down);
+
     return () => document.removeEventListener("keydown", down);
   }, []);
 
@@ -35,14 +32,4 @@ export function SearchProvider({ children }: SearchProviderProps) {
       <CommandMenu />
     </SearchContext>
   );
-}
-
-export const useSearchBar = () => {
-  const searchContext = useContext(SearchContext);
-
-  if (!searchContext) {
-    throw new Error("useSearchBar has to be used within SearchProvider");
-  }
-
-  return searchContext;
 };

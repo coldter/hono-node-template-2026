@@ -21,9 +21,12 @@ interface RoleMultiSelectProps {
   value: string[];
 }
 
-type RoleOption = { slug: string; name: string };
+interface RoleOption {
+  slug: string;
+  name: string;
+}
 
-function renderTriggerLabel({
+const renderTriggerLabel = ({
   isError,
   value,
   roles,
@@ -31,13 +34,15 @@ function renderTriggerLabel({
   isError: boolean;
   value: string[];
   roles: RoleOption[];
-}) {
+}) => {
   if (isError) {
     return <span className="text-destructive">Couldn&apos;t load roles</span>;
   }
+
   if (value.length === 0) {
     return <span className="text-muted-foreground">Select roles...</span>;
   }
+
   return (
     <div className="flex flex-wrap gap-1">
       {value.map((slug) => (
@@ -47,9 +52,9 @@ function renderTriggerLabel({
       ))}
     </div>
   );
-}
+};
 
-export function RoleMultiSelect({ value, onChange }: RoleMultiSelectProps) {
+export const RoleMultiSelect = ({ value, onChange }: RoleMultiSelectProps) => {
   const [open, setOpen] = useState(false);
 
   const {
@@ -59,6 +64,7 @@ export function RoleMultiSelect({ value, onChange }: RoleMultiSelectProps) {
   } = useQuery({
     queryFn: async () => {
       const response = await listRoles();
+
       return response.roles;
     },
     queryKey: ["roles"],
@@ -78,9 +84,9 @@ export function RoleMultiSelect({ value, onChange }: RoleMultiSelectProps) {
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger asChild>
         <Button
+          aria-expanded={open}
           className="w-full justify-between"
           disabled={isLoading || isError}
-          role="combobox"
           variant="outline"
         >
           {renderTriggerLabel({ isError, roles, value })}
@@ -121,4 +127,4 @@ export function RoleMultiSelect({ value, onChange }: RoleMultiSelectProps) {
       </PopoverContent>
     </Popover>
   );
-}
+};

@@ -1,8 +1,10 @@
 import { resolve4 } from "node:dns/promises";
 import { isIP } from "node:net";
 import type { ConnectionOptions } from "node:tls";
-import nodemailer from "nodemailer";
+
+import { createTransport as createNodemailerTransport } from "nodemailer";
 import { z } from "zod";
+
 import type {
   EmailTransport,
   SendEmailOptions,
@@ -38,31 +40,39 @@ const socketErrorSchema = z.object({
 
 type SocketError = z.infer<typeof socketErrorSchema> & { message: string };
 
-function parseSocketError(error: Error): SocketError {
+const parseSocketError = (error: Error): SocketError => {
   const parsed = socketErrorSchema.safeParse(error);
+
   if (!parsed.success) {
     return { message: error.message };
   }
 
   return { ...parsed.data, message: error.message };
+};
+
+export interface MailOptions {
+  bcc: string | string[] | undefined;
+  cc: string | string[] | undefined;
+  from: string | undefined;
+  html: string;
+  replyTo: string | undefined;
+  subject: string;
+  text: string | undefined;
+  to: string | string[];
 }
 
-function buildMailOptions(options: SendEmailOptions) {
-  return {
-    bcc: options.bcc,
-    cc: options.cc,
-    from: options.from
-      ? `${options.from.name} <${options.from.address}>`
-      : undefined,
-    html: options.html,
-    replyTo: options.replyTo,
-    subject: options.subject,
-    text: options.text,
-    to: options.to,
-  };
-}
-
-export type MailOptions = ReturnType<typeof buildMailOptions>;
+const buildMailOptions = (options: SendEmailOptions): MailOptions => ({
+  bcc: options.bcc,
+  cc: options.cc,
+  from: options.from
+    ? `${options.from.name} <${options.from.address}>`
+    : undefined,
+  html: options.html,
+  replyTo: options.replyTo,
+  subject: options.subject,
+  text: options.text,
+  to: options.to,
+});
 
 export interface MailTransporter {
   close: () => void;
@@ -73,11 +83,10 @@ export type CreateNodemailerTransporter = (
   options: NodemailerOptions
 ) => MailTransporter;
 
-function normalizeErrorText(value: string | undefined): string {
-  return value?.toLowerCase().replaceAll("_", " ") ?? "";
-}
+const normalizeErrorText = (value: string | undefined): string =>
+  value?.toLowerCase().replaceAll("_", " ") ?? "";
 
-function isWrongTlsVersionError(error: SocketError): boolean {
+const isWrongTlsVersionError = (error: SocketError): boolean => {
   if (error.code !== "ESOCKET" || error.command !== "CONN") {
     return false;
   }
@@ -89,37 +98,35 @@ function isWrongTlsVersionError(error: SocketError): boolean {
     reason.includes("wrong version number") ||
     message.includes("wrong version number")
   );
-}
+};
 
-function isIpv6RouteError(error: SocketError): boolean {
-  return (
-    error.code === "ENETUNREACH" &&
-    error.address !== undefined &&
-    isIP(error.address) === 6
-  );
-}
+const isIpv6RouteError = (error: SocketError): boolean =>
+  error.code === "ENETUNREACH" &&
+  error.address !== undefined &&
+  isIP(error.address) === 6;
 
-function buildNodemailerOptions(config: NodemailerConfig): NodemailerOptions {
-  return {
-    ...config,
-    requireTLS: process.env.NODE_ENV === "production" && config.secure !== true,
-    tls: { minVersion: "TLSv1.2", ...config.tls },
-  };
-}
+const buildNodemailerOptions = (
+  config: NodemailerConfig
+): NodemailerOptions => ({
+  ...config,
+  requireTLS: process.env.NODE_ENV === "production" && config.secure !== true,
+  tls: { minVersion: "TLSv1.2", ...config.tls },
+});
 
-function createNodemailerTransporter(
+const createNodemailerTransporter = (
   options: NodemailerOptions
-): MailTransporter {
-  return nodemailer.createTransport(options);
-}
+): MailTransporter => createNodemailerTransport(options);
 
-function closeTransporter(transporter: MailTransporter, label: string): void {
+const closeTransporter = (
+  transporter: MailTransporter,
+  label: string
+): void => {
   try {
     transporter.close();
   } catch (error) {
     console.warn(`Failed to close ${label}:`, error);
   }
-}
+};
 
 export class NodemailerTransport implements EmailTransport {
   private config: NodemailerConfig;
@@ -152,10 +159,12 @@ export class NodemailerTransport implements EmailTransport {
     } catch (error) {
       const normalizedError =
         error instanceof Error ? error : new Error(String(error));
+
       const socketError = parseSocketError(normalizedError);
 
       if (isWrongTlsVersionError(socketError) && this.config.secure !== true) {
         const upgraded = await this.sendWithSecureUpgrade(mailOptions);
+
         if (upgraded) {
           return upgraded;
         }
@@ -163,6 +172,7 @@ export class NodemailerTransport implements EmailTransport {
 
       if (isIpv6RouteError(socketError)) {
         const overIpv4 = await this.sendOverIpv4(mailOptions);
+
         if (overIpv4) {
           return overIpv4;
         }
@@ -186,6 +196,7 @@ export class NodemailerTransport implements EmailTransport {
     mailOptions: MailOptions
   ): Promise<SendEmailResult | undefined> {
     const upgradedConfig: NodemailerConfig = { ...this.config, secure: true };
+
     const upgradedTransporter = this.createTransporter(
       buildNodemailerOptions(upgradedConfig)
     );
@@ -207,6 +218,7 @@ export class NodemailerTransport implements EmailTransport {
         `SMTP retry with secure=true failed for ${this.config.host}:${this.config.port}:`,
         error
       );
+
       return undefined;
     }
   }
@@ -216,6 +228,7 @@ export class NodemailerTransport implements EmailTransport {
   ): Promise<SendEmailResult | undefined> {
     try {
       const [ipv4Host] = await resolve4(this.config.host);
+
       if (!ipv4Host) {
         return;
       }
@@ -240,6 +253,7 @@ export class NodemailerTransport implements EmailTransport {
       }
     } catch (error) {
       console.warn("SMTP IPv4 retry failed:", error);
+
       return undefined;
     }
   }

@@ -1,5 +1,28 @@
 import { z } from "zod";
 
+export type VaultErrorCode =
+  | "ENCRYPTION_FAILED"
+  | "DECRYPTION_FAILED"
+  | "VALIDATION_FAILED"
+  | "INVALID_ENVELOPE"
+  | "PROVIDER_ERROR"
+  | "SCHEMA_MISMATCH";
+
+export class VaultError extends Error {
+  readonly code: VaultErrorCode;
+  override readonly cause?: Error;
+
+  constructor(
+    message: string,
+    code: VaultErrorCode,
+    options?: { cause?: unknown }
+  ) {
+    super(message, options?.cause ? { cause: options.cause } : undefined);
+    this.name = "VaultError";
+    this.code = code;
+  }
+}
+
 export interface EncryptedEnvelope {
   readonly alg: "aes-256-gcm";
 
@@ -21,12 +44,12 @@ export type SerializedEnvelope = string;
 
 export interface VaultSchema<T> {
   readonly description: string;
-  deserialize(plaintext: string): T;
-  fingerprint?(data: T): string;
+  deserialize: (plaintext: string) => T;
+  fingerprint?: (data: T) => string;
 
   readonly id: string;
-  serialize(data: T): string;
-  validate?(data: T): void;
+  serialize: (data: T) => string;
+  validate?: (data: T) => void;
 }
 
 export interface EncryptionProvider {
@@ -91,30 +114,22 @@ export interface VaultOptions {
   includeFingerprint?: boolean;
 }
 
-export function isLocalConfig(
+export const isLocalConfig = (
   config: ProviderConfig
-): config is LocalProviderConfig {
-  return config.provider === "local";
-}
+): config is LocalProviderConfig => config.provider === "local";
 
-export function isAwsKmsConfig(
+export const isAwsKmsConfig = (
   config: ProviderConfig
-): config is AwsKmsProviderConfig {
-  return config.provider === "aws-kms";
-}
+): config is AwsKmsProviderConfig => config.provider === "aws-kms";
 
-export function isGcpKmsConfig(
+export const isGcpKmsConfig = (
   config: ProviderConfig
-): config is GcpKmsProviderConfig {
-  return config.provider === "gcp-kms";
-}
+): config is GcpKmsProviderConfig => config.provider === "gcp-kms";
 
-export function isAzureKeyVaultConfig(
+export const isAzureKeyVaultConfig = (
   config: ProviderConfig
-): config is AzureKeyVaultProviderConfig {
-  return config.provider === "azure-keyvault";
-}
+): config is AzureKeyVaultProviderConfig =>
+  config.provider === "azure-keyvault";
 
-export function isValidEnvelope(value: unknown): value is EncryptedEnvelope {
-  return encryptedEnvelopeSchema.safeParse(value).success;
-}
+export const isValidEnvelope = (value: unknown): value is EncryptedEnvelope =>
+  encryptedEnvelopeSchema.safeParse(value).success;

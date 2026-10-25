@@ -1,9 +1,9 @@
-import {
-  type ColumnFiltersState,
-  functionalUpdate,
-  type OnChangeFn,
-  type PaginationState,
-  type SortingState,
+import { functionalUpdate } from "@tanstack/react-table";
+import type {
+  ColumnFiltersState,
+  OnChangeFn,
+  PaginationState,
+  SortingState,
 } from "@tanstack/react-table";
 import { useMemo } from "react";
 import * as z from "zod/mini";
@@ -40,30 +40,36 @@ type ColumnFilterConfig =
       deserialize?: (value: SearchParamValue) => readonly string[] | undefined;
     };
 
-type UseTableUrlStateParams = {
+interface PaginationOptions {
+  pageKey?: string;
+  pageSizeKey?: string;
+  defaultPage?: number;
+  defaultPageSize?: number;
+}
+
+interface SortingOptions {
+  sortKey?: string;
+  orderKey?: string;
+  defaultSort?: string;
+  defaultOrder?: "asc" | "desc";
+}
+
+interface GlobalFilterOptions {
+  enabled?: boolean;
+  key?: string;
+  trim?: boolean;
+}
+
+interface UseTableUrlStateParams {
   search: SearchRecord;
   navigate: NavigateFn;
-  pagination?: {
-    pageKey?: string;
-    pageSizeKey?: string;
-    defaultPage?: number;
-    defaultPageSize?: number;
-  };
-  sorting?: {
-    sortKey?: string;
-    orderKey?: string;
-    defaultSort?: string;
-    defaultOrder?: "asc" | "desc";
-  };
-  globalFilter?: {
-    enabled?: boolean;
-    key?: string;
-    trim?: boolean;
-  };
+  pagination?: PaginationOptions;
+  sorting?: SortingOptions;
+  globalFilter?: GlobalFilterOptions;
   columnFilters?: ColumnFilterConfig[];
-};
+}
 
-type UseTableUrlStateReturn = {
+interface UseTableUrlStateReturn {
   globalFilter?: string;
   onGlobalFilterChange?: OnChangeFn<string>;
   columnFilters: ColumnFiltersState;
@@ -76,7 +82,32 @@ type UseTableUrlStateReturn = {
     pageCount: number,
     opts?: { resetTo?: "first" | "last" }
   ) => void;
-};
+}
+
+interface PaginationConfig {
+  defaultPage: number;
+  defaultPageSize: number;
+  pageKey: string;
+  pageSizeKey: string;
+}
+
+interface SortingConfig {
+  defaultOrder: "asc" | "desc";
+  defaultSort: string | undefined;
+  orderKey: string;
+  sortKey: string;
+}
+
+interface GlobalFilterConfig {
+  globalFilterEnabled: boolean;
+  globalFilterKey: string;
+  trimGlobal: boolean;
+}
+
+interface ResolvedTableConfig
+  extends PaginationConfig, SortingConfig, GlobalFilterConfig {
+  columnFilters: ColumnFilterConfig[];
+}
 
 const numberParamSchema = z.number();
 const stringParamSchema = z.string();
@@ -87,6 +118,7 @@ const readNumberParam = (
   key: string
 ): number | undefined => {
   const parsed = numberParamSchema.safeParse(search[key]);
+
   return parsed.success ? parsed.data : undefined;
 };
 
@@ -95,6 +127,7 @@ const readStringParam = (
   key: string
 ): string | undefined => {
   const parsed = stringParamSchema.safeParse(search[key]);
+
   return parsed.success ? parsed.data : undefined;
 };
 
@@ -103,60 +136,132 @@ const readStringArrayParam = (
   key: string
 ): readonly string[] | undefined => {
   const parsed = stringArrayParamSchema.safeParse(search[key]);
+
   return parsed.success ? parsed.data : undefined;
 };
 
-export function useTableUrlState(
+const resolvePaginationConfig = (
+  pagination?: PaginationOptions
+): PaginationConfig => ({
+  defaultPage: pagination?.defaultPage ?? 1,
+  defaultPageSize: pagination?.defaultPageSize ?? 10,
+  pageKey: pagination?.pageKey ?? "page",
+  pageSizeKey: pagination?.pageSizeKey ?? "pageSize",
+});
+
+const resolveSortingConfig = (sorting?: SortingOptions): SortingConfig => ({
+  defaultOrder: sorting?.defaultOrder ?? "desc",
+  defaultSort: sorting?.defaultSort,
+  orderKey: sorting?.orderKey ?? "order",
+  sortKey: sorting?.sortKey ?? "sort",
+});
+
+const resolveGlobalFilterConfig = (
+  globalFilter?: GlobalFilterOptions
+): GlobalFilterConfig => ({
+  globalFilterEnabled: globalFilter?.enabled ?? true,
+  globalFilterKey: globalFilter?.key ?? "filter",
+  trimGlobal: globalFilter?.trim ?? true,
+});
+
+const resolveTableConfig = (
   params: UseTableUrlStateParams
-): UseTableUrlStateReturn {
-  const {
-    search,
-    navigate,
-    pagination: paginationCfg,
-    sorting: sortingCfg,
-    globalFilter: globalFilterCfg,
-    columnFilters: columnFiltersCfg = [],
-  } = params;
+): ResolvedTableConfig => ({
+  ...resolveGlobalFilterConfig(params.globalFilter),
+  ...resolvePaginationConfig(params.pagination),
+  ...resolveSortingConfig(params.sorting),
+  columnFilters: params.columnFilters ?? [],
+});
 
-  const pageKey = paginationCfg?.pageKey ?? "page";
-  const pageSizeKey = paginationCfg?.pageSizeKey ?? "pageSize";
-  const defaultPage = paginationCfg?.defaultPage ?? 1;
-  const defaultPageSize = paginationCfg?.defaultPageSize ?? 10;
+const collectColumnFilters = (
+  search: SearchRecord,
+  configs: ColumnFilterConfig[]
+): ColumnFiltersState => {
+  const collected: ColumnFiltersState = [];
 
-  const sortKey = sortingCfg?.sortKey ?? "sort";
-  const orderKey = sortingCfg?.orderKey ?? "order";
-  const defaultSort = sortingCfg?.defaultSort;
-  const defaultOrder = sortingCfg?.defaultOrder ?? "desc";
-
-  const globalFilterKey = globalFilterCfg?.key ?? "filter";
-  const globalFilterEnabled = globalFilterCfg?.enabled ?? true;
-  const trimGlobal = globalFilterCfg?.trim ?? true;
-
-  const columnFilters: ColumnFiltersState = useMemo(() => {
-    const collected: ColumnFiltersState = [];
-    for (const cfg of columnFiltersCfg) {
-      if (cfg.type === "array") {
-        const value = cfg.deserialize
-          ? (cfg.deserialize(search[cfg.searchKey]) ?? [])
-          : (readStringArrayParam(search, cfg.searchKey) ?? []);
-        if (value.length > 0) {
-          collected.push({ id: cfg.columnId, value });
-        }
-        continue;
-      }
+  for (const cfg of configs) {
+    if (cfg.type === "array") {
       const value = cfg.deserialize
-        ? (cfg.deserialize(search[cfg.searchKey]) ?? "")
-        : (readStringParam(search, cfg.searchKey) ?? "");
-      if (value.trim() !== "") {
+        ? (cfg.deserialize(search[cfg.searchKey]) ?? [])
+        : (readStringArrayParam(search, cfg.searchKey) ?? []);
+
+      if (value.length > 0) {
         collected.push({ id: cfg.columnId, value });
       }
+
+      continue;
     }
-    return collected;
-  }, [columnFiltersCfg, search]);
+
+    const value = cfg.deserialize
+      ? (cfg.deserialize(search[cfg.searchKey]) ?? "")
+      : (readStringParam(search, cfg.searchKey) ?? "");
+
+    if (value.trim() !== "") {
+      collected.push({ id: cfg.columnId, value });
+    }
+  }
+
+  return collected;
+};
+
+const buildColumnFiltersPatch = (
+  next: ColumnFiltersState,
+  configs: ColumnFilterConfig[]
+) => {
+  const patch: SearchPatch = {};
+
+  for (const cfg of configs) {
+    const found = next.find((filter) => filter.id === cfg.columnId);
+
+    if (cfg.type === "array") {
+      const parsed = stringArrayParamSchema.safeParse(found?.value);
+      const value = parsed.success ? parsed.data : [];
+
+      const serialize =
+        cfg.serialize ?? ((serialized: readonly string[]) => serialized);
+
+      patch[cfg.searchKey] = value.length > 0 ? serialize(value) : undefined;
+      continue;
+    }
+
+    const parsed = stringParamSchema.safeParse(found?.value);
+    const value = parsed.success ? parsed.data : "";
+    const serialize = cfg.serialize ?? ((serialized: string) => serialized);
+    patch[cfg.searchKey] = value.trim() === "" ? undefined : serialize(value);
+  }
+
+  return patch;
+};
+
+export const useTableUrlState = (
+  params: UseTableUrlStateParams
+): UseTableUrlStateReturn => {
+  const { navigate, search } = params;
+
+  const {
+    columnFilters: columnFilterConfigs,
+    defaultOrder,
+    defaultPage,
+    defaultPageSize,
+    defaultSort,
+    globalFilterEnabled,
+    globalFilterKey,
+    orderKey,
+    pageKey,
+    pageSizeKey,
+    sortKey,
+    trimGlobal,
+  } = resolveTableConfig(params);
+
+  const columnFilters: ColumnFiltersState = useMemo(
+    () => collectColumnFilters(search, columnFilterConfigs),
+    [columnFilterConfigs, search]
+  );
 
   const pagination: PaginationState = useMemo(() => {
     const pageNum = readNumberParam(search, pageKey) ?? defaultPage;
     const pageSizeNum = readNumberParam(search, pageSizeKey) ?? defaultPageSize;
+
     return { pageIndex: Math.max(0, pageNum - 1), pageSize: pageSizeNum };
   }, [search, pageKey, pageSizeKey, defaultPage, defaultPageSize]);
 
@@ -164,6 +269,7 @@ export function useTableUrlState(
     const id = readStringParam(search, sortKey) ?? defaultSort;
     const rawOrder = readStringParam(search, orderKey);
     const desc = rawOrder === "desc" || (!rawOrder && defaultOrder === "desc");
+
     return id ? [{ desc, id }] : [];
   }, [search, sortKey, orderKey, defaultSort, defaultOrder]);
 
@@ -171,6 +277,7 @@ export function useTableUrlState(
     const next = functionalUpdate(updater, pagination);
     const nextPage = next.pageIndex + 1;
     const nextPageSize = next.pageSize;
+
     navigate({
       search: (prev) => ({
         ...prev,
@@ -186,6 +293,7 @@ export function useTableUrlState(
     const [first] = next;
 
     let nextOrder: "asc" | "desc" | undefined;
+
     if (first) {
       if (first.desc === (defaultOrder === "desc")) {
         nextOrder = undefined;
@@ -213,11 +321,12 @@ export function useTableUrlState(
       ? (updater) => {
           const next = functionalUpdate(updater, globalFilter ?? "");
           const value = trimGlobal ? next.trim() : next;
+
           navigate({
             search: (prev) => ({
               ...prev,
               [pageKey]: undefined,
-              [globalFilterKey]: value ? value : undefined,
+              [globalFilterKey]: value || undefined,
             }),
           });
         }
@@ -226,44 +335,27 @@ export function useTableUrlState(
   const onColumnFiltersChange: OnChangeFn<ColumnFiltersState> = (updater) => {
     const next = functionalUpdate(updater, columnFilters);
 
-    const patch: SearchPatch = {};
-
-    for (const cfg of columnFiltersCfg) {
-      const found = next.find((filter) => filter.id === cfg.columnId);
-      if (cfg.type === "array") {
-        const parsed = stringArrayParamSchema.safeParse(found?.value);
-        const value = parsed.success ? parsed.data : [];
-        const serialize =
-          cfg.serialize ?? ((serialized: readonly string[]) => serialized);
-        patch[cfg.searchKey] = value.length > 0 ? serialize(value) : undefined;
-        continue;
-      }
-      const parsed = stringParamSchema.safeParse(found?.value);
-      const value = parsed.success ? parsed.data : "";
-      const serialize = cfg.serialize ?? ((serialized: string) => serialized);
-      patch[cfg.searchKey] = value.trim() === "" ? undefined : serialize(value);
-    }
-
     navigate({
       search: (prev) => ({
         ...prev,
         [pageKey]: undefined,
-        ...patch,
+        ...buildColumnFiltersPatch(next, columnFilterConfigs),
       }),
     });
   };
 
   const ensurePageInRange = (
     pageCount: number,
-    opts: { resetTo?: "first" | "last" } = { resetTo: "first" }
+    opts?: { resetTo?: "first" | "last" }
   ) => {
     const pageNum = readNumberParam(search, pageKey) ?? defaultPage;
+
     if (pageCount > 0 && pageNum > pageCount) {
       navigate({
         replace: true,
         search: (prev) => ({
           ...prev,
-          [pageKey]: opts.resetTo === "last" ? pageCount : undefined,
+          [pageKey]: opts?.resetTo === "last" ? pageCount : undefined,
         }),
       });
     }
@@ -272,7 +364,7 @@ export function useTableUrlState(
   return {
     columnFilters,
     ensurePageInRange,
-    globalFilter: globalFilterEnabled ? (globalFilter ?? "") : undefined,
+    globalFilter,
     onColumnFiltersChange,
     onGlobalFilterChange,
     onPaginationChange,
@@ -280,4 +372,4 @@ export function useTableUrlState(
     pagination,
     sorting,
   };
-}
+};

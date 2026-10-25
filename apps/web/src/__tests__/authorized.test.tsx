@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+
 import { createTestQueryClient, render, screen } from "@/__tests__/test-utils";
 import { Authorized } from "@/components/authorized";
 import { capabilitiesQueryOptions } from "@/hooks/use-authorization";
 
-describe("Authorized", () => {
+describe(Authorized, () => {
   it("renders children only when the capability is granted", () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(capabilitiesQueryOptions.queryKey, {

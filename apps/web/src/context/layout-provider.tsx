@@ -1,11 +1,13 @@
 import type * as React from "react";
 import { createContext, useCallback, useContext, useMemo } from "react";
-import { type Collapsible, useUIStore, type Variant } from "@/store";
+
+import { useUIStore } from "@/store";
+import type { Collapsible, Variant } from "@/store";
 
 const DEFAULT_VARIANT = "floating";
 const DEFAULT_COLLAPSIBLE = "icon";
 
-type LayoutContextType = {
+interface LayoutContextType {
   resetLayout: () => void;
 
   defaultCollapsible: Collapsible;
@@ -15,15 +17,15 @@ type LayoutContextType = {
   defaultVariant: Variant;
   variant: Variant;
   setVariant: (variant: Variant) => void;
-};
+}
 
 const LayoutContext = createContext<LayoutContextType | null>(null);
 
-type LayoutProviderProps = {
+interface LayoutProviderProps {
   children: React.ReactNode;
-};
+}
 
-export function LayoutProvider({ children }: LayoutProviderProps) {
+export const LayoutProvider = ({ children }: LayoutProviderProps) => {
   const collapsible = useUIStore((state) => state.collapsible);
   const setCollapsibleStore = useUIStore((state) => state.setCollapsible);
   const variant = useUIStore((state) => state.variant);
@@ -62,12 +64,14 @@ export function LayoutProvider({ children }: LayoutProviderProps) {
   );
 
   return <LayoutContext value={contextValue}>{children}</LayoutContext>;
-}
+};
 
-export function useLayout() {
+export const useLayout = () => {
   const context = useContext(LayoutContext);
+
   if (!context) {
     throw new Error("useLayout must be used within a LayoutProvider");
   }
+
   return context;
-}
+};

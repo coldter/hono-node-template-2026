@@ -20,4 +20,4 @@ Shared runtime primitives and Zod schemas used by the server, web app, database 
 ## Scripts
 
 - `bun run test`
-- `bun run check-types`
+- `bun run typecheck`

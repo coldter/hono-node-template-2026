@@ -1,19 +1,22 @@
 import { Link } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
+
 import { DataTableColumnHeader } from "@/modules/data-table/column-header";
 import type { DataTableFeatures } from "@/modules/data-table/features";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
 
 import { UserRoleBadges } from "../components/user-role-badges";
 import { UserStatusBadge } from "../components/user-status-badge";
-import { isUserStatus, type User } from "../types";
+import { isUserStatus } from "../types";
+import type { User } from "../types";
 
 export const usersColumns: ColumnDef<DataTableFeatures, User>[] = [
   {
     accessorKey: "name",
     cell: ({ row }) => {
       const user = row.original;
+
       const initials = user.name
         .split(" ")
         .map((n) => n[0])
@@ -23,7 +26,7 @@ export const usersColumns: ColumnDef<DataTableFeatures, User>[] = [
 
       return (
         <Link
-          className="flex items-center gap-3 transition-colors hover:text-primary"
+          className="hover:text-primary flex items-center gap-3 transition-colors"
           params={{ userId: user.id }}
           to="/users/$userId"
         >
@@ -47,9 +50,11 @@ export const usersColumns: ColumnDef<DataTableFeatures, User>[] = [
     accessorKey: "status",
     cell: ({ row }) => {
       const { status } = row.original;
+
       if (!isUserStatus(status)) {
         return null;
       }
+
       return <UserStatusBadge status={status} />;
     },
     enableSorting: true,
@@ -67,6 +72,7 @@ export const usersColumns: ColumnDef<DataTableFeatures, User>[] = [
     accessorKey: "createdAt",
     cell: ({ row }) => {
       const date = row.getValue<string>("createdAt");
+
       return (
         <span className="text-muted-foreground">
           {format(new Date(date), "MMM dd, yyyy")}

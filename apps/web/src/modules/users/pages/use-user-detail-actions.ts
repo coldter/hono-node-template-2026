@@ -1,6 +1,8 @@
 import { useState } from "react";
+
 import { useAuthorization } from "@/hooks/use-authorization";
 import { useUserStore } from "@/store/user";
+
 import { useActivateUserMutation, useUnlockUserMutation } from "../query";
 import type { UserStatus } from "../types";
 
@@ -9,10 +11,10 @@ interface UseUserDetailActionsParams {
   userId: string | undefined;
 }
 
-export function useUserDetailActions({
+export const useUserDetailActions = ({
   userId,
   status,
-}: UseUserDetailActionsParams) {
+}: UseUserDetailActionsParams) => {
   const { capabilities } = useAuthorization();
   const currentUser = useUserStore((s) => s.user);
   const hasAdminRole = currentUser?.roleSlugs?.includes("admin") ?? false;
@@ -25,34 +27,42 @@ export function useUserDetailActions({
   const activateMutation = useActivateUserMutation();
   const unlockMutation = useUnlockUserMutation();
 
-  const canEditProfile =
-    Boolean(userId) &&
-    capabilities["user:update"] &&
-    (hasAdminRole || isOwnProfile);
+  const canEditProfile = Boolean(
+    userId && capabilities["user:update"] && (hasAdminRole || isOwnProfile)
+  );
+
   const canManageRoles = canEditProfile && hasAdminRole && !isOwnProfile;
-  const canDeactivate =
-    Boolean(userId) &&
+
+  const canDeactivate = Boolean(
+    userId &&
     status === "active" &&
     capabilities["user:deactivate"] &&
-    !isOwnProfile;
-  const canActivate =
-    Boolean(userId) && status === "inactive" && capabilities["user:activate"];
-  const canUnlock =
-    Boolean(userId) && status === "locked" && capabilities["user:unlock"];
+    !isOwnProfile
+  );
 
-  function handleActivate() {
+  const canActivate = Boolean(
+    userId && status === "inactive" && capabilities["user:activate"]
+  );
+
+  const canUnlock = Boolean(
+    userId && status === "locked" && capabilities["user:unlock"]
+  );
+
+  const handleActivate = () => {
     if (!userId) {
       throw new Error("Cannot activate user without a user ID");
     }
-    activateMutation.mutate(userId);
-  }
 
-  function handleUnlock() {
+    activateMutation.mutate(userId);
+  };
+
+  const handleUnlock = () => {
     if (!userId) {
       throw new Error("Cannot unlock user without a user ID");
     }
+
     unlockMutation.mutate(userId);
-  }
+  };
 
   return {
     activateMutation,
@@ -73,4 +83,4 @@ export function useUserDetailActions({
     showRolesDialog,
     unlockMutation,
   };
-}
+};

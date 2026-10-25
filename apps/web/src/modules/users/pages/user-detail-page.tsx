@@ -13,6 +13,7 @@ import {
   User as UserIcon,
   UserX,
 } from "lucide-react";
+
 import { ApiError } from "@/lib/api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
 import { Badge } from "@/modules/ui/badge";
@@ -26,6 +27,7 @@ import {
 } from "@/modules/ui/card";
 import { Separator } from "@/modules/ui/separator";
 import { Skeleton } from "@/modules/ui/skeleton";
+
 import { UserRoleBadges } from "../components/user-role-badges";
 import { UserStatusBadge } from "../components/user-status-badge";
 import { DeactivateDialog } from "../dialogs/deactivate-dialog";
@@ -35,7 +37,128 @@ import { useUserQuery } from "../query";
 import { isUserStatus } from "../types";
 import { useUserDetailActions } from "./use-user-detail-actions";
 
-export function UserDetailPage() {
+const UserDetailSkeleton = () => (
+  <div className="@container/content space-y-6 p-6">
+    <div className="flex items-center gap-4">
+      <Skeleton className="h-10 w-10" />
+      <Skeleton className="h-8 w-48" />
+    </div>
+    <div className="grid gap-6 md:grid-cols-3">
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex flex-col items-center space-y-4">
+            <Skeleton className="h-24 w-24 rounded-full" />
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-4 w-48" />
+          </div>
+        </CardContent>
+      </Card>
+      <div className="space-y-6 md:col-span-2">
+        <Card>
+          <CardContent className="space-y-4 pt-6">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  </div>
+);
+
+interface UserDetailActionsProps {
+  canActivate: boolean;
+  canDeactivate: boolean;
+  canEditProfile: boolean;
+  canManageRoles: boolean;
+  canUnlock: boolean;
+  handleActivate: () => void;
+  handleDeactivate: () => void;
+  handleEditProfile: () => void;
+  handleManageRoles: () => void;
+  handleUnlock: () => void;
+  isActivating: boolean;
+  isUnlocking: boolean;
+}
+
+const UserDetailActions = ({
+  canActivate,
+  canDeactivate,
+  canEditProfile,
+  canManageRoles,
+  canUnlock,
+  handleActivate,
+  handleDeactivate,
+  handleEditProfile,
+  handleManageRoles,
+  handleUnlock,
+  isActivating,
+  isUnlocking,
+}: UserDetailActionsProps) => (
+  <div className="flex flex-wrap items-center gap-2">
+    {canEditProfile && (
+      <>
+        <Button
+          className="gap-2 font-medium transition-colors focus-visible:ring-2"
+          onClick={handleEditProfile}
+          size="sm"
+          variant="outline"
+        >
+          <UserCog className="h-4 w-4" />
+          Edit Profile
+        </Button>
+        {canManageRoles && (
+          <Button
+            className="gap-2 font-medium transition-colors focus-visible:ring-2"
+            onClick={handleManageRoles}
+            size="sm"
+            variant="outline"
+          >
+            <ShieldCheck className="h-4 w-4" />
+            Manage Roles
+          </Button>
+        )}
+      </>
+    )}
+
+    {canDeactivate && (
+      <Button
+        className="focus-visible:ring-destructive/50 gap-2 font-medium transition-colors"
+        onClick={handleDeactivate}
+        size="sm"
+        variant="destructive"
+      >
+        <UserX className="h-4 w-4" />
+        Deactivate
+      </Button>
+    )}
+
+    {canActivate && (
+      <Button
+        className="gap-2 font-medium transition-all focus-visible:ring-2"
+        disabled={isActivating}
+        onClick={handleActivate}
+        size="sm"
+      >
+        {isActivating ? "Activating..." : "Activate"}
+      </Button>
+    )}
+
+    {canUnlock && (
+      <Button
+        className="gap-2 font-medium transition-all focus-visible:ring-2"
+        disabled={isUnlocking}
+        onClick={handleUnlock}
+        size="sm"
+      >
+        <Unlock className="h-4 w-4" />
+        {isUnlocking ? "Unlocking..." : "Unlock"}
+      </Button>
+    )}
+  </div>
+);
+
+export const UserDetailPage = () => {
   const { userId } = useParams({ strict: false });
   const { data: user, error, isError, isLoading } = useUserQuery(userId ?? "");
   const status = user && isUserStatus(user.status) ? user.status : undefined;
@@ -67,6 +190,7 @@ export function UserDetailPage() {
 
   if (isError || !user) {
     const isForbidden = error instanceof ApiError && error.status === 403;
+
     return (
       <div className="flex h-[50vh] items-center justify-center">
         <div className="text-center">
@@ -104,67 +228,20 @@ export function UserDetailPage() {
         <div className="flex-1">
           <h1 className="text-2xl font-bold tracking-tight">User Details</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {canEditProfile && (
-            <>
-              <Button
-                className="gap-2 font-medium transition-colors focus-visible:ring-2"
-                onClick={() => setShowEditDialog(true)}
-                size="sm"
-                variant="outline"
-              >
-                <UserCog className="h-4 w-4" />
-                Edit Profile
-              </Button>
-              {canManageRoles && (
-                <Button
-                  className="gap-2 font-medium transition-colors focus-visible:ring-2"
-                  onClick={() => setShowRolesDialog(true)}
-                  size="sm"
-                  variant="outline"
-                >
-                  <ShieldCheck className="h-4 w-4" />
-                  Manage Roles
-                </Button>
-              )}
-            </>
-          )}
-
-          {canDeactivate && (
-            <Button
-              className="gap-2 font-medium transition-colors focus-visible:ring-destructive/50"
-              onClick={() => setShowDeactivateDialog(true)}
-              size="sm"
-              variant="destructive"
-            >
-              <UserX className="h-4 w-4" />
-              Deactivate
-            </Button>
-          )}
-
-          {canActivate && (
-            <Button
-              className="gap-2 font-medium transition-all focus-visible:ring-2"
-              disabled={activateMutation.isPending}
-              onClick={handleActivate}
-              size="sm"
-            >
-              {activateMutation.isPending ? "Activating..." : "Activate"}
-            </Button>
-          )}
-
-          {canUnlock && (
-            <Button
-              className="gap-2 font-medium transition-all focus-visible:ring-2"
-              disabled={unlockMutation.isPending}
-              onClick={handleUnlock}
-              size="sm"
-            >
-              <Unlock className="h-4 w-4" />
-              {unlockMutation.isPending ? "Unlocking..." : "Unlock"}
-            </Button>
-          )}
-        </div>
+        <UserDetailActions
+          canActivate={canActivate}
+          canDeactivate={canDeactivate}
+          canEditProfile={canEditProfile}
+          canManageRoles={canManageRoles}
+          canUnlock={canUnlock}
+          handleActivate={handleActivate}
+          handleDeactivate={() => setShowDeactivateDialog(true)}
+          handleEditProfile={() => setShowEditDialog(true)}
+          handleManageRoles={() => setShowRolesDialog(true)}
+          handleUnlock={handleUnlock}
+          isActivating={activateMutation.isPending}
+          isUnlocking={unlockMutation.isPending}
+        />
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">
@@ -320,35 +397,4 @@ export function UserDetailPage() {
       />
     </div>
   );
-}
-
-function UserDetailSkeleton() {
-  return (
-    <div className="@container/content space-y-6 p-6">
-      <div className="flex items-center gap-4">
-        <Skeleton className="h-10 w-10" />
-        <Skeleton className="h-8 w-48" />
-      </div>
-      <div className="grid gap-6 md:grid-cols-3">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex flex-col items-center space-y-4">
-              <Skeleton className="h-24 w-24 rounded-full" />
-              <Skeleton className="h-6 w-32" />
-              <Skeleton className="h-4 w-48" />
-            </div>
-          </CardContent>
-        </Card>
-        <div className="space-y-6 md:col-span-2">
-          <Card>
-            <CardContent className="space-y-4 pt-6">
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  );
-}
+};

@@ -1,7 +1,10 @@
 import { pushTokens } from "@repo/db/schema";
 import { and, desc, eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
-import { db, type Executor } from "@/db";
+
+import { db } from "@/db";
+import type { Executor } from "@/db";
+
 import type { PushTokenRecord, RegisterPushTokenInput } from "./types";
 
 export const notificationPushTokenService = {
@@ -15,6 +18,7 @@ export const notificationPushTokenService = {
       .set({ isActive: false })
       .where(and(eq(pushTokens.id, tokenId), eq(pushTokens.userId, userId)))
       .returning({ id: pushTokens.id });
+
     return result.length > 0;
   },
 
@@ -26,9 +30,10 @@ export const notificationPushTokenService = {
       .delete(pushTokens)
       .where(eq(pushTokens.token, token))
       .returning({ id: pushTokens.id });
+
     return result.length > 0;
   },
-  async listPushTokens(
+  listPushTokens(
     userId: string,
     executor: Executor = db
   ): Promise<PushTokenRecord[]> {
@@ -71,6 +76,7 @@ export const notificationPushTokenService = {
         })
         .where(eq(pushTokens.id, existing.id))
         .returning();
+
       return updated ?? existing;
     }
 

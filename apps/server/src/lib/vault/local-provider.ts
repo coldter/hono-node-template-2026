@@ -6,6 +6,7 @@ import {
   randomBytes,
   timingSafeEqual,
 } from "node:crypto";
+import { promisify } from "node:util";
 
 import type { EncryptedEnvelope, EncryptionProvider } from "./types";
 
@@ -16,6 +17,8 @@ const KEY_LENGTH = 32;
 const SALT_LENGTH = 16;
 const PBKDF2_ITERATIONS = 100_000;
 const MAX_CACHE_SIZE = 100;
+
+const pbkdf2Async = promisify(pbkdf2);
 
 export class LocalEncryptionProvider implements EncryptionProvider {
   readonly name = "local";
@@ -81,10 +84,12 @@ export class LocalEncryptionProvider implements EncryptionProvider {
 
     const salt = combined.subarray(0, SALT_LENGTH);
     const iv = combined.subarray(SALT_LENGTH, SALT_LENGTH + IV_LENGTH);
+
     const authTag = combined.subarray(
       SALT_LENGTH + IV_LENGTH,
       SALT_LENGTH + IV_LENGTH + AUTH_TAG_LENGTH
     );
+
     const ciphertext = combined.subarray(
       SALT_LENGTH + IV_LENGTH + AUTH_TAG_LENGTH
     );
@@ -94,6 +99,7 @@ export class LocalEncryptionProvider implements EncryptionProvider {
     const decipher = createDecipheriv(ALGORITHM, derivedKey, iv, {
       authTagLength: AUTH_TAG_LENGTH,
     });
+
     decipher.setAuthTag(authTag);
 
     return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
@@ -102,54 +108,48 @@ export class LocalEncryptionProvider implements EncryptionProvider {
   private async deriveKey(salt: Buffer): Promise<Buffer> {
     const cacheKey = salt.toString("hex");
     const cached = this.derivedKeyCache.get(cacheKey);
+
     if (cached) {
       return cached;
     }
 
-    const derived = await new Promise<Buffer>((resolve, reject) => {
-      pbkdf2(
-        this.masterKey,
-        salt,
-        PBKDF2_ITERATIONS,
-        KEY_LENGTH,
-        "sha256",
-        (err, key) => {
-          if (err) {
-            reject(err);
-          } else {
-            resolve(key);
-          }
-        }
-      );
-    });
+    const derived = await pbkdf2Async(
+      this.masterKey,
+      salt,
+      PBKDF2_ITERATIONS,
+      KEY_LENGTH,
+      "sha256"
+    );
 
     if (this.derivedKeyCache.size >= MAX_CACHE_SIZE) {
       const firstKey = this.derivedKeyCache.keys().next().value;
+
       if (firstKey) {
         this.derivedKeyCache.delete(firstKey);
       }
     }
+
     this.derivedKeyCache.set(cacheKey, derived);
 
     return derived;
   }
 }
 
-export function generateMasterKey(): string {
-  return randomBytes(KEY_LENGTH).toString("hex");
-}
+export const generateMasterKey = (): string =>
+  randomBytes(KEY_LENGTH).toString("hex");
 
-export function hashData(data: string | Buffer): string {
-  return createHash("sha256").update(data).digest("hex");
-}
+export const hashData = (data: string | Buffer): string =>
+  createHash("sha256").update(data).digest("hex");
 
-export function timingSafeHashCompare(
+export const timingSafeHashCompare = (
   data: string | Buffer,
   expectedHash: string
-): boolean {
+): boolean => {
   const actualHash = hashData(data);
+
   if (actualHash.length !== expectedHash.length) {
     return false;
   }
+
   return timingSafeEqual(Buffer.from(actualHash), Buffer.from(expectedHash));
-}
+};

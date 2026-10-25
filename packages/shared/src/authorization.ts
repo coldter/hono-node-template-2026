@@ -1,10 +1,9 @@
-import {
-  createAuthSchema,
-  type Principal,
-  principalNotActive,
-} from "@repo/authorization";
+import { createAuthSchema, principalNotActive } from "@repo/authorization";
+import type { Principal } from "@repo/authorization";
+
 import { SYSTEM_ROLE_SLUG_VALUES } from "./roles";
-import { isUserStatus, type UserStatus } from "./users";
+import { isUserStatus } from "./users";
+import type { UserStatus } from "./users";
 
 export { SYSTEM_ROLE_SLUG_VALUES, SYSTEM_ROLES } from "./roles";
 
@@ -18,26 +17,30 @@ export const auth = createAuthSchema({
 });
 
 export type AuthorizationRole = (typeof auth)["roleValues"][number];
+
 export type AuthorizationOrgRole = (typeof auth)["orgRoleValues"][number];
-export type AuthorizationAttributes = {
+
+export interface AuthorizationAttributes {
+  [attribute: string]: Principal["attributes"][string];
   status: UserStatus;
-};
+}
+
 export type AuthorizationPrincipal = Principal<
   AuthorizationRole,
   AuthorizationAttributes,
   AuthorizationOrgRole
 >;
 
-export type AuthorizationUserInput = {
+export interface AuthorizationUserInput {
   id: string;
   roleSlugs?: string[] | null;
   status?: string;
-};
+}
 
-export type AuthorizationSessionInput = {
+export interface AuthorizationSessionInput {
   activeOrganizationId?: string | null;
   activeOrgRole?: string | null;
-};
+}
 
 const VALID_ORG_ROLES: Record<AuthorizationOrgRole, true> = {
   admin: true,
@@ -45,24 +48,22 @@ const VALID_ORG_ROLES: Record<AuthorizationOrgRole, true> = {
   owner: true,
 };
 
-export function isAuthorizationRole(slug: string): slug is AuthorizationRole {
-  return SYSTEM_ROLE_SLUG_VALUES.some((role) => role === slug);
-}
+export const isAuthorizationRole = (slug: string): slug is AuthorizationRole =>
+  SYSTEM_ROLE_SLUG_VALUES.some((role) => role === slug);
 
-export function isAuthorizationOrgRole(
+export const isAuthorizationOrgRole = (
   role: string
-): role is AuthorizationOrgRole {
-  return Object.hasOwn(VALID_ORG_ROLES, role);
-}
+): role is AuthorizationOrgRole => Object.hasOwn(VALID_ORG_ROLES, role);
 
-export function buildAuthorizationPrincipal(
+export const buildAuthorizationPrincipal = (
   user: AuthorizationUserInput,
   session: AuthorizationSessionInput = {}
-): AuthorizationPrincipal {
+): AuthorizationPrincipal => {
   const allSlugs = user.roleSlugs ?? [];
   const roles = allSlugs.filter(isAuthorizationRole);
 
   const requestedStatus = user.status;
+
   const status =
     requestedStatus !== undefined && isUserStatus(requestedStatus)
       ? requestedStatus
@@ -86,7 +87,7 @@ export function buildAuthorizationPrincipal(
   }
 
   return principal;
-}
+};
 
 export interface UserAuthorizationResource {
   id: string;

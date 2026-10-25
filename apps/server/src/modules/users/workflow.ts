@@ -1,18 +1,21 @@
 import { sendEmail, WelcomeEmail } from "@repo/email";
+
 import { env } from "@/env";
-import { EVENTS, type EventPayloads } from "@/lib/events";
+import { EVENTS } from "@/lib/events";
+import type { EventPayloads } from "@/lib/events";
 import { isHatchetEnabled, requireHatchet } from "@/lib/hatchet";
 import { logger } from "@/lib/logger";
 import { registerWorkflow } from "@/worker";
 
 type UserCreatedInput = EventPayloads[typeof EVENTS.USER_CREATED];
 
-type UserOnboardingOutput = {
+interface UserOnboardingOutput {
+  [taskName: string]: { logged: boolean } | { sent: boolean };
   logUserCreation: { logged: boolean };
   sendWelcomeEmail: { sent: boolean };
-};
+}
 
-function createUserOnboardingWorkflow() {
+const createUserOnboardingWorkflow = () => {
   const hatchet = requireHatchet();
 
   const workflow = hatchet.workflow<UserCreatedInput, UserOnboardingOutput>({
@@ -21,7 +24,7 @@ function createUserOnboardingWorkflow() {
   });
 
   workflow.task({
-    fn: async (input) => {
+    fn: (input) => {
       const taskLogger = logger.child({
         userId: input.userId,
         workflow: "user-onboarding",
@@ -77,7 +80,7 @@ function createUserOnboardingWorkflow() {
   });
 
   return workflow;
-}
+};
 
 if (isHatchetEnabled()) {
   registerWorkflow(createUserOnboardingWorkflow());

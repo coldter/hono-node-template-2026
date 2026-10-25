@@ -1,6 +1,7 @@
 import { getConnInfo } from "@hono/node-server/conninfo";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
+
 import { env } from "@/env";
 import { resolveRateLimitKey } from "@/lib/client-ip";
 import type { Env } from "@/lib/context";
@@ -15,41 +16,39 @@ const HEALTH_CHECK_PATHS = new Set([
   `${BASE_PATH}/api/status/ready`,
 ]);
 
-export function isHealthCheckPath(path: string): boolean {
-  return HEALTH_CHECK_PATHS.has(path);
-}
+export const isHealthCheckPath = (path: string): boolean =>
+  HEALTH_CHECK_PATHS.has(path);
 
 export interface ClientAddressInfo {
   forwardedFor: string | undefined;
   remoteAddress: string | undefined;
 }
 
-export function getClientAddressInfo(c: Context<Env>): ClientAddressInfo {
+export const getClientAddressInfo = (c: Context<Env>): ClientAddressInfo => {
   let remoteAddress: string | undefined;
+
   try {
     remoteAddress = getConnInfo(c).remote.address ?? undefined;
   } catch {
     remoteAddress = undefined;
   }
-  return { forwardedFor: c.req.header("x-forwarded-for"), remoteAddress };
-}
 
-export function resolveClientIp(c: Context<Env>): string | null {
+  return { forwardedFor: c.req.header("x-forwarded-for"), remoteAddress };
+};
+
+export const resolveClientIp = (c: Context<Env>): string | null => {
   const { forwardedFor, remoteAddress } = getClientAddressInfo(c);
+
   return resolveRateLimitKey({
     forwardedFor,
     remoteAddress,
     trustProxy: env.TRUST_PROXY,
   });
-}
+};
 
 const httpLogger = logger.child({ label: "Http-Request" });
 
-export const requestLogMiddleware = createMiddleware<Env>(async (c, next) => {
-  const startedAt = performance.now();
-
-  await next();
-
+const recordCompletedRequest = (c: Context<Env>, startedAt: number): void => {
   const { status } = c.res;
   const durationMs = performance.now() - startedAt;
 
@@ -65,11 +64,13 @@ export const requestLogMiddleware = createMiddleware<Env>(async (c, next) => {
   }
 
   let level = "info";
+
   if (status >= 500) {
     level = "error";
   } else if (status >= 400) {
     level = "warn";
   }
+
   httpLogger.log(level, "request completed", {
     client_ip: resolveClientIp(c),
     duration_ms: Number(durationMs.toFixed(1)),
@@ -80,4 +81,10 @@ export const requestLogMiddleware = createMiddleware<Env>(async (c, next) => {
     status,
     trace_id: getTraceIdFromContext(c),
   });
+};
+
+export const requestLogMiddleware = createMiddleware<Env>((c, next) => {
+  const startedAt = performance.now();
+
+  return next().then(() => recordCompletedRequest(c, startedAt));
 });

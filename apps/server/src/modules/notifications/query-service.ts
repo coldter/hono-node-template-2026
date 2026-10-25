@@ -1,11 +1,14 @@
 import { notifications } from "@repo/db/schema";
-import { and, count, eq, type SQL, sql } from "drizzle-orm";
+import { and, count, eq, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+
 import { db } from "@/db";
 import {
   buildOrderBy,
   createPaginatedResponse,
   getPaginationParams,
 } from "@/utils/pagination";
+
 import { NOTIFICATIONS_SORT_COLUMNS } from "./constants";
 import type { ListNotificationsQuery, NotificationRecord } from "./types";
 
@@ -15,13 +18,11 @@ const SORT_COLUMNS = {
   [NOTIFICATIONS_SORT_COLUMNS.type]: notifications.type,
 } as const;
 
-function buildUnreadConditions(): SQL[] {
-  return [
-    eq(notifications.channel, "push"),
-    sql`${notifications.readAt} IS NULL`,
-    sql`${notifications.status} IN ('sent', 'delivered')`,
-  ];
-}
+const buildUnreadConditions = (): SQL[] => [
+  eq(notifications.channel, "push"),
+  sql`${notifications.readAt} IS NULL`,
+  sql`${notifications.status} IN ('sent', 'delivered')`,
+];
 
 export const notificationQueryService = {
   async findById(notificationId: string): Promise<NotificationRecord | null> {
@@ -30,6 +31,7 @@ export const notificationQueryService = {
       .from(notifications)
       .where(eq(notifications.id, notificationId))
       .limit(1);
+
     return notification ?? null;
   },
 
@@ -47,6 +49,7 @@ export const notificationQueryService = {
         )
       )
       .limit(1);
+
     return notification ?? null;
   },
 
@@ -55,6 +58,7 @@ export const notificationQueryService = {
       .select({ count: count() })
       .from(notifications)
       .where(and(eq(notifications.userId, userId), ...buildUnreadConditions()));
+
     return result?.count ?? 0;
   },
   async listByUser(userId: string, query: ListNotificationsQuery) {
@@ -113,6 +117,7 @@ export const notificationQueryService = {
         )
       )
       .returning({ id: notifications.id });
+
     return result.length;
   },
 
@@ -134,6 +139,7 @@ export const notificationQueryService = {
         )
       )
       .returning();
+
     return updated ?? null;
   },
 };

@@ -1,5 +1,8 @@
+/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy -- strict boolean assertions are intentional */
 import { Hono } from "hono";
+import type { ErrorHandler } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { principalNotActive } from "../conditions";
 import {
   AUTHORIZATION_GUARD,
@@ -10,11 +13,7 @@ import {
 import { createAuthSchema } from "../schema";
 import type { Principal } from "../types";
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
-const NO_RESOURCE_LOADED_PATTERN = /no resource was loaded/;
+const NO_RESOURCE_LOADED_PATTERN = /no resource was loaded/u;
 
 const auth = createAuthSchema({
   globalPolicies: (p) => [
@@ -65,18 +64,30 @@ const userPrincipal: Principal = {
 const authorize = createAuthorize(registry, {
   resolvePrincipal: (c) => {
     const principalHeader = c.req.header("x-test-principal");
+
     if (!principalHeader) {
       return null;
     }
+
     return JSON.parse(principalHeader);
   },
 });
 
-function principalHeaders(principal: Principal) {
-  return { "x-test-principal": JSON.stringify(principal) };
-}
+const jsonErrorHandler: ErrorHandler = (err, c) =>
+  c.json(
+    { error: { code: "INTERNAL_ERROR", message: err.message } },
+    { status: 500 }
+  );
 
-describe("createAuthorize", () => {
+const principalHeaders = (principal: Principal) => ({
+  "x-test-principal": JSON.stringify(principal),
+});
+
+describe(createAuthorize, () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("allows authorized requests and exposes the loaded resource", async () => {
     const adminApp = new Hono();
     adminApp.use("/test", authorize("test", "list"));
@@ -85,13 +96,15 @@ describe("createAuthorize", () => {
     const adminResponse = await adminApp.request("/test", {
       headers: principalHeaders(adminPrincipal),
     });
+
     expect(adminResponse.status).toBe(200);
 
     const ownerApp = new Hono();
     ownerApp.use(
       "/test/:id",
       authorize("test", "view", {
-        loadResource: async () => ({ createdBy: "usr_1", id: "res_1" }),
+        loadResource: () =>
+          Promise.resolve({ createdBy: "usr_1", id: "res_1" }),
       })
     );
     ownerApp.get("/test/:id", (c) =>
@@ -101,21 +114,24 @@ describe("createAuthorize", () => {
     const ownerResponse = await ownerApp.request("/test/res_1", {
       headers: principalHeaders(userPrincipal),
     });
+
     expect(ownerResponse.status).toBe(200);
-    expect(await ownerResponse.json()).toEqual({ id: "res_1" });
+    await expect(ownerResponse.json()).resolves.toStrictEqual({ id: "res_1" });
   });
 
-  it("maps unauthenticated and forbidden outcomes to uniform bodies", async () => {
+  it("maps unauthenticated requests to a 401 body", async () => {
     const unauthorizedApp = new Hono();
     unauthorizedApp.use("/test", authorize("test", "list"));
     unauthorizedApp.get("/test", (c) => c.json({ ok: true }));
 
     const unauthorized = await unauthorizedApp.request("/test");
     expect(unauthorized.status).toBe(401);
-    expect(await unauthorized.json()).toEqual({
+    await expect(unauthorized.json()).resolves.toStrictEqual({
       error: { code: "UNAUTHORIZED", message: "Unauthorized" },
     });
+  });
 
+  it("maps forbidden actions to a 403 body", async () => {
     const forbiddenApp = new Hono();
     forbiddenApp.use("/test", authorize("test", "create"));
     forbiddenApp.get("/test", (c) => c.json({ ok: true }));
@@ -123,44 +139,51 @@ describe("createAuthorize", () => {
     const forbidden = await forbiddenApp.request("/test", {
       headers: principalHeaders(userPrincipal),
     });
+
     expect(forbidden.status).toBe(403);
-    expect(await forbidden.json()).toEqual({
+    await expect(forbidden.json()).resolves.toStrictEqual({
       error: { code: "FORBIDDEN", message: "Forbidden" },
     });
+  });
 
+  it("maps missing resources to a 403 body", async () => {
     const missingResourceApp = new Hono();
     missingResourceApp.use(
       "/test/:id",
-      authorize("test", "view", { loadResource: async () => null })
+      authorize("test", "view", { loadResource: () => Promise.resolve(null) })
     );
     missingResourceApp.get("/test/:id", (c) => c.json({ ok: true }));
 
     const missingResource = await missingResourceApp.request("/test/res_1", {
       headers: principalHeaders(userPrincipal),
     });
+
     expect(missingResource.status).toBe(403);
-    expect(await missingResource.json()).toEqual({
+    await expect(missingResource.json()).resolves.toStrictEqual({
       error: { code: "FORBIDDEN", message: "Forbidden" },
     });
   });
 
-  it("maps missing resources to 404 and evaluation errors to 500 with a logged cause", async () => {
+  it("maps missing resources to a 404 body", async () => {
     const notFoundApp = new Hono();
     notFoundApp.use(
       "/test/:id",
-      authorize("test", "view", { loadResource: async () => null })
+      authorize("test", "view", { loadResource: () => Promise.resolve(null) })
     );
     notFoundApp.get("/test/:id", (c) => c.json({ ok: true }));
 
     const notFound = await notFoundApp.request("/test/res_1", {
       headers: principalHeaders(adminPrincipal),
     });
+
     expect(notFound.status).toBe(404);
-    expect(await notFound.json()).toEqual({
+    await expect(notFound.json()).resolves.toStrictEqual({
       error: { code: "NOT_FOUND", message: "Not Found" },
     });
+  });
 
-    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  it("maps evaluation errors to a 500 body with a logged cause", async () => {
+    const spy = vi.spyOn(console, "error").mockReturnValue(undefined);
 
     const errorApp = new Hono();
     errorApp.use("/test", authorize("test", "explode"));
@@ -169,33 +192,29 @@ describe("createAuthorize", () => {
     const evaluationError = await errorApp.request("/test", {
       headers: principalHeaders(userPrincipal),
     });
+
     expect(evaluationError.status).toBe(500);
-    expect(await evaluationError.json()).toEqual({
+    await expect(evaluationError.json()).resolves.toStrictEqual({
       error: { code: "INTERNAL_ERROR", message: "Internal Server Error" },
     });
 
     const payloads = spy.mock.calls.map((call) => JSON.parse(String(call[0])));
+
     const evaluationLog = payloads.find(
       (payload) => payload.event === "authorization.evaluation_error"
     );
+
     expect(evaluationLog?.path).toBe("/test");
     expect(evaluationLog?.cause?.message).toBe("condition boom");
   });
 
   it("propagates loader failures and rejects unloaded resources", async () => {
     const loaderErrorApp = new Hono();
-    loaderErrorApp.onError((err, c) =>
-      c.json(
-        { error: { code: "INTERNAL_ERROR", message: err.message } },
-        { status: 500 }
-      )
-    );
+    loaderErrorApp.onError(jsonErrorHandler);
     loaderErrorApp.use(
       "/test/:id",
       authorize("test", "view", {
-        loadResource: async () => {
-          throw new Error("db error");
-        },
+        loadResource: () => Promise.reject(new Error("db error")),
       })
     );
     loaderErrorApp.get("/test/:id", (c) => c.json({ ok: true }));
@@ -203,18 +222,14 @@ describe("createAuthorize", () => {
     const loaderFailure = await loaderErrorApp.request("/test/res_1", {
       headers: principalHeaders(userPrincipal),
     });
+
     expect(loaderFailure.status).toBe(500);
-    expect(await loaderFailure.json()).toEqual({
+    await expect(loaderFailure.json()).resolves.toStrictEqual({
       error: { code: "INTERNAL_ERROR", message: "db error" },
     });
 
     const noResourceApp = new Hono();
-    noResourceApp.onError((err, c) =>
-      c.json(
-        { error: { code: "INTERNAL_ERROR", message: err.message } },
-        { status: 500 }
-      )
-    );
+    noResourceApp.onError(jsonErrorHandler);
     noResourceApp.use("/test", authorize("test", "list"));
     noResourceApp.get("/test", (c) =>
       c.json({ id: getAuthorizedResource<TestResource>(c).id })
@@ -223,13 +238,14 @@ describe("createAuthorize", () => {
     const noResource = await noResourceApp.request("/test", {
       headers: principalHeaders(adminPrincipal),
     });
+
     expect(noResource.status).toBe(500);
     const body = await noResource.json();
     expect(body.error.message).toMatch(NO_RESOURCE_LOADED_PATTERN);
   });
 });
 
-describe("isAuthorizationGuard", () => {
+describe(isAuthorizationGuard, () => {
   it("detects guards by symbol and rejects plain middleware", () => {
     const guardAuthorize = createAuthorize(registry, {
       resolvePrincipal: () => null,
@@ -239,17 +255,18 @@ describe("isAuthorizationGuard", () => {
     expect(
       isAuthorizationGuard(
         guardAuthorize("test", "view", {
-          loadResource: async () => ({ createdBy: "u1", id: "u1" }),
+          loadResource: () => Promise.resolve({ createdBy: "u1", id: "u1" }),
         })
       )
     ).toBe(true);
 
-    const marked = Object.assign(async () => undefined, {
+    const marked = Object.assign(async () => {}, {
       [AUTHORIZATION_GUARD]: true,
     });
+
     expect(isAuthorizationGuard(marked)).toBe(true);
 
-    expect(isAuthorizationGuard(async () => undefined)).toBe(false);
-    expect(isAuthorizationGuard(() => undefined)).toBe(false);
+    expect(isAuthorizationGuard(async () => {})).toBe(false);
+    expect(isAuthorizationGuard(() => {})).toBe(false);
   });
 });

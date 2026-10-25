@@ -1,8 +1,10 @@
+/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy -- strict boolean assertions are intentional */
 import { describe, expect, it } from "vitest";
+
 import { generateIdForModel } from "../ids";
 
-const PREFIXED_HEX = /^[a-z0-9]+_[0-9a-f]+$/;
-const ENT_ID = /^ent_[0-9a-f]+$/;
+const PREFIXED_HEX = /^[a-z0-9]+_[0-9a-f]+$/u;
+const ENT_ID = /^ent_[0-9a-f]+$/u;
 
 const BETTER_AUTH_MODELS = [
   ["account", "acc"],
@@ -21,7 +23,7 @@ const UNKNOWN_MODELS = [
   "__proto__",
 ];
 
-describe("generateIdForModel", () => {
+describe(generateIdForModel, () => {
   it("maps known models to their prefixes and falls back to ent for unknown and prototype keys", () => {
     for (const [model, prefix] of BETTER_AUTH_MODELS) {
       const id = generateIdForModel(model);

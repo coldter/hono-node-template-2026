@@ -1,5 +1,7 @@
 import { z } from "zod";
+
 import { env } from "@/env";
+
 import packageJson from "../../package.json";
 
 export const SERVICE_NAME = "server" as const;
@@ -9,34 +11,34 @@ export const SERVICE_VERSION: string = packageJson.version;
 export const { OTEL_ENABLED } = env;
 
 const SENSITIVE_HEADER_PATTERNS = [
-  /^authorization$/i,
-  /^cookie$/i,
-  /^set-cookie$/i,
-  /^x-api-key$/i,
-  /^x-auth-token$/i,
-  /^x-csrf-token$/i,
-  /^x-xsrf-token$/i,
-  /^session$/i,
-  /^session-id$/i,
-  /^xsrf-token$/i,
-  /^x-.*/i,
-  /^api-.*key$/i,
-  /^better-auth.*/i,
+  /^authorization$/iu,
+  /^cookie$/iu,
+  /^set-cookie$/iu,
+  /^x-api-key$/iu,
+  /^x-auth-token$/iu,
+  /^x-csrf-token$/iu,
+  /^x-xsrf-token$/iu,
+  /^session$/iu,
+  /^session-id$/iu,
+  /^xsrf-token$/iu,
+  /^x-.*/iu,
+  /^api-.*key$/iu,
+  /^better-auth.*/iu,
 ] as const;
 
 const SAFE_HEADER_PATTERNS = [
-  /^content-type$/i,
-  /^content-length$/i,
-  /^content-encoding$/i,
-  /^accept$/i,
-  /^accept-encoding$/i,
-  /^accept-language$/i,
-  /^user-agent$/i,
-  /^traceparent$/i,
-  /^tracestate$/i,
-  /^origin$/i,
-  /^access-control-request-method$/i,
-  /^access-control-request-headers$/i,
+  /^content-type$/iu,
+  /^content-length$/iu,
+  /^content-encoding$/iu,
+  /^accept$/iu,
+  /^accept-encoding$/iu,
+  /^accept-language$/iu,
+  /^user-agent$/iu,
+  /^traceparent$/iu,
+  /^tracestate$/iu,
+  /^origin$/iu,
+  /^access-control-request-method$/iu,
+  /^access-control-request-headers$/iu,
 ] as const;
 
 const SENSITIVE_BODY_FIELDS = [
@@ -89,7 +91,9 @@ export type RedactableValue =
   | RedactableValue[]
   | RedactableRecord;
 
-export type RedactableRecord = { [key: string]: RedactableValue };
+export interface RedactableRecord {
+  [key: string]: RedactableValue;
+}
 
 const numberSchema = z.union([
   z.number(),
@@ -123,7 +127,7 @@ const scalarRedactableSchema = z.union([
   z.undefined(),
 ]);
 
-export function isHeaderSafe(headerName: string): boolean {
+export const isHeaderSafe = (headerName: string): boolean => {
   for (const pattern of SENSITIVE_HEADER_PATTERNS) {
     if (pattern.test(headerName)) {
       return false;
@@ -137,34 +141,44 @@ export function isHeaderSafe(headerName: string): boolean {
   }
 
   return false;
-}
+};
 
-export function redactSensitiveFields(
-  record: Record<string, unknown>
-): RedactableRecord {
-  const entries = Object.entries(record).map(([key, value]) => [
-    key,
-    SENSITIVE_BODY_FIELD_SET.has(key) ? REDACTED : redactValue(value),
-  ]);
+const redactEntries = <T extends object>(
+  record: T,
+  redact: (value: RedactableValue) => RedactableValue
+): RedactableRecord => {
+  const redacted: RedactableRecord = {};
 
-  return Object.fromEntries(entries);
-}
+  for (const [key, value] of Object.entries(record)) {
+    redacted[key] = SENSITIVE_BODY_FIELD_SET.has(key)
+      ? REDACTED
+      : redact(value);
+  }
 
-function redactValue(value: unknown): RedactableValue {
+  return redacted;
+};
+
+const redactValue = (value: RedactableValue): RedactableValue => {
   if (Array.isArray(value)) {
-    return value.map(redactValue);
+    return value.map((item) => redactValue(item));
   }
 
   const nested = redactableRecordSchema.safeParse(value);
-  if (nested.success) {
-    return redactSensitiveFields(nested.data);
+
+  if (!nested.success) {
+    const scalar = scalarRedactableSchema.safeParse(value);
+
+    return scalar.success ? scalar.data : REDACTED;
   }
 
-  const scalar = scalarRedactableSchema.safeParse(value);
-  return scalar.success ? scalar.data : REDACTED;
-}
+  return redactEntries(nested.data, redactValue);
+};
 
-export function sanitizeUrl(url: string): string {
+export const redactSensitiveFields = <T extends object>(
+  record: T
+): RedactableRecord => redactEntries(record, redactValue);
+
+export const sanitizeUrl = (url: string): string => {
   try {
     const urlObj = new URL(url);
     const params = urlObj.searchParams;
@@ -180,13 +194,12 @@ export function sanitizeUrl(url: string): string {
     return urlObj.toString();
   } catch {
     const parts = url.split("?");
+
     return parts.at(0) ?? "";
   }
-}
+};
 
-export function shouldCaptureCookies(): boolean {
-  return !BLOCK_ALL_COOKIES;
-}
+export const shouldCaptureCookies = (): boolean => !BLOCK_ALL_COOKIES;
 
 export const REDACTION_CONFIG = {
   blockAllCookies: BLOCK_ALL_COOKIES,

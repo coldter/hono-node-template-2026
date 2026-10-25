@@ -1,15 +1,14 @@
 import { resolveClientIpFromParts } from "@/lib/ip";
 
-type RateLimitKeyInput = {
+interface RateLimitKeyInput {
   forwardedFor: string | undefined;
   remoteAddress: string | undefined;
   trustProxy: boolean;
-};
+}
 
-export function resolveRateLimitKey(input: RateLimitKeyInput): string | null {
-  return resolveClientIpFromParts({
+export const resolveRateLimitKey = (input: RateLimitKeyInput): string | null =>
+  resolveClientIpFromParts({
     forwardedFor: input.forwardedFor ?? null,
     remoteAddress: input.remoteAddress ?? null,
     trustProxy: input.trustProxy,
   });
-}

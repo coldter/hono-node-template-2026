@@ -1,4 +1,6 @@
+import type { Message, Messaging } from "firebase-admin/messaging";
 import { z } from "zod";
+
 import { env } from "@/env";
 import { logger } from "@/lib/logger";
 
@@ -29,26 +31,26 @@ interface PushProvider {
   send: (message: PushMessage) => Promise<PushSendResult>;
 }
 
-class ConsolePushProvider implements PushProvider {
-  async send(message: PushMessage): Promise<PushSendResult> {
+const consolePushProvider: PushProvider = {
+  send: (message) => {
     logger.info("Console push provider: would send push notification", {
       body: message.data.body,
       title: message.data.title,
       token: `${message.token.slice(0, 12)}...`,
       type: message.data.type,
     });
-    return { messageId: `console_${Date.now()}`, success: true };
-  }
-}
+
+    return Promise.resolve({
+      messageId: `console_${Date.now()}`,
+      success: true,
+    });
+  },
+};
 
 class FirebasePushProvider implements PushProvider {
-  private messagingInstance:
-    | import("firebase-admin/messaging").Messaging
-    | null = null;
+  private messagingInstance: Messaging | null = null;
 
-  private async getMessaging(): Promise<
-    import("firebase-admin/messaging").Messaging
-  > {
+  private async getMessaging(): Promise<Messaging> {
     if (this.messagingInstance) {
       return this.messagingInstance;
     }
@@ -58,6 +60,7 @@ class FirebasePushProvider implements PushProvider {
 
     if (getApps().length === 0) {
       const serviceAccountKeyBase64 = env.FIREBASE_SERVICE_ACCOUNT_KEY_BASE64;
+
       if (!serviceAccountKeyBase64) {
         throw new Error(
           "FIREBASE_SERVICE_ACCOUNT_KEY_BASE64 is required for firebase FCM provider"
@@ -65,11 +68,13 @@ class FirebasePushProvider implements PushProvider {
       }
 
       let serviceAccount: z.infer<typeof firebaseServiceAccountSchema>;
+
       try {
         const serviceAccountKey = Buffer.from(
           serviceAccountKeyBase64,
           "base64"
-        ).toString("utf8");
+        ).toString("utf-8");
+
         serviceAccount = firebaseServiceAccountSchema.parse(
           JSON.parse(serviceAccountKey)
         );
@@ -90,6 +95,7 @@ class FirebasePushProvider implements PushProvider {
     }
 
     this.messagingInstance = getMessaging();
+
     return this.messagingInstance;
   }
 
@@ -97,12 +103,13 @@ class FirebasePushProvider implements PushProvider {
     const messaging = await this.getMessaging();
 
     try {
-      const fcmMessage: import("firebase-admin/messaging").Message = {
+      const fcmMessage: Message = {
         data: message.data,
         token: message.token,
       };
 
       const messageId = await messaging.send(fcmMessage);
+
       return { messageId, success: true };
     } catch (error) {
       const parsedError = firebaseErrorSchema.safeParse(error);
@@ -124,7 +131,7 @@ class FirebasePushProvider implements PushProvider {
 
 let pushProvider: PushProvider | null = null;
 
-export function getPushProvider(): PushProvider {
+export const getPushProvider = (): PushProvider => {
   if (pushProvider) {
     return pushProvider;
   }
@@ -133,11 +140,11 @@ export function getPushProvider(): PushProvider {
     pushProvider = new FirebasePushProvider();
     logger.info("Firebase push provider initialized");
   } else {
-    pushProvider = new ConsolePushProvider();
+    pushProvider = consolePushProvider;
     logger.info("Console push provider initialized (FCM_PROVIDER=console)");
   }
 
   return pushProvider;
-}
+};
 
 export type { PushMessage, PushProvider, PushSendResult };

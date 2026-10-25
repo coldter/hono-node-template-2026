@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
+
 import { z } from "zod";
+
 import type { VaultSchema } from "./types";
 
 export type ApiKeyMetadataValue =
@@ -10,7 +12,9 @@ export type ApiKeyMetadataValue =
   | ApiKeyMetadataValue[]
   | { [key: string]: ApiKeyMetadataValue };
 
-export type ApiKeyMetadata = { [key: string]: ApiKeyMetadataValue };
+export interface ApiKeyMetadata {
+  [key: string]: ApiKeyMetadataValue;
+}
 
 export interface ApiKeyData {
   readonly key: string;
@@ -35,6 +39,22 @@ const apiKeyDataSchema = z.object({
   scopes: z.array(z.string()),
 }) satisfies z.ZodType<ApiKeyData>;
 
+export const createSchema = <T>(config: {
+  id: string;
+  description: string;
+  fingerprint?: (data: T) => string;
+  validate?: (data: T) => void;
+  schema: z.ZodType<T>;
+}): VaultSchema<T> => ({
+  description: config.description,
+  deserialize: (plaintext: string): T =>
+    config.schema.parse(JSON.parse(plaintext)),
+  fingerprint: config.fingerprint,
+  id: config.id,
+  serialize: (data: T): string => JSON.stringify(data),
+  validate: config.validate,
+});
+
 export const apiKeySchema: VaultSchema<ApiKeyData> = createSchema<ApiKeyData>({
   description: "API key with scopes and metadata",
   fingerprint: (data) => createHash("sha256").update(data.key).digest("hex"),
@@ -57,21 +77,3 @@ export const secretSchema: VaultSchema<SecretData> = createSchema<SecretData>({
   id: "secret",
   schema: secretDataSchema,
 });
-
-export function createSchema<T>(config: {
-  id: string;
-  description: string;
-  fingerprint?: (data: T) => string;
-  validate?: (data: T) => void;
-  schema: z.ZodType<T>;
-}): VaultSchema<T> {
-  return {
-    description: config.description,
-    deserialize: (plaintext: string): T =>
-      config.schema.parse(JSON.parse(plaintext)),
-    fingerprint: config.fingerprint,
-    id: config.id,
-    serialize: (data: T): string => JSON.stringify(data),
-    validate: config.validate,
-  };
-}

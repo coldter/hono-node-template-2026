@@ -10,8 +10,8 @@
       "outputs": ["dist/**"],
       "env": ["VITE_*", "NODE_ENV"]
     },
-    "check-types": {
-      "dependsOn": ["^check-types"],
+    "typecheck": {
+      "dependsOn": ["^typecheck"],
       "inputs": ["$TURBO_DEFAULT$", "tsconfig*.json", "../../tsconfig*.json"],
       "outputs": []
     },

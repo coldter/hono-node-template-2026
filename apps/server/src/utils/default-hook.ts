@@ -1,6 +1,7 @@
 import type { Hook } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
+
 import type { Env } from "@/lib/context";
 
 export const defaultHook: Hook<unknown, Env, "", unknown> = (result) => {

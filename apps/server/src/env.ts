@@ -3,37 +3,45 @@ import { z } from "zod";
 
 const otlpHeadersSchema = z.record(z.string(), z.string());
 
-export function parseOtlpHeaders(value: string): Record<string, string> {
+export const parseOtlpHeaders = (value: string): Record<string, string> => {
   const trimmed = value.trim();
+
   if (trimmed.startsWith("{")) {
     const parsed = otlpHeadersSchema.safeParse(JSON.parse(trimmed));
+
     if (!parsed.success) {
       const headerKey = parsed.error.issues.find(
         (issue) => issue.path.length > 0
       )?.path[0];
+
       throw new Error(
         headerKey === undefined
           ? "JSON form must be an object of string values"
           : `header "${String(headerKey)}" must be a string`
       );
     }
+
     return parsed.data;
   }
 
   const entries: [string, string][] = [];
+
   for (const pair of trimmed.split(",")) {
     const separatorIndex = pair.indexOf("=");
     const key = separatorIndex > 0 ? pair.slice(0, separatorIndex).trim() : "";
     const headerValue = pair.slice(separatorIndex + 1).trim();
+
     if (!(key && headerValue)) {
       throw new Error(`malformed header pair "${pair.trim()}"`);
     }
+
     entries.push([key, headerValue]);
   }
-  return Object.fromEntries(entries);
-}
 
-const EMAIL_FROM_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return Object.fromEntries(entries);
+};
+
+const EMAIL_FROM_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
 const envSchema = z
   .object({
@@ -119,6 +127,7 @@ const envSchema = z
         if (!val || val.trim() === "") {
           return;
         }
+
         try {
           return parseOtlpHeaders(val);
         } catch (error) {
@@ -126,6 +135,7 @@ const envSchema = z
             code: "custom",
             message: `OTEL_EXPORTER_OTLP_HEADERS must be comma-separated key=value pairs (or a JSON object): ${error instanceof Error ? error.message : String(error)}`,
           });
+
           return z.NEVER;
         }
       }),
@@ -215,4 +225,4 @@ if (!parsedEnv.success) {
 // SAFETY: environment values are copied from the live process.env when validation is skipped; the copy is a deliberate value snapshot typed as Env.
 export const env: Env = parsedEnv.success
   ? parsedEnv.data
-  : Object.assign({} as Env, process.env);
+  : { ...({} as Env), ...process.env };

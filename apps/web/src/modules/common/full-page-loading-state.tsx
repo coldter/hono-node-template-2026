@@ -1,4 +1,5 @@
 import { Spinner } from "@/modules/ui/spinner";
+
 import { FullPageEmptyState } from "./full-page-empty-state";
 
 export interface FullPageLoadingStateProps {
@@ -6,15 +7,13 @@ export interface FullPageLoadingStateProps {
   title?: string;
 }
 
-export function FullPageLoadingState({
+export const FullPageLoadingState = ({
   title = "Fetching...",
   description = "Please wait while we fetch your data...",
-}: FullPageLoadingStateProps) {
-  return (
-    <FullPageEmptyState
-      description={description}
-      iconSlot={<Spinner size="xl" />}
-      title={title}
-    />
-  );
-}
+}: FullPageLoadingStateProps) => (
+  <FullPageEmptyState
+    description={description}
+    iconSlot={<Spinner size="xl" />}
+    title={title}
+  />
+);

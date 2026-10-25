@@ -1,4 +1,6 @@
+/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy -- strict boolean assertions are intentional */
 import { describe, expect, it } from "vitest";
+
 import {
   createOrgRoleCondition,
   createOwnerCondition,
@@ -7,7 +9,7 @@ import {
 } from "../conditions";
 import type { Principal } from "../types";
 
-const ORG_ROLE_REQUIRED_PATTERN = /at least one org role/;
+const ORG_ROLE_REQUIRED_PATTERN = /at least one org role/u;
 
 const principal: Principal = {
   attributes: {},
@@ -16,8 +18,9 @@ const principal: Principal = {
 };
 
 describe("conditions", () => {
-  it("evaluates principal, owner, self-target, and org-role conditions", () => {
+  it("evaluates principal activity conditions", () => {
     const notActive = principalNotActive();
+
     expect(
       notActive.evaluate({
         principal: { ...principal, attributes: { status: "inactive" } },
@@ -29,10 +32,13 @@ describe("conditions", () => {
         principal: { ...principal, attributes: { status: "active" } },
       })
     ).toBe(false);
+  });
 
+  it("evaluates owner conditions", () => {
     const owner = createOwnerCondition<{ createdBy: string }>(
       (resource) => resource.createdBy
     );
+
     expect(owner.evaluate({ principal, resource: { createdBy: "u1" } })).toBe(
       true
     );
@@ -40,8 +46,11 @@ describe("conditions", () => {
       false
     );
     expect(owner.evaluate({ principal })).toBe(false);
+  });
 
+  it("evaluates self-target conditions", () => {
     const selfTarget = createSelfTargetCondition<{ id: string }>();
+
     expect(selfTarget.evaluate({ principal, resource: { id: "u1" } })).toBe(
       true
     );
@@ -49,8 +58,11 @@ describe("conditions", () => {
       false
     );
     expect(selfTarget.evaluate({ principal })).toBe(false);
+  });
 
+  it("evaluates org-role conditions", () => {
     const orgRole = createOrgRoleCondition<{ id: string }>(["owner"]);
+
     expect(
       orgRole.evaluate({
         principal: {
@@ -68,7 +80,6 @@ describe("conditions", () => {
       })
     ).toBe(false);
     expect(orgRole.evaluate({ principal })).toBe(false);
-
     expect(() => createOrgRoleCondition([])).toThrow(ORG_ROLE_REQUIRED_PATTERN);
   });
 });

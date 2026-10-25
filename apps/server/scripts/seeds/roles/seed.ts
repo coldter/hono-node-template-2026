@@ -8,6 +8,7 @@ const systemRoles = [SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.USER];
 
 const isRolesSeeded = async (): Promise<boolean> => {
   const existingRoles = await db.query.roles.findFirst();
+
   return existingRoles !== undefined;
 };
 
@@ -24,6 +25,7 @@ export const rolesSeed = async () => {
         console.info(
           `  Role ${chalk.cyan(role.slug)} already exists - skipping`
         );
+
         return;
       }
 

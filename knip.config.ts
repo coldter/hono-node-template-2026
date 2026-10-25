@@ -1,6 +1,7 @@
 import type { KnipConfig } from "knip";
 
 const config: KnipConfig = {
+  ignore: [".agents/**", ".claude/**", "agent-ref/**"],
   ignoreExportsUsedInFile: true,
   rules: {
     exports: "off",

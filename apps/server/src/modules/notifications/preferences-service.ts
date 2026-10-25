@@ -1,9 +1,10 @@
-import {
-  type NewNotificationPreference,
-  notificationPreferences,
-} from "@repo/db/schema";
+import { notificationPreferences } from "@repo/db/schema";
+import type { NewNotificationPreference } from "@repo/db/schema";
 import { asc, eq, sql } from "drizzle-orm";
-import { db, type Executor } from "@/db";
+
+import { db } from "@/db";
+import type { Executor } from "@/db";
+
 import type { PreferencesRecord, UpdatePreferencesInput } from "./types";
 
 export const notificationPreferencesService = {
@@ -13,6 +14,7 @@ export const notificationPreferencesService = {
   ): Promise<PreferencesRecord[]> {
     const existing =
       await notificationPreferencesService.getPreferences(userId);
+
     if (existing.length === 0) {
       return notificationPreferencesService.updatePreferences(
         userId,
@@ -24,9 +26,10 @@ export const notificationPreferencesService = {
         executor
       );
     }
+
     return existing;
   },
-  async getPreferences(userId: string): Promise<PreferencesRecord[]> {
+  getPreferences(userId: string): Promise<PreferencesRecord[]> {
     return db
       .select()
       .from(notificationPreferences)
@@ -34,7 +37,7 @@ export const notificationPreferencesService = {
       .orderBy(asc(notificationPreferences.typePattern));
   },
 
-  async updatePreferences(
+  updatePreferences(
     userId: string,
     input: UpdatePreferencesInput,
     executor: Executor = db

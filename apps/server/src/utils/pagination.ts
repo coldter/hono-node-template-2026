@@ -1,7 +1,9 @@
 import type { SortOrder } from "@repo/shared/pagination";
-import { asc, type Column, desc, type SQL } from "drizzle-orm";
+import { asc, desc } from "drizzle-orm";
+import type { Column, SQL } from "drizzle-orm";
 
 export type { PaginationQuery } from "@repo/shared/pagination";
+
 export {
   createPaginatedResponse,
   createPaginatedResponseSchema,
@@ -9,16 +11,17 @@ export {
   paginationQuerySchema,
 } from "@repo/shared/pagination";
 
-export function buildOrderBy<T extends Record<string, Column>>(
+export const buildOrderBy = <T extends Record<string, Column>>(
   columns: T,
   sort: string | undefined,
   order: SortOrder,
   fallback: T[keyof T]
-): SQL {
+): SQL => {
   // SAFETY: Object.hasOwn confirmed that sort is an own key of columns.
   const column =
     sort !== undefined && Object.hasOwn(columns, sort)
       ? columns[sort as keyof T]
       : fallback;
+
   return order === "asc" ? asc(column) : desc(column);
-}
+};

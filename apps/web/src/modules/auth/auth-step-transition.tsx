@@ -21,27 +21,25 @@ const variants = {
   }),
 };
 
-export function AuthStepTransition({
+export const AuthStepTransition = ({
   children,
   step,
-}: AuthStepTransitionProps) {
-  return (
-    <AnimatePresence initial={false} mode="wait">
-      <motion.div
-        animate="animate"
-        className="w-full"
-        exit="exit"
-        initial="initial"
-        key={step}
-        transition={{
-          damping: 30,
-          stiffness: 300,
-          type: "spring",
-        }}
-        variants={variants}
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
-  );
-}
+}: AuthStepTransitionProps) => (
+  <AnimatePresence initial={false} mode="wait">
+    <motion.div
+      animate="animate"
+      className="w-full"
+      exit="exit"
+      initial="initial"
+      key={step}
+      transition={{
+        damping: 30,
+        stiffness: 300,
+        type: "spring",
+      }}
+      variants={variants}
+    >
+      {children}
+    </motion.div>
+  </AnimatePresence>
+);

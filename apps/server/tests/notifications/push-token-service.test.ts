@@ -1,42 +1,71 @@
 import type { PushToken } from "@repo/db/schema";
 import { HTTPException } from "hono/http-exception";
 import { beforeEach, describe, expect, it } from "vitest";
+
 import type { Executor } from "@/db";
 import { notificationPushTokenService } from "@/modules/notifications/push-token-service";
 
-const DIFFERENT_USER_MESSAGE = /different user/i;
+const DIFFERENT_USER_MESSAGE = /different user/iu;
+
+type UpdatePayload = Pick<
+  PushToken,
+  | "deviceId"
+  | "deviceName"
+  | "isActive"
+  | "lastUsedAt"
+  | "platform"
+  | "sessionId"
+  | "userId"
+>;
+
+type InsertPayload = Pick<
+  PushToken,
+  | "deviceId"
+  | "deviceName"
+  | "isActive"
+  | "platform"
+  | "sessionId"
+  | "token"
+  | "userId"
+>;
 
 const selectResults: PushToken[][] = [];
 const updateResults: PushToken[][] = [];
 const insertResults: PushToken[][] = [];
-const updatePayloads: Record<string, unknown>[] = [];
-const insertPayloads: Record<string, unknown>[] = [];
+const updatePayloads: UpdatePayload[] = [];
+const insertPayloads: InsertPayload[] = [];
 
-function nextSelect(): PushToken[] {
+const nextSelect = (): PushToken[] => {
   const next = selectResults.shift();
+
   if (!next) {
     throw new Error("selectResults exhausted: test queued too few selects");
   }
-  return next;
-}
 
-function nextUpdate(): PushToken[] {
+  return next;
+};
+
+const nextUpdate = (): PushToken[] => {
   const next = updateResults.shift();
+
   if (!next) {
     throw new Error("updateResults exhausted: test queued too few updates");
   }
-  return next;
-}
 
-function nextInsert(): PushToken[] {
+  return next;
+};
+
+const nextInsert = (): PushToken[] => {
   const next = insertResults.shift();
+
   if (!next) {
     throw new Error("insertResults exhausted: test queued too few inserts");
   }
-  return next;
-}
 
-function createExecutor(): Executor {
+  return next;
+};
+
+const createExecutor = (): Executor => {
   const selectChain = {
     from: () => selectChain,
     limit: () => Promise.resolve(nextSelect()),
@@ -46,8 +75,9 @@ function createExecutor(): Executor {
 
   const updateChain = {
     returning: () => Promise.resolve(nextUpdate()),
-    set: (payload: Record<string, unknown>) => {
+    set: (payload: UpdatePayload) => {
       updatePayloads.push(payload);
+
       return updateChain;
     },
     where: () => updateChain,
@@ -55,8 +85,9 @@ function createExecutor(): Executor {
 
   const insertChain = {
     returning: () => Promise.resolve(nextInsert()),
-    values: (payload: Record<string, unknown>) => {
+    values: (payload: InsertPayload) => {
       insertPayloads.push(payload);
+
       return insertChain;
     },
   };
@@ -77,35 +108,33 @@ function createExecutor(): Executor {
   return new Proxy({} as Executor, {
     get: (_target, property) => chains[property as keyof typeof chains],
   });
-}
+};
 
-function makeRow(overrides: Partial<PushToken>): PushToken {
-  return {
-    createdAt: new Date("2026-01-01T00:00:00.000Z"),
-    deviceId: null,
-    deviceName: null,
-    id: "tok_row",
-    isActive: true,
-    lastUsedAt: null,
-    platform: "ios",
-    sessionId: "sess_1",
-    token: "fcm-token-1",
-    updatedAt: new Date("2026-01-01T00:00:00.000Z"),
-    userId: "usr_owner",
-    ...overrides,
-  };
-}
-
-beforeEach(() => {
-  selectResults.length = 0;
-  updateResults.length = 0;
-  insertResults.length = 0;
-  updatePayloads.length = 0;
-  insertPayloads.length = 0;
+const makeRow = (overrides: Partial<PushToken>): PushToken => ({
+  createdAt: new Date("2026-01-01T00:00:00.000Z"),
+  deviceId: null,
+  deviceName: null,
+  id: "tok_row",
+  isActive: true,
+  lastUsedAt: null,
+  platform: "ios",
+  sessionId: "sess_1",
+  token: "fcm-token-1",
+  updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+  userId: "usr_owner",
+  ...overrides,
 });
 
 describe("notificationPushTokenService.registerPushToken", () => {
-  it("should reject another user's token, update same-user tokens, and insert new tokens", async () => {
+  beforeEach(() => {
+    selectResults.length = 0;
+    updateResults.length = 0;
+    insertResults.length = 0;
+    updatePayloads.length = 0;
+    insertPayloads.length = 0;
+  });
+
+  it("should reject a token registered to another user", async () => {
     const executor = createExecutor();
 
     selectResults.push([
@@ -119,7 +148,7 @@ describe("notificationPushTokenService.registerPushToken", () => {
         { platform: "ios", token: "shared-tok" },
         executor
       )
-      .catch((error: unknown) => error);
+      .catch((error) => error);
 
     expect(conflict).toBeInstanceOf(HTTPException);
     expect(conflict).toMatchObject({
@@ -128,6 +157,10 @@ describe("notificationPushTokenService.registerPushToken", () => {
     });
     expect(updatePayloads).toHaveLength(0);
     expect(insertPayloads).toHaveLength(0);
+  });
+
+  it("should update a token already owned by the caller", async () => {
+    const executor = createExecutor();
 
     const existing = makeRow({
       id: "tok_existing",
@@ -136,6 +169,7 @@ describe("notificationPushTokenService.registerPushToken", () => {
       token: "same-tok",
       userId: "usr_caller",
     });
+
     selectResults.push([existing]);
     updateResults.push([
       makeRow({ ...existing, platform: "android", sessionId: "sess_new" }),
@@ -162,6 +196,10 @@ describe("notificationPushTokenService.registerPushToken", () => {
       userId: "usr_caller",
     });
     expect(insertPayloads).toHaveLength(0);
+  });
+
+  it("should insert a token the caller has not registered yet", async () => {
+    const executor = createExecutor();
 
     selectResults.push([]);
     insertResults.push([
@@ -196,6 +234,6 @@ describe("notificationPushTokenService.registerPushToken", () => {
       token: "brand-new-tok",
       userId: "usr_caller",
     });
-    expect(updatePayloads).toHaveLength(1);
+    expect(updatePayloads).toHaveLength(0);
   });
 });

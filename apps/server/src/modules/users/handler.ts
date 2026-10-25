@@ -9,6 +9,7 @@ import { EVENTS, pushEvent } from "@/lib/events";
 import { notificationService } from "@/modules/notifications";
 import { defaultHook } from "@/utils/default-hook";
 import { createPaginatedResponse } from "@/utils/pagination";
+
 import { requireAuthorizedUserId } from "./auth-loader";
 import {
   toMyAccountResponse,
@@ -20,28 +21,32 @@ import { userService } from "./service";
 
 const app = new OpenAPIHono<Env>({ defaultHook });
 
-function requireCurrentUser(
+const requireCurrentUser = (
   c: Context<Env>
-): NonNullable<Env["Variables"]["user"]> {
+): NonNullable<Env["Variables"]["user"]> => {
   const currentUser = c.get("user");
+
   if (!currentUser) {
     throw new HTTPException(401, { message: "Unauthorized" });
   }
-  return currentUser;
-}
 
-function presentOrThrow<T extends { status: string }, R>(
+  return currentUser;
+};
+
+const presentOrThrow = <T extends { status: string }, R>(
   user: T,
   presenter: (u: T) => R | null
-): R {
+): R => {
   const presented = presenter(user);
+
   if (presented === null) {
     throw new HTTPException(500, {
       message: `User status "${user.status}" is not a recognised value`,
     });
   }
+
   return presented;
-}
+};
 
 const usersHandler = app
   .openapi(usersRoutes.listUsers, async (c) => {
@@ -97,6 +102,7 @@ const usersHandler = app
     const currentUser = requireCurrentUser(c);
 
     const invalidRoles = body.roleSlugs.filter((r) => !isValidRole(r));
+
     if (invalidRoles.length > 0) {
       throw new HTTPException(400, {
         message: `Invalid roles: ${invalidRoles.join(", ")}. Valid: ${auth.roleValues.join(", ")}`,
@@ -129,6 +135,7 @@ const usersHandler = app
       currentUser.id,
       c.var.auditContext
     );
+
     return c.json({ user: presentOrThrow(user, toUserSummaryResponse) }, 200);
   })
 
@@ -138,6 +145,7 @@ const usersHandler = app
     const currentUser = requireCurrentUser(c);
 
     const invalidRoles = body.roleSlugs.filter((r) => !isValidRole(r));
+
     if (invalidRoles.length > 0) {
       throw new HTTPException(400, {
         message: `Invalid roles: ${invalidRoles.join(", ")}. Valid: ${auth.roleValues.join(", ")}`,
@@ -150,6 +158,7 @@ const usersHandler = app
       currentUser.id,
       c.var.auditContext
     );
+
     return c.json({ user: presentOrThrow(user, toUserSummaryResponse) }, 200);
   })
 

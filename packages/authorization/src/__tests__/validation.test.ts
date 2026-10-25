@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { createOrgRoleCondition } from "../conditions";
 import { PolicyBuilder } from "../resource";
 import type { AnyResourceDef } from "../schema";
@@ -6,58 +7,62 @@ import { createAuthSchema } from "../schema";
 import type { Condition, PolicyRule } from "../types";
 import { validateRegistry } from "../validation";
 
-const GLOBAL_ALLOW_PATTERN = /must use deny\(\)/i;
-const NO_ACTIONS_PATTERN = /has no actions/i;
-const NO_ROLES_PATTERN = /has no roles/i;
-const GLOBAL_RESOURCE_CONDITION_PATTERN = /uses a resource condition/i;
-const UNKNOWN_ROLE_PATTERN = /references role "ghost" not in schema/i;
+const GLOBAL_ALLOW_PATTERN = /must use deny\(\)/iu;
+const NO_ACTIONS_PATTERN = /has no actions/iu;
+const NO_ROLES_PATTERN = /has no roles/iu;
+const GLOBAL_RESOURCE_CONDITION_PATTERN = /uses a resource condition/iu;
+const UNKNOWN_ROLE_PATTERN = /references role "ghost" not in schema/iu;
+
 const UNKNOWN_ACTION_PATTERN =
-  /references action "fly" not in resource actions/i;
-const KEY_MISMATCH_PATTERN = /does not match resource name/i;
+  /references action "fly" not in resource actions/iu;
+
+const KEY_MISMATCH_PATTERN = /does not match resource name/iu;
+
 const UNKNOWN_SYSTEM_ADMIN_PATTERN =
-  /systemAdminRoles references role "ghost" not in schema/i;
-const UNKNOWN_ORG_ROLE_PATTERN = /references org role "ghost" not in schema/i;
-const NO_ORG_ROLES_PATTERN = /uses withOrgRole\(\) with no org roles/i;
+  /systemAdminRoles references role "ghost" not in schema/iu;
+
+const UNKNOWN_ORG_ROLE_PATTERN = /references org role "ghost" not in schema/iu;
+const NO_ORG_ROLES_PATTERN = /uses withOrgRole\(\) with no org roles/iu;
+
 const ORG_ROLE_WITHOUT_RESOLVE_PATTERN =
-  /uses withOrgRole.*but resolveOrganization is not defined/i;
-const AT_LEAST_ONE_ACTION_PATTERN = /at least one action/i;
-const CANNOT_MIX_WILDCARD_PATTERN = /cannot mix the wildcard/i;
-const UNKNOWN_BUILDER_ORG_ROLE_PATTERN = /not in schema/i;
-const RESOLVE_OWNER_REQUIRED_PATTERN = /requires resolveOwner/i;
+  /uses withOrgRole.*but resolveOrganization is not defined/iu;
+
+const AT_LEAST_ONE_ACTION_PATTERN = /at least one action/iu;
+const CANNOT_MIX_WILDCARD_PATTERN = /cannot mix the wildcard/iu;
+const UNKNOWN_BUILDER_ORG_ROLE_PATTERN = /not in schema/iu;
+const RESOLVE_OWNER_REQUIRED_PATTERN = /requires resolveOwner/iu;
 
 type ValidateOptions = Parameters<typeof validateRegistry>[1];
 
-function options(overrides: Partial<ValidateOptions> = {}): ValidateOptions {
-  return {
-    globalPolicies: [],
-    orgRoleValues: [],
-    schemaRoles: ["admin", "user"],
-    systemAdminRoles: [],
-    ...overrides,
-  };
-}
+const options = (
+  overrides: Partial<ValidateOptions> = {}
+): ValidateOptions => ({
+  globalPolicies: [],
+  orgRoleValues: [],
+  schemaRoles: ["admin", "user"],
+  systemAdminRoles: [],
+  ...overrides,
+});
 
-function policy(overrides: Partial<PolicyRule> = {}): PolicyRule {
-  return {
-    actions: ["read"],
-    conditions: [],
-    effect: "allow",
-    label: "allow:user:read",
-    roles: ["user"],
-    ...overrides,
-  };
-}
+const policy = (overrides: Partial<PolicyRule> = {}): PolicyRule => ({
+  actions: ["read"],
+  conditions: [],
+  effect: "allow",
+  label: "allow:user:read",
+  roles: ["user"],
+  ...overrides,
+});
 
-function docResource(overrides: Partial<AnyResourceDef> = {}): AnyResourceDef {
-  return {
-    actions: ["read"],
-    name: "doc",
-    policies: [],
-    ...overrides,
-  };
-}
+const docResource = (
+  overrides: Partial<AnyResourceDef> = {}
+): AnyResourceDef => ({
+  actions: ["read"],
+  name: "doc",
+  policies: [],
+  ...overrides,
+});
 
-describe("validateRegistry", () => {
+describe(validateRegistry, () => {
   it("rejects global policies that allow, omit actions or roles, or use resource conditions", () => {
     expect(() =>
       validateRegistry(
@@ -90,6 +95,7 @@ describe("validateRegistry", () => {
       label: "whereOwner",
       type: "whereOwner",
     };
+
     expect(() =>
       validateRegistry(
         {},
@@ -147,6 +153,7 @@ describe("validateRegistry", () => {
       roles: ["admin"],
       systemAdminRoles: ["admin"],
     });
+
     const resource = auth.createResource<{ id: string }>()("user", {
       actions: ["list"],
       policies: (p) => [p.allow("admin").to("list")],
@@ -171,6 +178,7 @@ describe("validateRegistry", () => {
       ],
       resolveOrganization: () => "org_1",
     });
+
     expect(() =>
       validateRegistry(
         { doc: unknownOrgRole },
@@ -188,10 +196,12 @@ describe("validateRegistry", () => {
       params: { orgRoles: [] },
       type: "withOrgRole",
     };
+
     const noOrgRoles = docResource({
       policies: [policy({ conditions: [emptyOrgRole] })],
       resolveOrganization: () => "org_1",
     });
+
     expect(() =>
       validateRegistry(
         { doc: noOrgRoles },
@@ -207,6 +217,7 @@ describe("validateRegistry", () => {
         }),
       ],
     });
+
     expect(() =>
       validateRegistry(
         { doc: missingResolver },
@@ -221,7 +232,7 @@ describe("PolicyBuilder guards", () => {
     const builder = new PolicyBuilder<
       { id: string },
       "admin" | "user",
-      "org_owner",
+      "ghost" | "org_owner",
       "list" | "view"
     >({
       resolveOwner: (resource) => resource.id,
@@ -229,21 +240,18 @@ describe("PolicyBuilder guards", () => {
     });
 
     expect(() => {
-      // @ts-expect-error
+      // @ts-expect-error: `to()` requires at least one action; the guard must reject.
       builder.allow("user").to();
     }).toThrow(AT_LEAST_ONE_ACTION_PATTERN);
 
     expect(() => {
-      // @ts-expect-error
+      // @ts-expect-error: wildcard action cannot mix with concrete actions.
       builder.allow("user").to("*", "view");
     }).toThrow(CANNOT_MIX_WILDCARD_PATTERN);
 
-    expect(() =>
-      builder
-        .allow("user")
-        .to("view")
-        .withOrgRole("ghost" as "org_owner")
-    ).toThrow(UNKNOWN_BUILDER_ORG_ROLE_PATTERN);
+    expect(() => builder.allow("user").to("view").withOrgRole("ghost")).toThrow(
+      UNKNOWN_BUILDER_ORG_ROLE_PATTERN
+    );
 
     const withoutOwner = new PolicyBuilder<
       { id: string },
@@ -251,6 +259,7 @@ describe("PolicyBuilder guards", () => {
       "org_owner",
       "view"
     >({});
+
     expect(() => withoutOwner.allow("user").to("view").whereOwner()).toThrow(
       RESOLVE_OWNER_REQUIRED_PATTERN
     );

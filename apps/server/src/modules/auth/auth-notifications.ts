@@ -1,12 +1,12 @@
 import { NOTIFICATION_TYPES } from "@/modules/notifications/constants";
 import { notificationService } from "@/modules/notifications/service";
 
-export async function notifyLoginNewDevice(params: {
+export const notifyLoginNewDevice = async (params: {
   userId: string;
   ipAddress: string | null;
   userAgent: string | null;
   platform: string;
-}): Promise<void> {
+}): Promise<void> => {
   const deviceDesc =
     params.platform === "mobile" ? "a mobile device" : "a web browser";
 
@@ -21,4 +21,4 @@ export async function notifyLoginNewDevice(params: {
     type: NOTIFICATION_TYPES.SECURITY_LOGIN_NEW_DEVICE,
     userId: params.userId,
   });
-}
+};

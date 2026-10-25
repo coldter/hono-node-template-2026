@@ -1,9 +1,12 @@
-import { type Notification, notifications } from "@repo/db/schema";
+import { notifications } from "@repo/db/schema";
+import type { Notification } from "@repo/db/schema";
 import { NotificationEmail, sendEmail } from "@repo/email";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+
 import { db } from "@/db";
-import { EVENTS, type EventPayloads } from "@/lib/events";
+import { EVENTS } from "@/lib/events";
+import type { EventPayloads } from "@/lib/events";
 import { isHatchetEnabled, requireHatchet } from "@/lib/hatchet";
 import { logger } from "@/lib/logger";
 import { userService } from "@/modules/users/service";
@@ -12,9 +15,10 @@ import { registerWorkflow } from "@/worker";
 type EmailNotificationInput =
   EventPayloads[typeof EVENTS.NOTIFICATION_EMAIL_SEND];
 
-type EmailNotificationOutput = {
+interface EmailNotificationOutput {
+  [taskName: string]: { messageId?: string; sent: boolean };
   sendEmail: { sent: boolean; messageId?: string };
-};
+}
 
 const emailNotificationPropsSchema = z
   .object({
@@ -23,13 +27,14 @@ const emailNotificationPropsSchema = z
   })
   .passthrough();
 
-async function resolveAndSendEmail(
+const resolveAndSendEmail = (
   notification: Notification,
   to: string
-): Promise<{ messageId?: string }> {
+): Promise<{ messageId?: string }> => {
   const parsedProps = emailNotificationPropsSchema.safeParse(
     notification.props ?? {}
   );
+
   const props = parsedProps.success ? parsedProps.data : {};
 
   return sendEmail({
@@ -43,9 +48,9 @@ async function resolveAndSendEmail(
     template: NotificationEmail,
     to,
   });
-}
+};
 
-function createEmailNotificationWorkflow() {
+const createEmailNotificationWorkflow = () => {
   const hatchet = requireHatchet();
 
   const workflow = hatchet.workflow<
@@ -136,7 +141,7 @@ function createEmailNotificationWorkflow() {
   });
 
   return workflow;
-}
+};
 
 if (isHatchetEnabled()) {
   registerWorkflow(createEmailNotificationWorkflow());

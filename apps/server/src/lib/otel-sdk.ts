@@ -1,6 +1,8 @@
 import { DiagConsoleLogger, DiagLogLevel, diag } from "@opentelemetry/api";
 import type { NodeSDK } from "@opentelemetry/sdk-node";
+
 import { env } from "@/env";
+
 import { OTEL_ENABLED, SERVICE_NAME, SERVICE_VERSION } from "./otel-config";
 
 let sdk: NodeSDK | null = null;
@@ -8,15 +10,15 @@ let sdk: NodeSDK | null = null;
 const EXPORTER_TIMEOUT_MS = 10_000;
 const METRICS_EXPORT_INTERVAL_MS = 60_000;
 
-export async function initializeOpenTelemetry(): Promise<void> {
+export const initializeOpenTelemetry = async (): Promise<void> => {
   if (!OTEL_ENABLED) {
     return;
   }
 
   const hasAnyEndpoint = Boolean(
     env.OTEL_TRACES_ENDPOINT ||
-      env.OTEL_METRICS_ENDPOINT ||
-      env.OTEL_LOGS_ENDPOINT
+    env.OTEL_METRICS_ENDPOINT ||
+    env.OTEL_LOGS_ENDPOINT
   );
 
   if (!hasAnyEndpoint && env.NODE_ENV !== "development") {
@@ -24,6 +26,7 @@ export async function initializeOpenTelemetry(): Promise<void> {
     logger.warn(
       "OTEL_ENABLED=true but no OTEL_TRACES_ENDPOINT, OTEL_METRICS_ENDPOINT, or OTEL_LOGS_ENDPOINT is set; OpenTelemetry SDK not started"
     );
+
     return;
   }
 
@@ -65,12 +68,15 @@ export async function initializeOpenTelemetry(): Promise<void> {
         }),
       });
     }
+
     if (env.NODE_ENV === "development") {
       return new BatchSpanProcessor({ exporter: new ConsoleSpanExporter() });
     }
+
     pipelineWarnings.push(
       "OTEL traces pipeline disabled: OTEL_TRACES_ENDPOINT is not set"
     );
+
     return null;
   })();
 
@@ -85,15 +91,18 @@ export async function initializeOpenTelemetry(): Promise<void> {
         exportIntervalMillis: METRICS_EXPORT_INTERVAL_MS,
       });
     }
+
     if (env.NODE_ENV === "development") {
       return new PeriodicExportingMetricReader({
         exporter: new ConsoleMetricExporter(),
         exportIntervalMillis: METRICS_EXPORT_INTERVAL_MS,
       });
     }
+
     pipelineWarnings.push(
       "OTEL metrics pipeline disabled: OTEL_METRICS_ENDPOINT is not set"
     );
+
     return null;
   })();
 
@@ -107,14 +116,17 @@ export async function initializeOpenTelemetry(): Promise<void> {
         }),
       });
     }
+
     if (env.NODE_ENV === "development") {
       return new BatchLogRecordProcessor({
         exporter: new ConsoleLogRecordExporter(),
       });
     }
+
     pipelineWarnings.push(
       "OTEL logs pipeline disabled: OTEL_LOGS_ENDPOINT is not set"
     );
+
     return null;
   })();
 
@@ -151,14 +163,15 @@ export async function initializeOpenTelemetry(): Promise<void> {
   }
 
   const { logger } = await import("./logger");
+
   for (const warning of pipelineWarnings) {
     logger.warn(warning);
   }
 
   if (env.OTEL_LOGS_ENDPOINT) {
-    const { OpenTelemetryTransportV3 } = await import(
-      "@opentelemetry/winston-transport"
-    );
+    const { OpenTelemetryTransportV3 } =
+      await import("@opentelemetry/winston-transport");
+
     logger.add(new OpenTelemetryTransportV3());
   }
 
@@ -166,9 +179,9 @@ export async function initializeOpenTelemetry(): Promise<void> {
     const { initializeMetrics } = await import("./metrics");
     initializeMetrics();
   }
-}
+};
 
-export async function shutdownOpenTelemetry(): Promise<void> {
+export const shutdownOpenTelemetry = async (): Promise<void> => {
   if (!sdk) {
     return;
   }
@@ -178,4 +191,4 @@ export async function shutdownOpenTelemetry(): Promise<void> {
   } catch (error) {
     console.error("Failed to shutdown OpenTelemetry SDK", error);
   }
-}
+};

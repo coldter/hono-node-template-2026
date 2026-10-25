@@ -1,6 +1,8 @@
 import { Loader2 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 import { toast } from "sonner";
+
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/modules/ui/button";
 import { Input } from "@/modules/ui/input";
@@ -10,7 +12,7 @@ interface SignUpFormProps {
   onVerificationRequired: (email: string, password: string) => void;
 }
 
-export function SignUpForm({ onVerificationRequired }: SignUpFormProps) {
+export const SignUpForm = ({ onVerificationRequired }: SignUpFormProps) => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -21,6 +23,7 @@ export function SignUpForm({ onVerificationRequired }: SignUpFormProps) {
 
     if (!(name && email && password)) {
       toast.error("Please fill in all fields");
+
       return;
     }
 
@@ -31,6 +34,8 @@ export function SignUpForm({ onVerificationRequired }: SignUpFormProps) {
 
       if (result.error) {
         toast.error(result.error.message ?? "Sign up failed");
+        setIsLoading(false);
+
         return;
       }
 
@@ -41,9 +46,9 @@ export function SignUpForm({ onVerificationRequired }: SignUpFormProps) {
     } catch (error) {
       const message = error instanceof Error ? error.message : "Sign up failed";
       toast.error(message);
-    } finally {
-      setIsLoading(false);
     }
+
+    setIsLoading(false);
   };
 
   return (
@@ -102,4 +107,4 @@ export function SignUpForm({ onVerificationRequired }: SignUpFormProps) {
       </Button>
     </form>
   );
-}
+};

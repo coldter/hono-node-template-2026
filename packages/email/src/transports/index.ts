@@ -1,9 +1,7 @@
 import type { EmailConfig } from "../lib/config";
 import { ConsoleTransport } from "./console";
-import {
-  type CreateNodemailerTransporter,
-  NodemailerTransport,
-} from "./nodemailer";
+import { NodemailerTransport } from "./nodemailer";
+import type { CreateNodemailerTransporter } from "./nodemailer";
 import type { EmailTransport } from "./types";
 
 export type {
@@ -13,17 +11,19 @@ export type {
   NodemailerConfig,
   NodemailerOptions,
 } from "./nodemailer";
+
 export type {
   EmailTransport,
   SendEmailOptions,
   SendEmailResult,
 } from "./types";
 
-export function createTransport(
+export const createTransport = (
   config: EmailConfig,
   createTransporter?: CreateNodemailerTransporter
-): EmailTransport {
+): EmailTransport => {
   const hasSmtpConfig = Boolean(config.smtp?.host && config.smtp?.auth.user);
+
   const usesNodemailer =
     config.provider === undefined || config.provider === "nodemailer";
 
@@ -45,5 +45,6 @@ export function createTransport(
   console.warn(
     "[warn] No valid email transport configuration found. Falling back to ConsoleTransport."
   );
+
   return new ConsoleTransport();
-}
+};

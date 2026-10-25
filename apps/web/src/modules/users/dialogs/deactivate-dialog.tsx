@@ -36,11 +36,11 @@ interface DeactivateDialogProps {
   user: User | UserDetail;
 }
 
-export function DeactivateDialog({
+export const DeactivateDialog = ({
   user,
   open,
   onOpenChange,
-}: DeactivateDialogProps) {
+}: DeactivateDialogProps) => {
   const deactivateMutation = useDeactivateUserMutation();
 
   const form = useForm<DeactivateFormValues>({
@@ -59,6 +59,7 @@ export function DeactivateDialog({
     } catch {
       return;
     }
+
     form.reset();
     onOpenChange(false);
   };
@@ -116,4 +117,4 @@ export function DeactivateDialog({
       </DialogContent>
     </Dialog>
   );
-}
+};

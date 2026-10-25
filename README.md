@@ -58,7 +58,7 @@ bun install                          # Install dependencies
 bun run build                        # Build all workspaces
 bun run check                        # Lint + static checks
 bun run fix                          # Auto-fix lint/format issues
-bun run check-types                  # Type-check all workspaces
+bun run typecheck                    # Type-check all workspaces
 bun run test                         # Run tests (Vitest)
 bun run test:coverage                # Run tests with coverage
 ```
@@ -76,10 +76,7 @@ bun run --filter server seed:audit-logs  # Seed audit logs only
 
 ## Releases
 
-Versioning uses [Changesets](https://github.com/changesets/changesets). Add a
-changeset to any user-facing PR with `bunx changeset`. On merge to `main`, CI
-opens a "Version packages" PR; merging that PR tags a release and updates
-changelogs.
+Versioning uses [Changesets](https://github.com/changesets/changesets). Add a changeset to any user-facing PR with `bunx changeset`. On merge to `main`, CI opens a "Version packages" PR; merging that PR tags a release and updates changelogs.
 
 ## Requirements
 
@@ -113,11 +110,7 @@ changelogs.
 
 ### Secrets vault (available primitive)
 
-`apps/server/src/lib/vault/` ships an envelope-encryption vault
-(AES-256-GCM via a local master key; AWS/GCP/Azure KMS provider stubs).
-It has no default consumer - wire it wherever you store third-party
-credentials or other secrets at rest. See `apps/server/tests/vault/` for
-usage examples. Configure via `VAULT_PROVIDER` / `VAULT_MASTER_KEY`.
+`apps/server/src/lib/vault/` ships an envelope-encryption vault (AES-256-GCM via a local master key; AWS/GCP/Azure KMS provider stubs). It has no default consumer - wire it wherever you store third-party credentials or other secrets at rest. See `apps/server/tests/vault/` for usage examples. Configure via `VAULT_PROVIDER` / `VAULT_MASTER_KEY`.
 
 ## Documentation
 

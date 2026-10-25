@@ -1,10 +1,12 @@
-import { type Span, SpanStatusCode, trace } from "@opentelemetry/api";
+import { SpanStatusCode, trace } from "@opentelemetry/api";
+import type { Span } from "@opentelemetry/api";
 import { createMiddleware } from "hono/factory";
+
 import type { Env } from "@/lib/context";
 import { OTEL_ENABLED, sanitizeUrl } from "@/lib/otel-config";
 import { getTracer } from "@/lib/otel-utils";
 
-export const customOtelMiddleware = createMiddleware<Env>(async (c, next) => {
+export const customOtelMiddleware = createMiddleware<Env>((c, next) => {
   if (!OTEL_ENABLED) {
     return next();
   }
@@ -34,9 +36,11 @@ export const customOtelMiddleware = createMiddleware<Env>(async (c, next) => {
     },
     async (businessSpan: Span) => {
       try {
+        // oxlint-disable-next-line node/callback-return -- response attributes are recorded after next() resolves
         await next();
 
         const user = c.get("user");
+
         if (user) {
           businessSpan.setAttribute("user.id", user.id);
         }

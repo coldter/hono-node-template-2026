@@ -1,9 +1,13 @@
 import { createHash } from "node:crypto";
+
 import { render } from "@react-email/render";
 import type { ReactElement } from "react";
-import { createTransport, type EmailTransport } from "../transports";
+
+import { createTransport } from "../transports";
+import type { EmailTransport } from "../transports";
 import type { SendEmailOptions } from "../transports/types";
-import { type EmailConfig, getEmailConfig } from "./config";
+import { getEmailConfig } from "./config";
+import type { EmailConfig } from "./config";
 
 export interface SendEmailParams<T> {
   options?: Omit<SendEmailOptions, "to" | "subject" | "html" | "text" | "from">;
@@ -15,10 +19,11 @@ export interface SendEmailParams<T> {
 
 export type CreateEmailTransport = (config: EmailConfig) => EmailTransport;
 
-function transportKey(config: EmailConfig): string {
+const transportKey = (config: EmailConfig): string => {
   if (config.provider === "console") {
     return "console";
   }
+
   if (config.smtp) {
     const passHash = createHash("sha256")
       .update(config.smtp.auth.pass)
@@ -26,17 +31,19 @@ function transportKey(config: EmailConfig): string {
 
     return `nodemailer:${config.smtp.host}:${config.smtp.port}:${String(config.smtp.secure)}:${config.smtp.auth.user}:${passHash}`;
   }
-  return "fallback";
-}
 
-export function createEmailSender(
+  return "fallback";
+};
+
+export const createEmailSender = (
   createEmailTransport: CreateEmailTransport = createTransport
-) {
+) => {
   let cachedTransport: EmailTransport | undefined;
   let cachedTransportKey: string | undefined;
 
-  function getTransport(config: EmailConfig): EmailTransport {
+  const getTransport = (config: EmailConfig): EmailTransport => {
     const key = transportKey(config);
+
     if (cachedTransport && cachedTransportKey === key) {
       return cachedTransport;
     }
@@ -47,7 +54,7 @@ export function createEmailSender(
     cachedTransportKey = key;
 
     return transport;
-  }
+  };
 
   return async function sendEmail<T>(
     params: SendEmailParams<T>
@@ -76,6 +83,6 @@ export function createEmailSender(
 
     return { messageId: result.messageId };
   };
-}
+};
 
 export const sendEmail = createEmailSender();

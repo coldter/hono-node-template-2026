@@ -1,37 +1,39 @@
 import type { LinkProps } from "@tanstack/react-router";
 
-export type User = {
+export interface User {
   name: string;
   email: string;
   avatar: string;
-};
+}
 
-export type BaseNavItem = {
+export interface BaseNavItem {
   title: string;
   badge?: string;
   icon?: React.ElementType;
 
   permission?: string | null;
-};
+}
+
+type NavUrl = LinkProps["to"] | (string & Record<never, never>);
 
 export type NavLink = BaseNavItem & {
-  url: LinkProps["to"] | (string & {});
+  url: NavUrl;
   items?: never;
 };
 
 export type NavCollapsible = BaseNavItem & {
-  items: (BaseNavItem & { url: LinkProps["to"] | (string & {}) })[];
+  items: (BaseNavItem & { url: NavUrl })[];
   url?: never;
 };
 
 export type NavItem = NavCollapsible | NavLink;
 
-export type NavGroup = {
+export interface NavGroup {
   title: string;
   items: NavItem[];
-};
+}
 
-export type SidebarData = {
+export interface SidebarData {
   user: User;
   navGroups: NavGroup[];
-};
+}

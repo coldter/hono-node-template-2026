@@ -47,7 +47,7 @@ jobs:
         run: bun run check
 
       - name: Type-check
-        run: bun run check-types
+        run: bun run typecheck
 
       - name: Knip
         run: bun run knip

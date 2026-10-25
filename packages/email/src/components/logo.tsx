@@ -7,16 +7,14 @@ interface EmailLogoProps {
 
 const brand = getBrandConfig(process.env);
 
-export function EmailLogo({ appName = brand.appName }: EmailLogoProps) {
-  return (
-    <Section className="mb-8">
-      <Section className="flex items-center justify-center">
-        <div className="bg-black rounded-lg px-3 py-1">
-          <Text className="text-white text-xl font-bold m-0 leading-none tracking-tight">
-            {appName.toUpperCase()}
-          </Text>
-        </div>
-      </Section>
+export const EmailLogo = ({ appName = brand.appName }: EmailLogoProps) => (
+  <Section className="mb-8">
+    <Section className="flex items-center justify-center">
+      <div className="rounded-lg bg-black px-3 py-1">
+        <Text className="m-0 text-xl leading-none font-bold tracking-tight text-white">
+          {appName.toUpperCase()}
+        </Text>
+      </div>
     </Section>
-  );
-}
+  </Section>
+);

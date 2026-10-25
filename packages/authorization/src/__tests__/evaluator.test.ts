@@ -1,10 +1,13 @@
+/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy -- strict boolean assertions are intentional */
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import {
   createOwnerCondition,
   createSelfTargetCondition,
   principalNotActive,
 } from "../conditions";
-import { type EvaluateInput, evaluate, evaluateOptimistic } from "../evaluator";
+import { evaluate, evaluateOptimistic } from "../evaluator";
+import type { EvaluateInput } from "../evaluator";
 import type {
   Condition,
   PolicyDecision,
@@ -12,17 +15,14 @@ import type {
   Principal,
 } from "../types";
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
-function allowRule(
+const allowRule = (
   roles: string[] | "*",
   actions: string[] | "*",
-  conditions: Condition[] = []
-): PolicyRule {
+  conditions: Condition<never>[] = []
+): PolicyRule<never> => {
   const roleLabel = roles === "*" ? "*" : roles.join(",");
   const actionLabel = actions === "*" ? "*" : actions.join(",");
+
   return {
     actions,
     conditions,
@@ -30,15 +30,16 @@ function allowRule(
     label: `allow:${roleLabel}:${actionLabel}`,
     roles,
   };
-}
+};
 
-function denyRule(
+const denyRule = (
   roles: string[] | "*",
   actions: string[] | "*",
-  conditions: Condition[] = []
-): PolicyRule {
+  conditions: Condition<never>[] = []
+): PolicyRule<never> => {
   const roleLabel = roles === "*" ? "*" : roles.join(",");
   const actionLabel = actions === "*" ? "*" : actions.join(",");
+
   return {
     actions,
     conditions,
@@ -46,7 +47,7 @@ function denyRule(
     label: `deny:${roleLabel}:${actionLabel}`,
     roles,
   };
-}
+};
 
 const activePrincipal: Principal = {
   attributes: { status: "active" },
@@ -83,37 +84,27 @@ const resolveOrganization = (
   resource: { orgId?: string | null } | undefined
 ): string | null | undefined => resource?.orgId;
 
-function ownerCondition(): Condition<{ ownerId: string }> {
-  return createOwnerCondition<{ ownerId: string }>(
-    (resource) => resource.ownerId
-  );
-}
+const ownerCondition = (): Condition<{ ownerId: string }> =>
+  createOwnerCondition<{ ownerId: string }>((resource) => resource.ownerId);
 
-function selfTargetCondition(): Condition<{ id: string }> {
-  return createSelfTargetCondition<{ id: string }>();
-}
+const selfTargetCondition = (): Condition<{ id: string }> =>
+  createSelfTargetCondition<{ id: string }>();
 
-function asyncFalseCondition(): Condition {
-  return {
-    effect: "requires_resource",
-    async evaluate(): Promise<boolean> {
-      return false;
-    },
-    label: "where:asyncFalse",
-    type: "where",
-  };
-}
+const asyncFalseCondition = (): Condition => ({
+  effect: "requires_resource",
+  evaluate: () => Promise.resolve(false),
+  label: "where:asyncFalse",
+  type: "where",
+});
 
-function throwingCondition(cause: unknown): Condition {
-  return {
-    effect: "principal_only",
-    evaluate(): boolean {
-      throw cause;
-    },
-    label: "where:throws",
-    type: "where",
-  };
-}
+const throwingCondition = (cause: unknown): Condition => ({
+  effect: "principal_only",
+  evaluate(): boolean {
+    throw cause;
+  },
+  label: "where:throws",
+  type: "where",
+});
 
 const defaults = {
   action: "read",
@@ -122,17 +113,27 @@ const defaults = {
   systemAdminRoles: [],
 } satisfies Omit<EvaluateInput, "principal">;
 
-function expectEvaluationError(result: PolicyDecision, cause: unknown): void {
+const expectEvaluationError = (
+  result: PolicyDecision,
+  cause: unknown
+): void => {
   expect(result).toMatchObject({ allowed: false, reason: "EVALUATION_ERROR" });
-  if (!result.allowed) {
-    expect(result.cause).toBe(cause);
-  }
-}
 
-describe("evaluate", () => {
+  if (result.allowed) {
+    throw new Error("expected a denied policy decision");
+  }
+
+  expect(result.cause).toBe(cause);
+};
+
+describe(evaluate, () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("denies unauthenticated and unmatched requests with explicit reasons", async () => {
     const unauthenticated = await evaluate({ ...defaults, principal: null });
-    expect(unauthenticated).toEqual({
+    expect(unauthenticated).toStrictEqual({
       allowed: false,
       reason: "UNAUTHENTICATED",
     });
@@ -143,7 +144,11 @@ describe("evaluate", () => {
       principal: activePrincipal,
       resourcePolicies: [allowRule(["admin"], ["delete"])],
     });
-    expect(unmatched).toEqual({ allowed: false, reason: "NO_MATCHING_POLICY" });
+
+    expect(unmatched).toStrictEqual({
+      allowed: false,
+      reason: "NO_MATCHING_POLICY",
+    });
   });
 
   it("applies global and resource deny precedence over allows", async () => {
@@ -153,7 +158,8 @@ describe("evaluate", () => {
       principal: inactivePrincipal,
       resourcePolicies: [allowRule(["user"], ["read"])],
     });
-    expect(globalDeny).toEqual({
+
+    expect(globalDeny).toStrictEqual({
       allowed: false,
       matchedPolicy: "deny:*:*",
       reason: "GLOBAL_DENY",
@@ -167,7 +173,8 @@ describe("evaluate", () => {
         denyRule(["user"], ["read"]),
       ],
     });
-    expect(explicitDeny).toEqual({
+
+    expect(explicitDeny).toStrictEqual({
       allowed: false,
       matchedPolicy: "deny:user:read",
       reason: "EXPLICIT_DENY",
@@ -180,7 +187,8 @@ describe("evaluate", () => {
       principal: activePrincipal,
       resourcePolicies: [allowRule("*", ["read"])],
     });
-    expect(wildcardRole).toEqual({
+
+    expect(wildcardRole).toStrictEqual({
       allowed: true,
       matchedPolicy: "allow:*:read",
     });
@@ -191,19 +199,21 @@ describe("evaluate", () => {
       principal: activePrincipal,
       resourcePolicies: [allowRule(["user"], "*")],
     });
-    expect(wildcardAction).toEqual({
+
+    expect(wildcardAction).toStrictEqual({
       allowed: true,
       matchedPolicy: "allow:user:*",
     });
   });
 
-  it("resolves owner, self-target, AND, and async conditions", async () => {
+  it("resolves owner and self-target conditions against the resource", async () => {
     const ownerWithoutResource = await evaluate({
       ...defaults,
       principal: activePrincipal,
       resourcePolicies: [allowRule(["user"], ["read"], [ownerCondition()])],
     });
-    expect(ownerWithoutResource).toEqual({
+
+    expect(ownerWithoutResource).toStrictEqual({
       allowed: false,
       reason: "NO_MATCHING_POLICY",
     });
@@ -214,6 +224,7 @@ describe("evaluate", () => {
       resource: { ownerId: "usr_1" },
       resourcePolicies: [allowRule(["user"], ["read"], [ownerCondition()])],
     });
+
     expect(ownerMatch.allowed).toBe(true);
 
     const ownerMismatch = await evaluate({
@@ -222,11 +233,14 @@ describe("evaluate", () => {
       resource: { ownerId: "usr_other" },
       resourcePolicies: [allowRule(["user"], ["read"], [ownerCondition()])],
     });
-    expect(ownerMismatch).toEqual({
+
+    expect(ownerMismatch).toStrictEqual({
       allowed: false,
       reason: "NO_MATCHING_POLICY",
     });
+  });
 
+  it("requires every AND condition to pass and awaits async conditions", async () => {
     const bothConditionsMatch = await evaluate({
       ...defaults,
       principal: activePrincipal,
@@ -239,6 +253,7 @@ describe("evaluate", () => {
         ),
       ],
     });
+
     expect(bothConditionsMatch.allowed).toBe(true);
 
     const secondConditionFails = await evaluate({
@@ -253,7 +268,8 @@ describe("evaluate", () => {
         ),
       ],
     });
-    expect(secondConditionFails).toEqual({
+
+    expect(secondConditionFails).toStrictEqual({
       allowed: false,
       reason: "NO_MATCHING_POLICY",
     });
@@ -266,14 +282,17 @@ describe("evaluate", () => {
         allowRule(["user"], ["read"], [asyncFalseCondition()]),
       ],
     });
-    expect(asyncFalse).toEqual({
+
+    expect(asyncFalse).toStrictEqual({
       allowed: false,
       reason: "NO_MATCHING_POLICY",
     });
   });
 
   it("fails closed when a condition throws and preserves the original cause", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect.hasAssertions();
+
+    vi.spyOn(console, "error").mockReturnValue(undefined);
     const cause = new Error("boom");
 
     const result = await evaluate({
@@ -284,9 +303,11 @@ describe("evaluate", () => {
         allowRule(["user"], ["read"]),
       ],
     });
+
     expectEvaluationError(result, cause);
 
     const objectCause = { code: "CONDITION_FAILED" };
+
     const nonErrorResult = await evaluate({
       ...defaults,
       principal: activePrincipal,
@@ -294,6 +315,7 @@ describe("evaluate", () => {
         allowRule(["user"], ["read"], [throwingCondition(objectCause)]),
       ],
     });
+
     expectEvaluationError(nonErrorResult, objectCause);
 
     const optimisticResult = await evaluateOptimistic({
@@ -307,6 +329,7 @@ describe("evaluate", () => {
         ),
       ],
     });
+
     expectEvaluationError(optimisticResult, cause);
   });
 
@@ -319,6 +342,7 @@ describe("evaluate", () => {
       resourcePolicies: [allowRule(["member"], ["read"])],
       systemAdminRoles: ["system_admin"],
     });
+
     expect(matchedOrg.allowed).toBe(true);
 
     const systemAdminBypass = await evaluate({
@@ -329,6 +353,7 @@ describe("evaluate", () => {
       resourcePolicies: [allowRule(["system_admin"], ["read"])],
       systemAdminRoles: ["system_admin"],
     });
+
     expect(systemAdminBypass.allowed).toBe(true);
 
     const withoutResolver = await evaluate({
@@ -337,6 +362,7 @@ describe("evaluate", () => {
       resource: { orgId: "org_1" },
       resourcePolicies: [allowRule(["member"], ["read"])],
     });
+
     expect(withoutResolver.allowed).toBe(true);
 
     const withoutResource = await evaluate({
@@ -345,6 +371,7 @@ describe("evaluate", () => {
       resolveOrganization,
       resourcePolicies: [allowRule(["member"], ["read"])],
     });
+
     expect(withoutResource.allowed).toBe(true);
   });
 
@@ -361,7 +388,8 @@ describe("evaluate", () => {
       principal: noOrgPrincipal,
       resource: { orgId: "org_1" },
     });
-    expect(missingContext).toEqual({
+
+    expect(missingContext).toStrictEqual({
       allowed: false,
       reason: "ORG_CONTEXT_MISSING",
     });
@@ -371,7 +399,8 @@ describe("evaluate", () => {
       principal: orgPrincipal,
       resource: { orgId: null },
     });
-    expect(resolutionFailed).toEqual({
+
+    expect(resolutionFailed).toStrictEqual({
       allowed: false,
       reason: "ORG_RESOLUTION_FAILED",
     });
@@ -381,13 +410,15 @@ describe("evaluate", () => {
       principal: orgPrincipal,
       resource: { orgId: "org_other" },
     });
-    expect(mismatch).toEqual({
+
+    expect(mismatch).toStrictEqual({
       allowed: false,
       reason: "TENANT_MISMATCH",
     });
 
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockReturnValue(undefined);
     const cause = new Error("org lookup failed");
+
     const resolverFailure = await evaluate({
       ...orgOptions,
       principal: orgPrincipal,
@@ -396,18 +427,24 @@ describe("evaluate", () => {
       },
       resource: { orgId: "org_1" },
     });
+
     expectEvaluationError(resolverFailure, cause);
   });
 });
 
-describe("evaluateOptimistic", () => {
+describe(evaluateOptimistic, () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("skips requires_resource conditions while evaluating principal-only conditions", async () => {
     const conditionalAllow = await evaluateOptimistic({
       ...defaults,
       principal: activePrincipal,
       resourcePolicies: [allowRule(["user"], ["read"], [ownerCondition()])],
     });
-    expect(conditionalAllow).toEqual({
+
+    expect(conditionalAllow).toStrictEqual({
       allowed: true,
       matchedPolicy: "allow:user:read",
     });
@@ -418,7 +455,8 @@ describe("evaluateOptimistic", () => {
       principal: inactivePrincipal,
       resourcePolicies: [allowRule(["user"], ["read"], [ownerCondition()])],
     });
-    expect(globalDeny).toEqual({
+
+    expect(globalDeny).toStrictEqual({
       allowed: false,
       matchedPolicy: "deny:*:*",
       reason: "GLOBAL_DENY",

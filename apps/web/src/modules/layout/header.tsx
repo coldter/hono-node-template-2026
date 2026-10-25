@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+
 import { cn } from "@/lib/utils";
 import { Separator } from "@/modules/ui/separator";
 import { SidebarTrigger } from "@/modules/ui/sidebar";
@@ -8,7 +9,12 @@ type HeaderProps = React.HTMLAttributes<HTMLElement> & {
   ref?: React.Ref<HTMLElement>;
 };
 
-export function Header({ className, fixed, children, ...props }: HeaderProps) {
+export const Header = ({
+  className,
+  fixed,
+  children,
+  ...props
+}: HeaderProps) => {
   const [offset, setOffset] = useState(0);
   const lastBucketRef = useRef<"top" | "scrolled">("top");
 
@@ -16,7 +22,9 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
     const onScroll = () => {
       const scrollTop =
         document.body.scrollTop || document.documentElement.scrollTop;
+
       const bucket: "top" | "scrolled" = scrollTop > 10 ? "scrolled" : "top";
+
       if (bucket !== lastBucketRef.current) {
         lastBucketRef.current = bucket;
         setOffset(scrollTop);
@@ -52,4 +60,4 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
       </div>
     </header>
   );
-}
+};

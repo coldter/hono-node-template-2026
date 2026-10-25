@@ -1,4 +1,6 @@
-import { flexRender, type RowData, useTable } from "@tanstack/react-table";
+import { flexRender, useTable } from "@tanstack/react-table";
+import type { RowData } from "@tanstack/react-table";
+
 import {
   Table,
   TableBody,
@@ -7,13 +9,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/modules/ui/table";
+
 import { dataTableFeatures } from "./features";
 import { TableEmpty } from "./table-empty";
 import { TableError } from "./table-error";
 import { TableSkeleton } from "./table-skeleton";
 import type { DataTableProps } from "./types";
 
-export function DataTable<TData extends RowData>({
+export const DataTable = <TData extends RowData>({
   columns,
   data,
   isLoading,
@@ -21,7 +24,7 @@ export function DataTable<TData extends RowData>({
   emptyMessage,
   table: tableFromProps,
   ...tableProps
-}: DataTableProps<TData>) {
+}: DataTableProps<TData>) => {
   const internalTable = useTable({
     columns,
     data,
@@ -44,6 +47,7 @@ export function DataTable<TData extends RowData>({
     }
 
     const { rows } = table.getRowModel();
+
     if (rows.length === 0) {
       return <TableEmpty colSpan={columns.length} message={emptyMessage} />;
     }
@@ -82,4 +86,4 @@ export function DataTable<TData extends RowData>({
       </Table>
     </div>
   );
-}
+};

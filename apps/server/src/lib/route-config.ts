@@ -23,15 +23,16 @@ export const createRouteConfig = <
   ...routeConfig
 }: R): Route<P, R> => {
   const initGuard = Array.isArray(guard) ? guard : [guard];
-  let initMiddleware: MiddlewareHandler[] = [];
-  if (routeConfig.middleware) {
-    if (Array.isArray(routeConfig.middleware)) {
-      initMiddleware = routeConfig.middleware;
-    } else {
-      initMiddleware = [routeConfig.middleware];
-    }
+  const middleware = [...initGuard];
+  const configuredMiddleware = routeConfig.middleware;
+
+  if (configuredMiddleware) {
+    middleware.push(
+      ...(Array.isArray(configuredMiddleware)
+        ? configuredMiddleware
+        : [configuredMiddleware])
+    );
   }
-  const middleware = [...initGuard, ...initMiddleware];
 
   return createRoute({
     ...routeConfig,

@@ -1,15 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+
 import { WelcomeBackCard } from "./welcome-back-card";
+
+const noop = () => {
+  // no-op
+};
 
 const meta = {
   args: {
-    onContinue: () => undefined,
-    onSwitchAccount: () => undefined,
+    onContinue: noop,
+    onSwitchAccount: noop,
   },
   component: WelcomeBackCard,
   decorators: [
     (Story) => (
-      <div className="w-96 rounded-md border bg-card p-6">
+      <div className="bg-card w-96 rounded-md border p-6">
         <Story />
       </div>
     ),

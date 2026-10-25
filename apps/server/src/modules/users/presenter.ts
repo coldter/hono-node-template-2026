@@ -1,6 +1,6 @@
 import { userStatusSchema } from "./constants";
 
-type UserSummaryRecord = {
+interface UserSummaryRecord {
   id: string;
   name: string;
   email: string;
@@ -10,7 +10,7 @@ type UserSummaryRecord = {
   roleSlugs: string[];
   createdAt: Date;
   updatedAt: Date;
-};
+}
 
 type UserDetailRecord = UserSummaryRecord & {
   failedLoginAttempts: number;
@@ -20,7 +20,7 @@ type UserDetailRecord = UserSummaryRecord & {
   deactivatedReason: string | null;
 };
 
-type MyAccountRecord = {
+interface MyAccountRecord {
   id: string;
   name: string;
   email: string;
@@ -29,13 +29,15 @@ type MyAccountRecord = {
   onboardingCompletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-};
+}
 
-export function toUserSummaryResponse(user: UserSummaryRecord) {
+export const toUserSummaryResponse = (user: UserSummaryRecord) => {
   const parsedStatus = userStatusSchema.safeParse(user.status);
+
   if (!parsedStatus.success) {
     return null;
   }
+
   return {
     createdAt: user.createdAt.toISOString(),
     email: user.email,
@@ -47,13 +49,15 @@ export function toUserSummaryResponse(user: UserSummaryRecord) {
     status: parsedStatus.data,
     updatedAt: user.updatedAt.toISOString(),
   };
-}
+};
 
-export function toUserDetailResponse(user: UserDetailRecord) {
+export const toUserDetailResponse = (user: UserDetailRecord) => {
   const parsedStatus = userStatusSchema.safeParse(user.status);
+
   if (!parsedStatus.success) {
     return null;
   }
+
   return {
     createdAt: user.createdAt.toISOString(),
     deactivatedAt: user.deactivatedAt?.toISOString() ?? null,
@@ -70,17 +74,15 @@ export function toUserDetailResponse(user: UserDetailRecord) {
     status: parsedStatus.data,
     updatedAt: user.updatedAt.toISOString(),
   };
-}
+};
 
-export function toMyAccountResponse(user: MyAccountRecord) {
-  return {
-    createdAt: user.createdAt.toISOString(),
-    email: user.email,
-    emailVerified: user.emailVerified,
-    id: user.id,
-    image: user.image,
-    name: user.name,
-    onboardingCompletedAt: user.onboardingCompletedAt?.toISOString() ?? null,
-    updatedAt: user.updatedAt.toISOString(),
-  };
-}
+export const toMyAccountResponse = (user: MyAccountRecord) => ({
+  createdAt: user.createdAt.toISOString(),
+  email: user.email,
+  emailVerified: user.emailVerified,
+  id: user.id,
+  image: user.image,
+  name: user.name,
+  onboardingCompletedAt: user.onboardingCompletedAt?.toISOString() ?? null,
+  updatedAt: user.updatedAt.toISOString(),
+});

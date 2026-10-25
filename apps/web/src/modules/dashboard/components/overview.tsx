@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+
 import { Skeleton } from "@/modules/ui/skeleton";
 
 const OverviewContent = lazy(() =>
@@ -7,10 +8,8 @@ const OverviewContent = lazy(() =>
   }))
 );
 
-export function Overview() {
-  return (
-    <Suspense fallback={<Skeleton className="h-[350px] w-full" />}>
-      <OverviewContent />
-    </Suspense>
-  );
-}
+export const Overview = () => (
+  <Suspense fallback={<Skeleton className="h-[350px] w-full" />}>
+    <OverviewContent />
+  </Suspense>
+);

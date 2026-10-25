@@ -23,7 +23,7 @@ export const paginationQuerySchema = z.object({
   sort: z
     .string()
     .max(64)
-    .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/)
+    .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/u)
     .optional()
     .meta({ description: "Sort by column" }),
 });
@@ -74,18 +74,21 @@ export const PAGINATION_DEFAULTS = {
   PER_PAGE: 20,
 } as const;
 
-export function getPaginationParams(query: Partial<PaginationQuery>) {
+export const getPaginationParams = (query: Partial<PaginationQuery>) => {
   const requestedPage = query.page ?? PAGINATION_DEFAULTS.PAGE;
   const requestedPerPage = query.perPage ?? PAGINATION_DEFAULTS.PER_PAGE;
+
   const requested = Number.isFinite(requestedPage)
     ? Math.max(1, Math.trunc(requestedPage))
     : PAGINATION_DEFAULTS.PAGE;
+
   const perPage = Number.isFinite(requestedPerPage)
     ? Math.min(
         Math.max(1, Math.trunc(requestedPerPage)),
         PAGINATION_DEFAULTS.MAX_PER_PAGE
       )
     : PAGINATION_DEFAULTS.PER_PAGE;
+
   const maxPage = Math.floor(Number.MAX_SAFE_INTEGER / perPage);
   const page = Math.min(requested, maxPage);
   const offset = (page - 1) * perPage;
@@ -93,13 +96,13 @@ export function getPaginationParams(query: Partial<PaginationQuery>) {
   const order = query.order ?? PAGINATION_DEFAULTS.ORDER;
 
   return { offset, order, page, perPage, sort } as const;
-}
+};
 
-function buildPaginationMeta(
+const buildPaginationMeta = (
   page: number,
   perPage: number,
   total: number
-): PaginationMeta {
+): PaginationMeta => {
   const pageCount = Math.ceil(total / perPage);
 
   return {
@@ -112,7 +115,7 @@ function buildPaginationMeta(
     prevPage: page > 1 ? page - 1 : null,
     total,
   };
-}
+};
 
 export function createPaginatedResponse<T>(options: {
   data: T[];
@@ -140,6 +143,7 @@ export function createPaginatedResponse<T, R>(options: {
 
     for (const item of data) {
       const result = formatter(item);
+
       if (result !== null && result !== undefined) {
         formatted.push(result);
       }

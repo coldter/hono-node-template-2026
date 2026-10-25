@@ -4,6 +4,7 @@ import { cors } from "hono/cors";
 import { methodNotAllowed } from "hono/method-not-allowed";
 import { requestId } from "hono/request-id";
 import { trimTrailingSlash } from "hono/trailing-slash";
+
 import { env } from "@/env";
 import type { Env } from "@/lib/context";
 import { handleError } from "@/lib/errors";
@@ -37,11 +38,13 @@ if (OTEL_ENABLED) {
 }
 
 baseApp.use(trimTrailingSlash());
+
 baseApp.use(requestLogMiddleware);
 
 const corsOrigins = (
   Array.isArray(env.CORS_ORIGIN) ? env.CORS_ORIGIN : []
 ).filter((s) => s.length > 0);
+
 if (corsOrigins.length === 0) {
   throw new Error(
     "CORS_ORIGIN is required and must contain at least one origin"
@@ -57,9 +60,11 @@ baseApp.use(
     origin: corsOrigins,
   })
 );
+
 baseApp.use(globalRateLimitMW);
 
 baseApp.use(authContextMiddleware);
+
 baseApp.use(auditContextMiddleware);
 
 baseApp.use(
@@ -92,6 +97,7 @@ baseApp.notFound((c) =>
     404
   )
 );
+
 baseApp.onError(handleError);
 
 export default baseApp;

@@ -1,5 +1,7 @@
 import * as z from "zod/mini";
-import { clientConfig } from "@/lib/utils";
+import { catch as catchSchema } from "zod/mini";
+
+export { clientConfig } from "@/lib/utils";
 
 export interface ApiErrorBody {
   error: {
@@ -7,16 +9,14 @@ export interface ApiErrorBody {
     message?: string;
     details?: unknown;
   };
-  name?: string;
 }
 
 const apiErrorBodySchema = z.object({
   error: z.object({
-    code: z.catch(z.optional(z.string()), undefined),
+    code: catchSchema(z.optional(z.string()), undefined),
     details: z.optional(z.unknown()),
-    message: z.catch(z.optional(z.string()), undefined),
+    message: catchSchema(z.optional(z.string()), undefined),
   }),
-  name: z.catch(z.optional(z.string()), undefined),
 });
 
 export class ApiError extends Error {
@@ -28,7 +28,7 @@ export class ApiError extends Error {
       body.error?.message ?? "Request failed",
       cause ? { cause } : undefined
     );
-    this.name = body.name ?? "ApiError";
+    this.name = "ApiError";
     this.error = body.error ?? { message: "Request failed" };
     this.status = status ?? 500;
   }
@@ -39,11 +39,11 @@ export class ApiError extends Error {
     cause?: unknown
   ): ApiError {
     const parsed = apiErrorBodySchema.safeParse(body);
+
     const errorBody: ApiErrorBody = parsed.success
       ? parsed.data
       : { error: { message: res.statusText || "Request failed" } };
+
     return new ApiError(errorBody, res.status, cause);
   }
 }
-
-export { clientConfig };

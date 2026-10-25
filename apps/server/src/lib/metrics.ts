@@ -1,11 +1,19 @@
-import { type Meter, metrics, ValueType } from "@opentelemetry/api";
+import { metrics, ValueType } from "@opentelemetry/api";
+import type { Meter } from "@opentelemetry/api";
+
 import { SERVICE_NAME } from "./otel-config";
 
-type Instruments = {
+interface Instruments {
   httpRequestDuration: ReturnType<Meter["createHistogram"]>;
   rateLimitRejections: ReturnType<Meter["createCounter"]>;
   hatchetEventPushes: ReturnType<Meter["createCounter"]>;
-};
+}
+
+interface PoolStats {
+  readonly totalCount: number;
+  readonly idleCount: number;
+  readonly waitingCount: number;
+}
 
 let instruments: Instruments | null = null;
 let pendingPoolStats: PoolStats | null = null;
@@ -26,7 +34,27 @@ const KNOWN_HTTP_METHODS = new Set([
   "PATCH",
 ]);
 
-export function initializeMetrics(): void {
+const createPoolGauges = (meter: Meter, pool: PoolStats): void => {
+  meter
+    .createObservableGauge("db.client.connection.count", {
+      description: "Open connections in the pg pool, by state",
+    })
+    .addCallback((result) => {
+      result.observe(pool.idleCount, { "db.client.connection.state": "idle" });
+      result.observe(pool.totalCount - pool.idleCount, {
+        "db.client.connection.state": "used",
+      });
+    });
+  meter
+    .createObservableGauge("db.client.connection.pending_requests", {
+      description: "Requests waiting for a pg pool connection",
+    })
+    .addCallback((result) => {
+      result.observe(pool.waitingCount);
+    });
+};
+
+export const initializeMetrics = (): void => {
   if (instruments) {
     return;
   }
@@ -51,17 +79,18 @@ export function initializeMetrics(): void {
     createPoolGauges(meter, pendingPoolStats);
     pendingPoolStats = null;
   }
-}
+};
 
-export function recordHttpRequestDuration(input: {
+export const recordHttpRequestDuration = (input: {
   method: string;
   route: string;
   statusCode: number;
   durationMs: number;
-}): void {
+}): void => {
   if (!instruments) {
     return;
   }
+
   instruments.httpRequestDuration.record(input.durationMs / 1000, {
     "http.request.method": KNOWN_HTTP_METHODS.has(input.method)
       ? input.method
@@ -69,57 +98,35 @@ export function recordHttpRequestDuration(input: {
     "http.response.status_code": input.statusCode,
     "http.route": input.route,
   });
-}
-
-export function recordRateLimitRejection(
-  reason: "fail_closed" | "limit_exceeded"
-): void {
-  if (!instruments) {
-    return;
-  }
-  instruments.rateLimitRejections.add(1, { reason });
-}
-
-export function recordHatchetEventPush(
-  eventName: string,
-  outcome: "success" | "failure"
-): void {
-  if (!instruments) {
-    return;
-  }
-  instruments.hatchetEventPushes.add(1, { "event.name": eventName, outcome });
-}
-
-type PoolStats = {
-  readonly totalCount: number;
-  readonly idleCount: number;
-  readonly waitingCount: number;
 };
 
-export function registerDbPoolGauges(pool: PoolStats): void {
-  if (instruments) {
-    createPoolGauges(metrics.getMeter(SERVICE_NAME), pool);
+export const recordRateLimitRejection = (
+  reason: "fail_closed" | "limit_exceeded"
+): void => {
+  if (!instruments) {
     return;
   }
-  pendingPoolStats = pool;
-}
 
-function createPoolGauges(meter: Meter, pool: PoolStats): void {
-  meter
-    .createObservableGauge("db.client.connection.count", {
-      description: "Open connections in the pg pool, by state",
-    })
-    .addCallback((result) => {
-      result.observe(pool.idleCount, { "db.client.connection.state": "idle" });
-      result.observe(pool.totalCount - pool.idleCount, {
-        "db.client.connection.state": "used",
-      });
-    });
-  meter
-    .createObservableGauge("db.client.connection.pending_requests", {
-      description: "Requests waiting for a pg pool connection",
-    })
-    .addCallback((result) => {
-      result.observe(pool.waitingCount);
-    });
-}
+  instruments.rateLimitRejections.add(1, { reason });
+};
+
+export const recordHatchetEventPush = (
+  eventName: string,
+  outcome: "success" | "failure"
+): void => {
+  if (!instruments) {
+    return;
+  }
+
+  instruments.hatchetEventPushes.add(1, { "event.name": eventName, outcome });
+};
+
+export const registerDbPoolGauges = (pool: PoolStats): void => {
+  if (instruments) {
+    createPoolGauges(metrics.getMeter(SERVICE_NAME), pool);
+
+    return;
+  }
+
+  pendingPoolStats = pool;
+};

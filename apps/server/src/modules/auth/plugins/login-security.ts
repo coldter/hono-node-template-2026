@@ -6,8 +6,6 @@ import { z } from "zod";
 
 import { db } from "@/db";
 
-type UserEmail = string;
-
 import {
   calculateLockoutExpiry,
   isLockoutExpired,
@@ -15,14 +13,19 @@ import {
 } from "../constants";
 import { userStatusSchema } from "./user-status";
 
+type UserEmail = string;
+
 const hookBodySchema = z.object({ email: z.string() });
 
-type HookCtxWithBody = { body?: unknown };
-
-function extractEmailFromHookBody(ctx: HookCtxWithBody): UserEmail | null {
-  const parsed = hookBodySchema.safeParse(ctx.body);
-  return parsed.success ? parsed.data.email.trim().toLowerCase() : null;
+interface HookCtxWithBody {
+  body?: unknown;
 }
+
+const extractEmailFromHookBody = (ctx: HookCtxWithBody): UserEmail | null => {
+  const parsed = hookBodySchema.safeParse(ctx.body);
+
+  return parsed.success ? parsed.data.email.trim().toLowerCase() : null;
+};
 
 export const AUTH_ERROR_CODES = {
   ACCOUNT_DELETED: "ACCOUNT_DELETED",
@@ -38,12 +41,15 @@ const credentialFailureBodySchema = z.object({
   code: z.literal(BETTER_AUTH_CREDENTIALS_FAILURE_CODE),
 });
 
-export function isCredentialFailure(returned: unknown): returned is APIError {
+export const isCredentialFailure = (
+  returned: unknown
+): returned is APIError => {
   if (!(returned instanceof APIError) || returned.status !== "UNAUTHORIZED") {
     return false;
   }
+
   return credentialFailureBodySchema.safeParse(returned.body).success;
-}
+};
 
 export const loginSecurityPlugin = () =>
   ({
@@ -52,6 +58,7 @@ export const loginSecurityPlugin = () =>
         {
           handler: createAuthMiddleware(async (ctx) => {
             const email = extractEmailFromHookBody(ctx);
+
             if (!email) {
               return;
             }
@@ -78,6 +85,7 @@ export const loginSecurityPlugin = () =>
                     )
                   )
                 );
+
               return;
             }
 
@@ -90,6 +98,7 @@ export const loginSecurityPlugin = () =>
             }
 
             const newFailedAttempts = (user.failedLoginAttempts ?? 0) + 1;
+
             const shouldLock =
               newFailedAttempts >= LOCKOUT_CONFIG.maxFailedAttempts;
 
@@ -113,6 +122,7 @@ export const loginSecurityPlugin = () =>
 
             const remainingAttempts =
               LOCKOUT_CONFIG.maxFailedAttempts - newFailedAttempts;
+
             throw new APIError("UNAUTHORIZED", {
               code: AUTH_ERROR_CODES.INVALID_CREDENTIALS,
               message: `Invalid credentials. ${remainingAttempts} attempt(s) remaining.`,
@@ -126,6 +136,7 @@ export const loginSecurityPlugin = () =>
         {
           handler: createAuthMiddleware(async (ctx) => {
             const email = extractEmailFromHookBody(ctx);
+
             if (!email) {
               return;
             }
@@ -147,6 +158,7 @@ export const loginSecurityPlugin = () =>
         {
           handler: createAuthMiddleware(async (ctx) => {
             const email = extractEmailFromHookBody(ctx);
+
             if (!email) {
               return;
             }

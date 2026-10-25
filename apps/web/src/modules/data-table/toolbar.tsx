@@ -1,32 +1,38 @@
 import { Cross2Icon } from "@radix-ui/react-icons";
 import type { ReactTable, RowData } from "@tanstack/react-table";
+
 import { Button } from "@/modules/ui/button";
 import { Input } from "@/modules/ui/input";
+
 import { DataTableFacetedFilter } from "./faceted-filter";
 import type { DataTableFeatures } from "./features";
 import { DataTableViewOptions } from "./view-options";
 
-type DataTableToolbarProps<TData extends RowData> = {
+interface DataTableFilter {
+  columnId: string;
+  title: string;
+  options: {
+    label: string;
+    value: string;
+    icon?: React.ComponentType<{ className?: string }>;
+  }[];
+}
+
+interface DataTableToolbarProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData>;
   searchPlaceholder?: string;
   searchKey?: string;
-  filters?: {
-    columnId: string;
-    title: string;
-    options: {
-      label: string;
-      value: string;
-      icon?: React.ComponentType<{ className?: string }>;
-    }[];
-  }[];
-};
+  filters?: DataTableFilter[];
+}
 
-export function DataTableToolbar<TData extends RowData>({
+const EMPTY_FILTERS: DataTableFilter[] = [];
+
+export const DataTableToolbar = <TData extends RowData>({
   table,
   searchPlaceholder = "Filter...",
   searchKey,
-  filters = [],
-}: DataTableToolbarProps<TData>) {
+  filters = EMPTY_FILTERS,
+}: DataTableToolbarProps<TData>) => {
   const isFiltered =
     table.state.columnFilters.length > 0 || table.state.globalFilter;
 
@@ -55,9 +61,11 @@ export function DataTableToolbar<TData extends RowData>({
         <div className="flex gap-x-2">
           {filters.map((filter) => {
             const column = table.getColumn(filter.columnId);
+
             if (!column) {
               return null;
             }
+
             return (
               <DataTableFacetedFilter
                 column={column}
@@ -85,4 +93,4 @@ export function DataTableToolbar<TData extends RowData>({
       <DataTableViewOptions table={table} />
     </div>
   );
-}
+};

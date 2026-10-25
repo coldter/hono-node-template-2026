@@ -5,6 +5,7 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 import { useState } from "react";
+
 import { Logo } from "@/assets/logo";
 import {
   AuthStepTransition,
@@ -17,25 +18,9 @@ import { sessionQueryOptions } from "@/query/session-query";
 
 const signupEnabled = import.meta.env.VITE_ENABLE_SIGNUP === "true";
 
-export const Route = createFileRoute("/signup")({
-  beforeLoad: async ({ context }) => {
-    if (!signupEnabled) {
-      throw redirect({ to: "/login" });
-    }
-
-    const session = await context.queryClient
-      .ensureQueryData(sessionQueryOptions)
-      .catch(() => null);
-    if (session) {
-      throw redirect({ to: "/dashboard" });
-    }
-  },
-  component: RouteComponent,
-});
-
 type SignupStep = "form" | "verify";
 
-function RouteComponent() {
+const RouteComponent = () => {
   const navigate = useNavigate();
   const [step, setStep] = useState<SignupStep>("form");
   const [credentials, setCredentials] = useState({ email: "", password: "" });
@@ -45,7 +30,7 @@ function RouteComponent() {
       <div className="hidden md:block">
         <LoginLeftPanel />
       </div>
-      <div className="flex w-full items-center justify-center bg-background px-4">
+      <div className="bg-background flex w-full items-center justify-center px-4">
         <div className="w-full max-w-md space-y-8 text-left">
           <Logo className="mb-8 size-12 md:hidden" />
 
@@ -53,7 +38,7 @@ function RouteComponent() {
             {step === "form" && (
               <div className="space-y-8">
                 <div>
-                  <h1 className="mb-2 font-bold text-3xl text-foreground">
+                  <h1 className="text-foreground mb-2 text-3xl font-bold">
                     Create your account
                   </h1>
                   <p className="text-muted-foreground">
@@ -75,7 +60,7 @@ function RouteComponent() {
             {step === "verify" && (
               <div className="space-y-8">
                 <div>
-                  <h1 className="mb-2 font-bold text-3xl text-foreground">
+                  <h1 className="text-foreground mb-2 text-3xl font-bold">
                     Verify your email
                   </h1>
                   <p className="text-muted-foreground">
@@ -99,4 +84,21 @@ function RouteComponent() {
       </div>
     </div>
   );
-}
+};
+
+export const Route = createFileRoute("/signup")({
+  beforeLoad: async ({ context }) => {
+    if (!signupEnabled) {
+      throw redirect({ to: "/login" });
+    }
+
+    const session = await context.queryClient
+      .ensureQueryData(sessionQueryOptions)
+      .catch(() => null);
+
+    if (session) {
+      throw redirect({ to: "/dashboard" });
+    }
+  },
+  component: RouteComponent,
+});

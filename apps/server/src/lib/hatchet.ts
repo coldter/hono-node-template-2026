@@ -4,6 +4,7 @@ import type {
   LogLevel,
 } from "@hatchet-dev/typescript-sdk/util/logger/logger";
 import { HatchetClient as Hatchet } from "@hatchet-dev/typescript-sdk/v1";
+
 import { env } from "@/env";
 import { getAppLogger, logger } from "@/lib/logger";
 
@@ -11,23 +12,32 @@ type HatchetClient = ReturnType<typeof Hatchet.init>;
 
 let hatchetClient: HatchetClient | null = null;
 
-function toHatchetLogLevel(level: typeof env.LOG_LEVEL): LogLevel {
+const toHatchetLogLevel = (level: typeof env.LOG_LEVEL): LogLevel => {
   switch (level) {
-    case "error":
+    case "error": {
       return "ERROR";
-    case "warn":
+    }
+
+    case "warn": {
       return "WARN";
+    }
+
     case "info":
-    case "http":
+    case "http": {
       return "INFO";
+    }
+
     case "verbose":
     case "debug":
-    case "silly":
+    case "silly": {
       return "DEBUG";
-    default:
+    }
+
+    default: {
       return "INFO";
+    }
   }
-}
+};
 
 const hatchetLogger: LogConstructor = (context) => {
   const workFlowLogger = getAppLogger(env.WORK_FLOWS_LOG_LEVEL);
@@ -63,7 +73,7 @@ const hatchetLogger: LogConstructor = (context) => {
   };
 };
 
-export function getHatchet(): HatchetClient | null {
+export const getHatchet = (): HatchetClient | null => {
   if (!env.HATCHET_ENABLED) {
     return null;
   }
@@ -89,18 +99,18 @@ export function getHatchet(): HatchetClient | null {
   }
 
   return hatchetClient;
-}
+};
 
-export function requireHatchet(): HatchetClient {
+export const requireHatchet = (): HatchetClient => {
   const client = getHatchet();
+
   if (!client) {
     throw new Error("Hatchet is not enabled. Set HATCHET_ENABLED=true");
   }
-  return client;
-}
 
-export function isHatchetEnabled(): boolean {
-  return env.HATCHET_ENABLED;
-}
+  return client;
+};
+
+export const isHatchetEnabled = (): boolean => env.HATCHET_ENABLED;
 
 export type { HatchetClient };

@@ -1,4 +1,4 @@
-// biome-ignore-all lint/performance/noAwaitInLoops: policy evaluation is ordered (deny precedence) and short-circuits on first match, so parallelising would change outcomes.
+/* oxlint-disable no-await-in-loop -- policy evaluation is ordered for deny precedence and short-circuits on the first match, so parallelising would change outcomes */
 import type {
   ConditionContext,
   DenyReason,
@@ -9,210 +9,59 @@ import type {
 
 export interface EvaluateInput<TResource = unknown> {
   action: string;
-  globalPolicies: PolicyRule[];
+  globalPolicies: PolicyRule<never>[];
   principal: Principal | null | undefined;
   resolveOrganization?: (resource: TResource) => string | null | undefined;
   resource?: TResource;
-  resourcePolicies: PolicyRule[];
+  resourcePolicies: PolicyRule<never>[];
   systemAdminRoles: readonly string[];
 }
 
-export async function evaluate<TResource = unknown>(
-  input: EvaluateInput<TResource>
-): Promise<PolicyDecision> {
-  return runEvaluation(input, false);
-}
-
-export async function evaluateOptimistic<TResource = unknown>(
-  input: EvaluateInput<TResource>
-): Promise<PolicyDecision> {
-  return runEvaluation(input, true);
-}
-
-async function runEvaluation<TResource>(
-  input: EvaluateInput<TResource>,
-  optimistic: boolean
-): Promise<PolicyDecision> {
-  const {
-    principal,
-    action,
-    globalPolicies,
-    resourcePolicies,
-    systemAdminRoles,
-    resolveOrganization,
-    resource,
-  } = input;
-
-  if (!principal) {
-    return { allowed: false, reason: "UNAUTHENTICATED" };
-  }
-
-  for (const policy of globalPolicies) {
-    if (policy.effect !== "deny") {
-      continue;
-    }
-    const { matched, conditionError, cause } = await matchPolicy(
-      policy,
-      principal,
-      action,
-      undefined,
-      false
-    );
-    if (conditionError) {
-      return { allowed: false, cause, reason: "EVALUATION_ERROR" };
-    }
-    if (matched) {
-      return {
-        allowed: false,
-        matchedPolicy: policy.label,
-        reason: "GLOBAL_DENY",
-      };
-    }
-  }
-
-  let orgDenyReason: DenyReason | undefined;
-
-  for (const policy of resourcePolicies) {
-    if (policy.effect !== "deny") {
-      continue;
-    }
-
-    if (hasResourceConditions(policy) && resource === undefined) {
-      continue;
-    }
-
-    if (resolveOrganization && resource !== undefined) {
-      const orgResult = checkOrgScoping(
-        principal,
-        resource,
-        resolveOrganization,
-        policy,
-        systemAdminRoles
-      );
-      if (orgResult.kind === "error") {
-        return {
-          allowed: false,
-          cause: orgResult.cause,
-          reason: "EVALUATION_ERROR",
-        };
-      }
-      if (orgResult.kind === "skip") {
-        orgDenyReason ??= orgResult.reason;
-        continue;
-      }
-    }
-
-    const { matched, conditionError, cause } = await matchPolicy(
-      policy,
-      principal,
-      action,
-      resource,
-      false
-    );
-    if (conditionError) {
-      return { allowed: false, cause, reason: "EVALUATION_ERROR" };
-    }
-    if (matched) {
-      return {
-        allowed: false,
-        matchedPolicy: policy.label,
-        reason: "EXPLICIT_DENY",
-      };
-    }
-  }
-
-  for (const policy of resourcePolicies) {
-    if (policy.effect !== "allow") {
-      continue;
-    }
-
-    if (
-      hasResourceConditions(policy) &&
-      resource === undefined &&
-      !optimistic
-    ) {
-      continue;
-    }
-
-    if (resolveOrganization && resource !== undefined) {
-      const orgResult = checkOrgScoping(
-        principal,
-        resource,
-        resolveOrganization,
-        policy,
-        systemAdminRoles
-      );
-      if (orgResult.kind === "error") {
-        return {
-          allowed: false,
-          cause: orgResult.cause,
-          reason: "EVALUATION_ERROR",
-        };
-      }
-      if (orgResult.kind === "skip") {
-        orgDenyReason ??= orgResult.reason;
-        continue;
-      }
-    }
-
-    const { matched, conditionError, cause } = await matchPolicy(
-      policy,
-      principal,
-      action,
-      resource,
-      optimistic
-    );
-    if (conditionError) {
-      return { allowed: false, cause, reason: "EVALUATION_ERROR" };
-    }
-    if (matched) {
-      return { allowed: true, matchedPolicy: policy.label };
-    }
-  }
-
-  if (orgDenyReason) {
-    return { allowed: false, reason: orgDenyReason };
-  }
-  return { allowed: false, reason: "NO_MATCHING_POLICY" };
-}
-
-function roleMatches(policy: PolicyRule, principal: Principal): boolean {
+const roleMatches = (
+  policy: PolicyRule<never>,
+  principal: Principal
+): boolean => {
   if (policy.roles === "*") {
     return true;
   }
-  return policy.roles.some((role) => principal.roles.includes(role));
-}
 
-function actionMatches(policy: PolicyRule, action: string): boolean {
+  return policy.roles.some((role) => principal.roles.includes(role));
+};
+
+const actionMatches = (policy: PolicyRule<never>, action: string): boolean => {
   if (policy.actions === "*") {
     return true;
   }
+
   return policy.actions.includes(action);
-}
+};
 
-function hasResourceConditions(policy: PolicyRule): boolean {
-  return policy.conditions.some((c) => c.effect === "requires_resource");
-}
+const hasResourceConditions = (policy: PolicyRule<never>): boolean =>
+  policy.conditions.some(
+    (condition) => condition.effect === "requires_resource"
+  );
 
-function describeError(cause: unknown) {
-  return cause instanceof Error
-    ? { message: cause.message, name: cause.name, stack: cause.stack }
-    : { value: String(cause) };
-}
+const describeError = (cause: unknown) => {
+  if (cause instanceof Error) {
+    return { message: cause.message, name: cause.name, stack: cause.stack };
+  }
 
-type MatchResult = {
+  return { value: String(cause) };
+};
+
+interface MatchResult {
   matched: boolean;
   cause?: unknown;
   conditionError?: true;
-};
+}
 
-async function matchPolicy<TResource>(
-  policy: PolicyRule,
+const matchPolicy = async <TResource>(
+  policy: PolicyRule<TResource>,
   principal: Principal,
   action: string,
   resource: TResource | undefined,
   optimistic: boolean
-): Promise<MatchResult> {
+): Promise<MatchResult> => {
   if (!roleMatches(policy, principal)) {
     return { matched: false };
   }
@@ -230,12 +79,14 @@ async function matchPolicy<TResource>(
       return { matched: false };
     }
 
-    const ctx: ConditionContext = {
+    const ctx: ConditionContext<TResource> = {
       principal,
       resource,
     };
+
     try {
       const result = await condition.evaluate(ctx);
+
       if (!result) {
         return { matched: false };
       }
@@ -252,45 +103,47 @@ async function matchPolicy<TResource>(
           ts: Date.now(),
         })
       );
+
       return { cause: error, conditionError: true, matched: false };
     }
   }
 
   return { matched: true };
-}
+};
+
+type OrgSkipReason =
+  | "ORG_CONTEXT_MISSING"
+  | "ORG_RESOLUTION_FAILED"
+  | "TENANT_MISMATCH";
 
 type OrgCheckResult =
   | { kind: "pass" }
-  | {
-      kind: "skip";
-      reason:
-        | "ORG_CONTEXT_MISSING"
-        | "ORG_RESOLUTION_FAILED"
-        | "TENANT_MISMATCH";
-    }
+  | { kind: "skip"; reason: OrgSkipReason }
   | { cause: unknown; kind: "error" };
 
-function checkOrgScoping<TResource>(
+const checkOrgScoping = <TResource>(
   principal: Principal,
   resource: TResource,
   resolveOrganization: (resource: TResource) => string | null | undefined,
-  policy: PolicyRule,
+  policy: PolicyRule<TResource>,
   systemAdminRoles: readonly string[]
-): OrgCheckResult {
+): OrgCheckResult => {
   if (
     (policy.roles === "*" ||
-      policy.roles.some((r) => principal.roles.includes(r))) &&
-    principal.roles.some((r) => systemAdminRoles.includes(r))
+      policy.roles.some((role) => principal.roles.includes(role))) &&
+    principal.roles.some((role) => systemAdminRoles.includes(role))
   ) {
     return { kind: "pass" };
   }
 
   const org = principal.organization;
+
   if (!org) {
     return { kind: "skip", reason: "ORG_CONTEXT_MISSING" };
   }
 
   let resourceOrgId: string | null | undefined;
+
   try {
     resourceOrgId = resolveOrganization(resource);
   } catch (error) {
@@ -304,6 +157,7 @@ function checkOrgScoping<TResource>(
         ts: Date.now(),
       })
     );
+
     return { cause: error, kind: "error" };
   }
 
@@ -316,4 +170,229 @@ function checkOrgScoping<TResource>(
   }
 
   return { kind: "pass" };
+};
+
+type PolicyVerdict =
+  | { kind: "match" }
+  | { kind: "no-match" }
+  | { kind: "skip"; reason: OrgSkipReason }
+  | { cause: unknown; kind: "error" };
+
+interface PolicyAssessment<TResource> {
+  action: string;
+  optimistic: boolean;
+  policy: PolicyRule<TResource>;
+  principal: Principal;
+  resolveOrganization?: (resource: TResource) => string | null | undefined;
+  resource: TResource | undefined;
+  systemAdminRoles: readonly string[];
 }
+
+const assessPolicy = async <TResource>(
+  assessment: PolicyAssessment<TResource>
+): Promise<PolicyVerdict> => {
+  const {
+    action,
+    optimistic,
+    policy,
+    principal,
+    resolveOrganization,
+    resource,
+    systemAdminRoles,
+  } = assessment;
+
+  if (resolveOrganization && resource !== undefined) {
+    const orgResult = checkOrgScoping(
+      principal,
+      resource,
+      resolveOrganization,
+      policy,
+      systemAdminRoles
+    );
+
+    if (orgResult.kind === "error") {
+      return { cause: orgResult.cause, kind: "error" };
+    }
+
+    if (orgResult.kind === "skip") {
+      return { kind: "skip", reason: orgResult.reason };
+    }
+  }
+
+  const { matched, conditionError, cause } = await matchPolicy(
+    policy,
+    principal,
+    action,
+    resource,
+    optimistic
+  );
+
+  if (conditionError) {
+    return { cause, kind: "error" };
+  }
+
+  return matched ? { kind: "match" } : { kind: "no-match" };
+};
+
+const evaluateGlobalDenyPolicies = async <TResource>(
+  input: EvaluateInput<TResource>,
+  principal: Principal
+): Promise<PolicyDecision | undefined> => {
+  for (const policy of input.globalPolicies) {
+    if (policy.effect !== "deny") {
+      continue;
+    }
+
+    const { matched, conditionError, cause } = await matchPolicy(
+      policy,
+      principal,
+      input.action,
+      undefined,
+      false
+    );
+
+    if (conditionError) {
+      return { allowed: false, cause, reason: "EVALUATION_ERROR" };
+    }
+
+    if (matched) {
+      return {
+        allowed: false,
+        matchedPolicy: policy.label,
+        reason: "GLOBAL_DENY",
+      };
+    }
+  }
+
+  return undefined;
+};
+
+interface ResourcePhaseResult {
+  decision?: PolicyDecision;
+  orgDenyReason?: DenyReason;
+}
+
+const evaluateResourcePolicies = async <TResource>(
+  input: EvaluateInput<TResource>,
+  principal: Principal,
+  effect: "allow" | "deny",
+  optimistic: boolean,
+  orgDenyReason: DenyReason | undefined
+): Promise<ResourcePhaseResult> => {
+  const { action, resolveOrganization, resource, systemAdminRoles } = input;
+
+  let pendingOrgReason = orgDenyReason;
+
+  for (const erasedPolicy of input.resourcePolicies) {
+    if (erasedPolicy.effect !== effect) {
+      continue;
+    }
+
+    if (
+      hasResourceConditions(erasedPolicy) &&
+      resource === undefined &&
+      !optimistic
+    ) {
+      continue;
+    }
+
+    // SAFETY: resource policies are stored erased (PolicyRule<never>) so a heterogeneous registry stays assignable; each rule was authored for the resource definition that owns it, which is the resource passed in here.
+    const policy = erasedPolicy as PolicyRule<TResource>;
+
+    const verdict = await assessPolicy({
+      action,
+      optimistic,
+      policy,
+      principal,
+      resolveOrganization,
+      resource,
+      systemAdminRoles,
+    });
+
+    if (verdict.kind === "error") {
+      return {
+        decision: {
+          allowed: false,
+          cause: verdict.cause,
+          reason: "EVALUATION_ERROR",
+        },
+      };
+    }
+
+    if (verdict.kind === "skip") {
+      pendingOrgReason ??= verdict.reason;
+      continue;
+    }
+
+    if (verdict.kind === "match") {
+      return {
+        decision:
+          effect === "deny"
+            ? {
+                allowed: false,
+                matchedPolicy: policy.label,
+                reason: "EXPLICIT_DENY",
+              }
+            : { allowed: true, matchedPolicy: policy.label },
+        orgDenyReason: pendingOrgReason,
+      };
+    }
+  }
+
+  return { orgDenyReason: pendingOrgReason };
+};
+
+const runEvaluation = async <TResource>(
+  input: EvaluateInput<TResource>,
+  optimistic: boolean
+): Promise<PolicyDecision> => {
+  const { principal } = input;
+
+  if (!principal) {
+    return { allowed: false, reason: "UNAUTHENTICATED" };
+  }
+
+  const globalDecision = await evaluateGlobalDenyPolicies(input, principal);
+
+  if (globalDecision) {
+    return globalDecision;
+  }
+
+  const denied = await evaluateResourcePolicies(
+    input,
+    principal,
+    "deny",
+    false,
+    undefined
+  );
+
+  if (denied.decision) {
+    return denied.decision;
+  }
+
+  const allowed = await evaluateResourcePolicies(
+    input,
+    principal,
+    "allow",
+    optimistic,
+    denied.orgDenyReason
+  );
+
+  if (allowed.decision) {
+    return allowed.decision;
+  }
+
+  if (allowed.orgDenyReason) {
+    return { allowed: false, reason: allowed.orgDenyReason };
+  }
+
+  return { allowed: false, reason: "NO_MATCHING_POLICY" };
+};
+
+export const evaluate = <TResource = unknown>(
+  input: EvaluateInput<TResource>
+): Promise<PolicyDecision> => runEvaluation(input, false);
+
+export const evaluateOptimistic = <TResource = unknown>(
+  input: EvaluateInput<TResource>
+): Promise<PolicyDecision> => runEvaluation(input, true);

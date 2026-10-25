@@ -1,4 +1,6 @@
+/* oxlint-disable vitest/prefer-to-be-truthy, vitest/prefer-to-be-falsy -- strict boolean assertions are intentional */
 import { describe, expect, it } from "vitest";
+
 import {
   createPaginatedResponse,
   getPaginationParams,
@@ -6,26 +8,33 @@ import {
   paginationMetaSchema,
 } from "../pagination";
 
-describe("getPaginationParams", () => {
-  it("applies defaults, clamps and truncates page/perPage, and caps offsets at a safe integer", () => {
-    expect(getPaginationParams({})).toEqual({
+describe(getPaginationParams, () => {
+  it("applies defaults when no pagination query is provided", () => {
+    expect(getPaginationParams({})).toStrictEqual({
       offset: 0,
       order: PAGINATION_DEFAULTS.ORDER,
       page: PAGINATION_DEFAULTS.PAGE,
       perPage: PAGINATION_DEFAULTS.PER_PAGE,
       sort: undefined,
     });
+  });
 
+  it("clamps and truncates the requested page", () => {
     expect(getPaginationParams({ page: 0 }).page).toBe(1);
     expect(getPaginationParams({ page: -7 }).page).toBe(1);
     expect(getPaginationParams({ page: 2.9 }).page).toBe(2);
+  });
+
+  it("clamps, truncates, and caps the requested perPage", () => {
     expect(getPaginationParams({ perPage: 0 }).perPage).toBe(1);
     expect(getPaginationParams({ perPage: -10 }).perPage).toBe(1);
     expect(getPaginationParams({ perPage: 9.9 }).perPage).toBe(9);
     expect(getPaginationParams({ perPage: 5000 }).perPage).toBe(
       PAGINATION_DEFAULTS.MAX_PER_PAGE
     );
+  });
 
+  it("falls back to defaults for non-finite page and perPage", () => {
     expect(getPaginationParams({ page: Number.NaN }).page).toBe(
       PAGINATION_DEFAULTS.PAGE
     );
@@ -35,11 +44,14 @@ describe("getPaginationParams", () => {
     expect(
       getPaginationParams({ perPage: Number.NEGATIVE_INFINITY }).perPage
     ).toBe(PAGINATION_DEFAULTS.PER_PAGE);
+  });
 
+  it("caps the page so the offset stays a safe integer", () => {
     const capped = getPaginationParams({
       page: Number.MAX_VALUE,
       perPage: PAGINATION_DEFAULTS.MAX_PER_PAGE,
     });
+
     expect(Number.isSafeInteger(capped.offset)).toBe(true);
     expect(capped.page).toBe(
       Math.floor(Number.MAX_SAFE_INTEGER / PAGINATION_DEFAULTS.MAX_PER_PAGE)
@@ -49,7 +61,7 @@ describe("getPaginationParams", () => {
   it("passes requested page, perPage, order, and sort through", () => {
     expect(
       getPaginationParams({ order: "asc", page: 3, perPage: 10, sort: "email" })
-    ).toEqual({
+    ).toStrictEqual({
       offset: 20,
       order: "asc",
       page: 3,
@@ -59,7 +71,7 @@ describe("getPaginationParams", () => {
   });
 });
 
-describe("createPaginatedResponse", () => {
+describe(createPaginatedResponse, () => {
   it("derives meta for middle, last, and empty pages from the authoritative total", () => {
     const middle = createPaginatedResponse({
       data: [{ id: "a" }, { id: "b" }],
@@ -67,7 +79,7 @@ describe("createPaginatedResponse", () => {
       total: 42,
     });
 
-    expect(middle).toEqual({
+    expect(middle).toStrictEqual({
       data: [{ id: "a" }, { id: "b" }],
       meta: {
         hasNext: true,
@@ -80,7 +92,7 @@ describe("createPaginatedResponse", () => {
         total: 42,
       },
     });
-    expect(paginationMetaSchema.parse(middle.meta)).toEqual(middle.meta);
+    expect(paginationMetaSchema.parse(middle.meta)).toStrictEqual(middle.meta);
 
     const last = createPaginatedResponse({
       data: [{ id: "z" }],
@@ -99,7 +111,7 @@ describe("createPaginatedResponse", () => {
 
     const empty = createPaginatedResponse({ data: [], query: {}, total: 0 });
 
-    expect(empty).toEqual({
+    expect(empty).toStrictEqual({
       data: [],
       meta: {
         hasNext: false,
@@ -121,17 +133,23 @@ describe("createPaginatedResponse", () => {
         if (item === 1) {
           return null;
         }
+
         if (item === 2) {
           return;
         }
+
         return { value: item };
       },
       query: { page: 2, perPage: 2 },
       total: 5,
     });
 
-    expect(response.data).toEqual([{ value: 3 }, { value: 4 }, { value: 5 }]);
-    expect(response.meta).toEqual({
+    expect(response.data).toStrictEqual([
+      { value: 3 },
+      { value: 4 },
+      { value: 5 },
+    ]);
+    expect(response.meta).toStrictEqual({
       hasNext: true,
       hasPrev: true,
       nextPage: 3,

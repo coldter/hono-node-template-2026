@@ -1,7 +1,9 @@
 import { auditLogs } from "@repo/db/schema";
-import { and, count, eq, gte, lte, type SQL, sql } from "drizzle-orm";
+import { and, count, eq, gte, lte, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 
-import { db, type Executor } from "@/db";
+import { db } from "@/db";
+import type { Executor } from "@/db";
 import type {
   CreateAuditLogInput,
   FindAuditLogsQuery,
@@ -35,6 +37,7 @@ export const auditLogService = {
         userAgent: input.userAgent,
       })
       .returning();
+
     return log;
   },
 

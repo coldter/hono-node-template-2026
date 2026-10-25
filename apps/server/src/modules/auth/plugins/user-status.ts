@@ -1,9 +1,5 @@
 import * as schema from "@repo/db/schema";
-import {
-  USER_STATUS,
-  USER_STATUS_VALUES,
-  userStatusSchema,
-} from "@repo/shared/users";
+import type { userStatusSchema } from "@repo/shared/users";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { eq } from "drizzle-orm";
@@ -12,9 +8,13 @@ import type { z } from "zod";
 import { db } from "@/db";
 import { logger } from "@/lib/logger";
 
-export { USER_STATUS, USER_STATUS_VALUES, userStatusSchema };
+export {
+  USER_STATUS,
+  USER_STATUS_VALUES,
+  userStatusSchema,
+} from "@repo/shared/users";
 
-export type UserWithStatusFields = {
+export interface UserWithStatusFields {
   status: z.infer<typeof userStatusSchema>;
   deactivatedAt: Date | null;
   deactivatedBy: string | null;
@@ -24,9 +24,12 @@ export type UserWithStatusFields = {
   roleSlugs: string[];
   onboardingCompletedAt: Date | null;
   twoFactorEnabled: boolean;
-};
+}
 
-async function setTwoFactorEnabled(userId: string, enabled: boolean) {
+const setTwoFactorEnabled = async (
+  userId: string,
+  enabled: boolean
+): Promise<void> => {
   try {
     await db
       .update(schema.users)
@@ -38,7 +41,7 @@ async function setTwoFactorEnabled(userId: string, enabled: boolean) {
       userId,
     });
   }
-}
+};
 
 export const enhancedUserPlugin = () =>
   ({
@@ -47,17 +50,20 @@ export const enhancedUserPlugin = () =>
         {
           handler: createAuthMiddleware(async (ctx) => {
             const { returned } = ctx.context;
+
             if (returned instanceof APIError) {
               return;
             }
 
             const userId = ctx.context.session?.user.id;
+
             if (!userId) {
               return;
             }
 
             if (ctx.path === "/two-factor/enable") {
               await setTwoFactorEnabled(userId, true);
+
               return;
             }
 
