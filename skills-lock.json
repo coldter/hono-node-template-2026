@@ -46,13 +46,19 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
-      "computedHash": "2449db6ab1ded9581f69fcc56c1f64818112d05e271fd4c5da23c6523f9d3d9d"
+      "computedHash": "ac2c94885f34ff8492dc12aa4543182f661f32ea1722b8d6b6c2c7045af33ae3"
+    },
+    "install-anti-slop": {
+      "source": "dmmulroy/anti-slop",
+      "sourceType": "github",
+      "skillPath": "skills/install-anti-slop/SKILL.md",
+      "computedHash": "1b9b5d3c0d9e0ef8dd7631f4d637e66b62a73e34dceaf4ae07c0d3de376fd7d7"
     },
     "monorepo-architect": {
       "source": "sickn33/antigravity-awesome-skills",
       "sourceType": "github",
       "skillPath": "skills/monorepo-architect/SKILL.md",
-      "computedHash": "af072fb671eab947e4d374dcc19e270e696201edc2a97433b4ace7d0d5eb3128"
+      "computedHash": "034ea7351ea4207cba38e5599f2d40da1db2415a8d6f267e02c289cca38b5c76"
     },
     "organization-best-practices": {
       "source": "better-auth/skills",
@@ -64,13 +70,13 @@
       "source": "shadcn/ui",
       "sourceType": "github",
       "skillPath": "skills/shadcn/SKILL.md",
-      "computedHash": "f615de216e085a84e31593ad0fa9062232adc40cd87b7c7ab2b8e49abf6500be"
+      "computedHash": "b864a958765563321f485a96f4d59c0bb6539f4286ab6d8b8b66895b7ebd302d"
     },
     "storybook": {
       "source": "mindrally/skills",
       "sourceType": "github",
       "skillPath": "storybook/SKILL.md",
-      "computedHash": "560d4c5443255951fa76259c22e6ba41a43335efc921d5dac4f5450f65d8ef24"
+      "computedHash": "d01bb07655d9bd4330d0c9fd1c65ac28272a6d10457e1ce524e8e1abc6d6e793"
     },
     "tanstack-ai": {
       "source": "tanstack-skills/tanstack-skills",
@@ -189,7 +195,7 @@
       "source": "lobehub/lobehub",
       "sourceType": "github",
       "skillPath": ".agents/skills/zustand/SKILL.md",
-      "computedHash": "a30e48757fc553094deb207307474391cb54152010aa9af1baf078c22c679d7d"
+      "computedHash": "2419d9f3b4457a29c2cbb6880871eb42dd596cbe31aa7ec120ea08752cdaf751"
     }
   }
 }
