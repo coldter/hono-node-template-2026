@@ -24,15 +24,16 @@ A production-ready monorepo template with authentication, RBAC, user management,
    ```bash
    cp apps/server/.env.example apps/server/.env
    cp apps/web/.env.example apps/web/.env
-   # Generate the auth secret:
-   openssl rand -hex 32   # paste into BETTER_AUTH_SECRET
+   # Generate secrets:
+   openssl rand -hex 32   # BETTER_AUTH_SECRET
+   openssl rand -hex 32   # VAULT_MASTER_KEY
    ```
 
 4. Start infrastructure (Postgres, Redis, optional Mailpit):
 
    ```bash
    docker compose up -d db redis
-   # see docker/ and compose.extra.yaml for additional services
+   # see compose.extra.yaml for additional services
    ```
 
 5. Install and push schema:
@@ -55,7 +56,7 @@ A production-ready monorepo template with authentication, RBAC, user management,
 
 ```bash
 bun install                          # Install dependencies
-bun run build                        # Build all workspaces
+bun run build                        # Build the server and web apps
 bun run check                        # Lint + static checks
 bun run fix                          # Auto-fix lint/format issues
 bun run typecheck                    # Type-check all workspaces
@@ -76,11 +77,11 @@ bun run --filter server seed:audit-logs  # Seed audit logs only
 
 ## Releases
 
-Versioning uses [Changesets](https://github.com/changesets/changesets). Add a changeset to any user-facing PR with `bunx changeset`. On merge to `main`, CI opens a "Version packages" PR; merging that PR tags a release and updates changelogs.
+Versioning uses [Changesets](https://github.com/changesets/changesets). Add a changeset to any user-facing PR with `bunx changeset`. On merge to `main`, CI opens a "Version packages" PR that updates changelogs; merging that PR tags the release.
 
 ## Requirements
 
-- Bun 1.4.2 (matches `packageManager` in root `package.json` and CI)
+- Bun 1.4.4 (matches `packageManager` in root `package.json` and CI)
 - Node.js `^22.18.0 || ^24.0.0 || >=26.0.0` (matches `engines` in root `package.json`)
 - PostgreSQL
 
@@ -103,15 +104,15 @@ Versioning uses [Changesets](https://github.com/changesets/changesets). Add a ch
 - **Auth**: Better-Auth
 - **Authorization**: `@repo/authorization` (deny-by-default RBAC)
 - **Background Jobs**: Hatchet
-- **Cache/Queue**: Redis
+- **Rate limiting**: Redis
 - **Email**: React Email + Nodemailer
 - **Web**: React, TanStack Router, TanStack Query, Zustand, Tailwind CSS
 - **Notifications**: Firebase Cloud Messaging
 
 ### Secrets vault (available primitive)
 
-`apps/server/src/lib/vault/` ships an envelope-encryption vault (AES-256-GCM via a local master key; AWS/GCP/Azure KMS provider stubs). It has no default consumer - wire it wherever you store third-party credentials or other secrets at rest. See `apps/server/tests/vault/` for usage examples. Configure via `VAULT_PROVIDER` / `VAULT_MASTER_KEY`.
+`apps/server/src/lib/vault/` ships an envelope-encryption vault (AES-256-GCM via a local master key; AWS/GCP/Azure KMS providers are placeholders that throw until configured). It has no default consumer - wire it wherever you store third-party credentials or other secrets at rest. See `apps/server/tests/vault/` for usage examples. Configure via `VAULT_PROVIDER` / `VAULT_MASTER_KEY`.
 
 ## Documentation
 
-See [CLAUDE.md](CLAUDE.md) for architecture details, coding conventions, and detailed guidelines.
+See the package READMEs (`packages/authorization`, `packages/db`, `packages/email`, `packages/shared`) for architecture details and [AGENTS.md](AGENTS.md) for repository rules.

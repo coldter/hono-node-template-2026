@@ -25,7 +25,7 @@ services:
   # ---------------------------------------------------------------------------
 
   db:
-    image: postgis/postgis:18-3.6
+    image: postgis/postgis:18-3.7
     restart: always
     command: ["-c", "wal_level=logical"]
     environment:
@@ -46,7 +46,7 @@ services:
       - app-network
 
   redis:
-    image: redis:8.0-alpine
+    image: redis:8.8-alpine
     restart: always
     command: ["redis-server", "--maxmemory-policy", "noeviction"]
     volumes:
@@ -61,7 +61,7 @@ services:
       - app-network
 
   mailpit:
-    image: axllent/mailpit:v1.30
+    image: axllent/mailpit:v1.33
     restart: unless-stopped
     environment:
       MP_DATABASE: /data/mailpit.db
@@ -123,6 +123,7 @@ services:
       SERVER_URL: ${SERVER_URL}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL}
+      AUTH_SINGLE_SESSION: ${AUTH_SINGLE_SESSION:-false}
       VAULT_PROVIDER: ${VAULT_PROVIDER}
       VAULT_MASTER_KEY: ${VAULT_MASTER_KEY}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER}
@@ -177,7 +178,7 @@ services:
   # ---------------------------------------------------------------------------
 
   hatchet-postgres:
-    image: postgres:15.6
+    image: postgres:15-alpine
     profiles: ["hatchet"]
     restart: always
     command: postgres -c 'max_connections=1000'
@@ -197,7 +198,7 @@ services:
       - hatchet-network
 
   hatchet-migration:
-    image: ghcr.io/hatchet-dev/hatchet/hatchet-migrate:v0.105.2
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-migrate:v0.119.2
     profiles: ["hatchet"]
     restart: "no"
     command: /hatchet/hatchet-migrate
@@ -210,7 +211,7 @@ services:
       - hatchet-network
 
   hatchet-setup:
-    image: ghcr.io/hatchet-dev/hatchet/hatchet-admin:v0.105.2
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-admin:v0.119.2
     profiles: ["hatchet"]
     restart: on-failure
     command: /hatchet/hatchet-admin quickstart --skip certs --generated-config-dir /hatchet/config --overwrite=false
@@ -236,7 +237,7 @@ services:
       - hatchet-network
 
   hatchet-engine:
-    image: ghcr.io/hatchet-dev/hatchet/hatchet-engine:v0.105.2
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-engine:v0.119.2
     profiles: ["hatchet"]
     restart: always
     command: /hatchet/hatchet-engine --config /hatchet/config
@@ -258,7 +259,7 @@ services:
       - hatchet-network
 
   hatchet-dashboard:
-    image: ghcr.io/hatchet-dev/hatchet/hatchet-dashboard:v0.105.2
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-dashboard:v0.119.2
     profiles: ["hatchet"]
     restart: always
     command: sh -c "sh ./entrypoint.sh --config /hatchet/config"
@@ -289,6 +290,17 @@ services:
       args:
         VITE_SERVER_URL: ${VITE_SERVER_URL}
         VITE_ENABLE_SIGNUP: ${VITE_ENABLE_SIGNUP:-false}
+        VITE_APP_NAME: ${VITE_APP_NAME:-App}
+        VITE_COMPANY_NAME: ${VITE_COMPANY_NAME:-Acme Inc.}
+        VITE_SUPPORT_EMAIL: ${VITE_SUPPORT_EMAIL:-support@example.com}
+        VITE_APP_URL: ${VITE_APP_URL:-http://localhost:3001}
+        VITE_LOGO_TEXT: ${VITE_LOGO_TEXT:-App}
+        VITE_BRAND_PRIMARY_COLOR: "${VITE_BRAND_PRIMARY_COLOR:-#2563eb}"
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+      APP_DOMAIN: ${APP_DOMAIN}
+      MAIL_DOMAIN: ${MAIL_DOMAIN}
+      HATCHET_DASHBOARD_DOMAIN: ${HATCHET_DASHBOARD_DOMAIN}
     restart: always
     ports:
       - "80:80"

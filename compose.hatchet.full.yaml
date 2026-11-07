@@ -4,10 +4,10 @@
 # Default Admin User Credentials:
 # Email: admin@example.com
 # Password: Admin123!!
-# Engine v0.105.2 - keep in sync with @hatchet-dev/typescript-sdk 1.29.2
+# Engine v0.119.2 - paired with @hatchet-dev/typescript-sdk 1.46.1
 services:
   postgres:
-    image: postgres:15.6
+    image: postgres:15-alpine
     command: postgres -c 'max_connections=1000'
     restart: always
     hostname: "postgres"
@@ -26,7 +26,7 @@ services:
       retries: 5
       start_period: 10s
   migration:
-    image: ghcr.io/hatchet-dev/hatchet/hatchet-migrate:v0.105.2
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-migrate:v0.119.2
     command: /hatchet/hatchet-migrate
     environment:
       DATABASE_URL: "postgres://hatchet:hatchet@postgres:5432/hatchet"
@@ -34,7 +34,7 @@ services:
       postgres:
         condition: service_healthy
   setup-config:
-    image: ghcr.io/hatchet-dev/hatchet/hatchet-admin:v0.105.2
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-admin:v0.119.2
     restart: on-failure
     command: /hatchet/hatchet-admin quickstart --skip certs --generated-config-dir /hatchet/config --overwrite=false
     environment:
@@ -56,7 +56,7 @@ services:
       postgres:
         condition: service_healthy
   hatchet-engine:
-    image: ghcr.io/hatchet-dev/hatchet/hatchet-engine:v0.105.2
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-engine:v0.119.2
     command: /hatchet/hatchet-engine --config /hatchet/config
     restart: always
     depends_on:
@@ -76,7 +76,7 @@ services:
       - hatchet_certs:/hatchet/certs
       - hatchet_config:/hatchet/config
   hatchet-dashboard:
-    image: ghcr.io/hatchet-dev/hatchet/hatchet-dashboard:v0.105.2
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-dashboard:v0.119.2
     command: sh -c "sleep 5 && sh ./entrypoint.sh --config /hatchet/config"
     ports:
       - 9090:80

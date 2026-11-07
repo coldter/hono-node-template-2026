@@ -4,11 +4,11 @@
 # Default Admin User Credentials:
 # Email: admin@example.com
 # Password: Admin123!!
-# Engine v0.110.5 - paired with @hatchet-dev/typescript-sdk 1.43.0
+# Engine v0.119.2 - paired with @hatchet-dev/typescript-sdk 1.46.1
 name: hatchet-lite
 services:
   postgres:
-    image: postgres:15.6
+    image: postgres:15-alpine
     command: postgres -c 'max_connections=200'
     restart: always
     environment:
@@ -24,7 +24,7 @@ services:
       retries: 5
       start_period: 10s
   hatchet-lite:
-    image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:v0.110.5
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:v0.119.2
     ports:
       - "8888:8888"
       - "7077:7077"

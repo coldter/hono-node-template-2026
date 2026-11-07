@@ -2,7 +2,7 @@
 # =============================================================================
 # Shared dependency stage
 # =============================================================================
-FROM oven/bun:1.4.2-alpine AS deps
+FROM oven/bun:1.4.4-alpine AS deps
 WORKDIR /app
 
 COPY package.json bun.lock turbo.json ./
@@ -18,7 +18,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lock
 # =============================================================================
 # Server target
 # =============================================================================
-FROM oven/bun:1.4.2-alpine AS server
+FROM oven/bun:1.4.4-alpine AS server
 WORKDIR /app
 
 LABEL org.opencontainers.image.title="app-server" \
@@ -54,11 +54,17 @@ CMD ["bun", "run", "src/index.ts"]
 # =============================================================================
 # Web build stage (intermediate -- not a final target)
 # =============================================================================
-FROM oven/bun:1.4.2-alpine AS web-build
+FROM oven/bun:1.4.4-alpine AS web-build
 WORKDIR /app
 
 ARG VITE_SERVER_URL
 ARG VITE_ENABLE_SIGNUP
+ARG VITE_APP_NAME="App"
+ARG VITE_COMPANY_NAME="Acme Inc."
+ARG VITE_SUPPORT_EMAIL="support@example.com"
+ARG VITE_APP_URL="http://localhost:3001"
+ARG VITE_LOGO_TEXT="App"
+ARG VITE_BRAND_PRIMARY_COLOR="#2563eb"
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/package.json ./
@@ -73,8 +79,14 @@ COPY apps/server/openapi.cache.json ./apps/server/openapi.cache.json
 
 WORKDIR /app/apps/web
 
-ENV VITE_SERVER_URL=$VITE_SERVER_URL
-ENV VITE_ENABLE_SIGNUP=$VITE_ENABLE_SIGNUP
+ENV VITE_SERVER_URL="$VITE_SERVER_URL"
+ENV VITE_ENABLE_SIGNUP="$VITE_ENABLE_SIGNUP"
+ENV VITE_APP_NAME="$VITE_APP_NAME"
+ENV VITE_COMPANY_NAME="$VITE_COMPANY_NAME"
+ENV VITE_SUPPORT_EMAIL="$VITE_SUPPORT_EMAIL"
+ENV VITE_APP_URL="$VITE_APP_URL"
+ENV VITE_LOGO_TEXT="$VITE_LOGO_TEXT"
+ENV VITE_BRAND_PRIMARY_COLOR="$VITE_BRAND_PRIMARY_COLOR"
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile && bun run generate-client && bun run build
 
 # Max-level build-time compression: Caddy's file_server serves these .gz/.zst

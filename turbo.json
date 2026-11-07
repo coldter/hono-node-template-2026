@@ -50,8 +50,14 @@
     },
     "generate-openapi": {
       "cache": true,
+      "inputs": ["$TURBO_DEFAULT$", "../../packages/*/src/**"],
       "outputs": ["openapi.cache.json"],
-      "env": ["DATABASE_URL", "BETTER_AUTH_SECRET", "SKIP_ENV_VALIDATION"]
+      "env": [
+        "DATABASE_URL",
+        "BETTER_AUTH_SECRET",
+        "SERVER_URL",
+        "SKIP_ENV_VALIDATION"
+      ]
     },
     "generate-client": {
       "dependsOn": ["server#generate-openapi"],

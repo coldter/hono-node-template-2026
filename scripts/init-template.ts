@@ -315,8 +315,12 @@ const main = async (): Promise<void> => {
   console.info("");
   console.info("Done. Next steps:");
   console.info("  1. cp apps/server/.env.example apps/server/.env");
-  console.info("  2. openssl rand -hex 32  # use as BETTER_AUTH_SECRET");
-  console.info("  3. bun install && bun run db:push && bun run db:seed");
+  console.info("  2. cp apps/web/.env.example apps/web/.env");
+  console.info("  3. openssl rand -hex 32  # use as BETTER_AUTH_SECRET");
+  console.info("  4. openssl rand -hex 32  # use as VAULT_MASTER_KEY");
+  console.info(
+    "  5. bun install && bun run db:push && bun run --filter server db:seed"
+  );
 };
 
 try {

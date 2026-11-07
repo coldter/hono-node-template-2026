@@ -56,9 +56,9 @@ import {
 
 The registry exposes:
 
-- `can(principal, resource, action, { resource? })` returns a `PolicyDecision`.
+- `can(principal, resource, action, { resource? })` resolves to a `PolicyDecision`.
 - `assertCan(...)` throws `AuthorizationError` when the decision is not allowed.
-- `evaluateCapabilities(principal)` returns the capability map described below.
+- `evaluateCapabilities(principal)` resolves to the capability map described below.
 - `resources` is the raw resource map.
 
 `PolicyDecision` denials carry a `reason` from `DenyReason`. When a condition throws, the decision also carries the original error as `cause` with reason `EVALUATION_ERROR`.

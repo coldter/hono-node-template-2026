@@ -25,7 +25,10 @@ export const paginationQuerySchema = z.object({
     .max(64)
     .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/u)
     .optional()
-    .meta({ description: "Sort by column" }),
+    .meta({
+      description: "Sort by column",
+      pattern: "^[a-zA-Z_][a-zA-Z0-9_]*$",
+    }),
 });
 
 export type PaginationQuery = z.infer<typeof paginationQuerySchema>;

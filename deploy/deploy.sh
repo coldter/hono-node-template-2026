@@ -29,13 +29,8 @@ if [[ "${1:-}" == "--no-cache" ]] || [[ "${2:-}" == "--no-cache" ]]; then
   BUILD_ARGS=(--build --no-cache --remove-orphans)
 fi
 
-if [[ "${1:-}" == "--seed" ]]; then
-  echo "Building and starting services (with seed)..."
-  "${COMPOSE_CMD[@]}" --profile seed up -d "${BUILD_ARGS[@]}"
-else
-  echo "Building and starting services..."
-  "${COMPOSE_CMD[@]}" up -d "${BUILD_ARGS[@]}"
-fi
+echo "Building and starting services..."
+"${COMPOSE_CMD[@]}" up -d "${BUILD_ARGS[@]}"
 
 echo ""
 echo "Services starting. Check logs with:"

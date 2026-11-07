@@ -18,7 +18,7 @@ Transactional email templates and sending for the API server.
 
 ## sendEmail
 
-`sendEmail({ template, props, subject, to, options? })` renders the template and sends it. It returns `{ messageId }` and throws on configuration, render, or transport failures.
+`sendEmail({ template, props, subject, to, options? })` renders the template and sends it. It resolves to `{ messageId? }` and throws on configuration, render, or transport failures.
 
 ## Preview
 
