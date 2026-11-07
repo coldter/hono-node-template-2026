@@ -34,8 +34,7 @@
       "persistent": true
     },
     "db:push": {
-      "cache": false,
-      "persistent": true
+      "cache": false
     },
     "db:studio": {
       "cache": false,
@@ -45,8 +44,7 @@
       "cache": false
     },
     "db:generate": {
-      "cache": false,
-      "persistent": true
+      "cache": false
     },
     "generate-openapi": {
       "cache": true,

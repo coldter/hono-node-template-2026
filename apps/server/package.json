@@ -16,7 +16,6 @@
     "db:studio": "drizzle-kit studio",
     "dev": "tsx watch src/index.ts",
     "generate-openapi": "tsx scripts/generate-openapi.ts",
-    "push:debug": "tsx scripts/push-debug.ts",
     "seed:audit-logs": "tsx scripts/seeds/audit-logs/run.ts",
     "start": "node dist/index.mjs",
     "test": "vitest run",
@@ -48,7 +47,6 @@
     "@scalar/hono-api-reference": "^0.12.18",
     "better-auth": "^1.7.18",
     "chalk": "^6.0.1",
-    "cli-highlight": "^2.1.11",
     "dotenv": "^18.0.9",
     "drizzle-orm": "1.0.0-rc.5",
     "firebase-admin": "^14.5.0",
@@ -66,7 +64,6 @@
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
-    "@inquirer/prompts": "^8.7.5",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "^5.1.0",

@@ -6,17 +6,10 @@ import type { EmailTransport } from "./types";
 
 export type {
   CreateNodemailerTransporter,
-  MailOptions,
   MailTransporter,
-  NodemailerConfig,
-  NodemailerOptions,
 } from "./nodemailer";
 
-export type {
-  EmailTransport,
-  SendEmailOptions,
-  SendEmailResult,
-} from "./types";
+export type { EmailTransport, SendEmailResult } from "./types";
 
 export const createTransport = (
   config: EmailConfig,

@@ -21,7 +21,7 @@ export type DB = DBCore & {
   $client: Pool;
 };
 
-export type { Executor, Transaction } from "@repo/db/client";
+export type { Executor } from "@repo/db/client";
 
 export const isDbSkipped =
   env.SKIP_DB ||

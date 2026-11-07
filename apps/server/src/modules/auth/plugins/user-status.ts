@@ -8,11 +8,7 @@ import type { z } from "zod";
 import { db } from "@/db";
 import { logger } from "@/lib/logger";
 
-export {
-  USER_STATUS,
-  USER_STATUS_VALUES,
-  userStatusSchema,
-} from "@repo/shared/users";
+export { userStatusSchema } from "@repo/shared/users";
 
 export interface UserWithStatusFields {
   status: z.infer<typeof userStatusSchema>;

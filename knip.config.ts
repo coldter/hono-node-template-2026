@@ -25,12 +25,7 @@ const config: KnipConfig = {
     "apps/web": {
       entry: ["src/routes/**/*.tsx", "src/api-config.ts"],
       ignore: ["src/api.gen/**"],
-      ignoreDependencies: [
-        "postcss",
-        "react-grab",
-        "tailwindcss",
-        "tw-animate-css",
-      ],
+      ignoreDependencies: ["react-grab", "tailwindcss", "tw-animate-css"],
       paths: {
         "@/*": ["./src/*"],
       },

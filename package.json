@@ -11,7 +11,7 @@
     "build:storybook": "turbo -F web build-storybook",
     "check": "ultracite check",
     "typecheck": "turbo typecheck",
-    "clean": "rm -rf .turbo && git clean -xdf node_modules apps/*/node_modules && rm -f bun.lock",
+    "clean": "rm -rf .turbo node_modules apps/*/node_modules packages/*/node_modules && rm -f bun.lock",
     "db:generate": "turbo -F server db:generate",
     "db:migrate": "turbo -F server db:migrate",
     "db:push": "turbo -F server db:push",

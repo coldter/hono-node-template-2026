@@ -2,8 +2,6 @@ import { z } from "zod";
 
 import type { ListAuditLogsResponse } from "@/api.gen/types.gen";
 
-type EventCategory = "auth" | "user" | "role";
-
 interface BadgeStyle {
   variant: "default" | "secondary" | "destructive" | "outline";
   className: string;
@@ -133,27 +131,6 @@ export type KnownEventKey = keyof typeof eventDisplayNames;
 
 export const isKnownEvent = (event: string): event is KnownEventKey =>
   Object.hasOwn(eventDisplayNames, event);
-
-const eventCategoryMap = {
-  "auth.login.failed": "auth",
-  "auth.login.success": "auth",
-  "auth.logout": "auth",
-  "auth.password.changed": "auth",
-  "auth.session.revoked": "auth",
-  "role.assigned": "role",
-  "role.created": "role",
-  "role.deleted": "role",
-  "role.unassigned": "role",
-  "role.updated": "role",
-  "user.activated": "user",
-  "user.created": "user",
-  "user.deactivated": "user",
-  "user.deleted": "user",
-  "user.listed": "user",
-  "user.unlocked": "user",
-  "user.updated": "user",
-  "user.viewed": "user",
-} satisfies Record<KnownEventKey, EventCategory>;
 
 const eventBadgeStyles = {
   "auth.login.failed": {
@@ -292,9 +269,6 @@ const eventIconNames = {
 export type KnownEventIconName =
   | (typeof eventIconNames)[KnownEventKey]
   | "Activity";
-
-export const getEventCategory = (event: string): EventCategory =>
-  isKnownEvent(event) ? eventCategoryMap[event] : "auth";
 
 export const getEventDisplayName = (event: string): string =>
   isKnownEvent(event) ? eventDisplayNames[event] : event;

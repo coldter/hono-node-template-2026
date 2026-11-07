@@ -7,12 +7,6 @@ import { logger } from "@/lib/logger";
 
 const drizzleLogger = logger.child({ label: "drizzle" });
 
-const cliHighlight = drizzleLogger.isDebugEnabled()
-  ? await import("cli-highlight")
-  : null;
-
-const highlight = cliHighlight?.highlight ?? null;
-
 type SqlParam =
   | { readonly kind: "boolean"; readonly value: boolean }
   | { readonly kind: "json"; readonly value: string }
@@ -38,14 +32,6 @@ const sqlParamSchema = z.union([
     value: JSON.stringify(value) ?? "null",
   })),
 ]);
-
-const highlightSql = (query: string): string => {
-  if (!highlight) {
-    return query;
-  }
-
-  return highlight(query, { ignoreIllegals: true, language: "sql" });
-};
 
 const replaceSqlPlaceholders = (
   sqlTemplate: string,
@@ -97,19 +83,17 @@ export class DrizzleLogger implements Logger {
     }
 
     if (process.env.NODE_ENV === "production") {
-      this.sink.debug(
-        `${chalk.cyanBright("DB Query:")} ${highlightSql(query)}`,
-        {
-          paramsCount: params.length,
-        }
-      );
+      this.sink.debug(`${chalk.cyanBright("DB Query:")} ${query}`, {
+        paramsCount: params.length,
+      });
 
       return;
     }
 
     this.sink.debug(
-      `${chalk.cyanBright("DB Query Escaped:")} ${highlightSql(
-        replaceSqlPlaceholders(query, params)
+      `${chalk.cyanBright("DB Query Escaped:")} ${replaceSqlPlaceholders(
+        query,
+        params
       )}`
     );
   }

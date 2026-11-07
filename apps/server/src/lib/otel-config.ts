@@ -10,37 +10,6 @@ export const SERVICE_VERSION: string = packageJson.version;
 
 export const { OTEL_ENABLED } = env;
 
-const SENSITIVE_HEADER_PATTERNS = [
-  /^authorization$/iu,
-  /^cookie$/iu,
-  /^set-cookie$/iu,
-  /^x-api-key$/iu,
-  /^x-auth-token$/iu,
-  /^x-csrf-token$/iu,
-  /^x-xsrf-token$/iu,
-  /^session$/iu,
-  /^session-id$/iu,
-  /^xsrf-token$/iu,
-  /^x-.*/iu,
-  /^api-.*key$/iu,
-  /^better-auth.*/iu,
-] as const;
-
-const SAFE_HEADER_PATTERNS = [
-  /^content-type$/iu,
-  /^content-length$/iu,
-  /^content-encoding$/iu,
-  /^accept$/iu,
-  /^accept-encoding$/iu,
-  /^accept-language$/iu,
-  /^user-agent$/iu,
-  /^traceparent$/iu,
-  /^tracestate$/iu,
-  /^origin$/iu,
-  /^access-control-request-method$/iu,
-  /^access-control-request-headers$/iu,
-] as const;
-
 const SENSITIVE_BODY_FIELDS = [
   "password",
   "currentPassword",
@@ -75,8 +44,6 @@ const SENSITIVE_QUERY_PARAMS = [
   "auth",
   "auth_token",
 ] as const;
-
-const BLOCK_ALL_COOKIES = true as const;
 
 const REDACTED = "[REDACTED]";
 
@@ -126,22 +93,6 @@ const scalarRedactableSchema = z.union([
   z.string(),
   z.undefined(),
 ]);
-
-export const isHeaderSafe = (headerName: string): boolean => {
-  for (const pattern of SENSITIVE_HEADER_PATTERNS) {
-    if (pattern.test(headerName)) {
-      return false;
-    }
-  }
-
-  for (const pattern of SAFE_HEADER_PATTERNS) {
-    if (pattern.test(headerName)) {
-      return true;
-    }
-  }
-
-  return false;
-};
 
 const redactEntries = <T extends object>(
   record: T,
@@ -198,17 +149,3 @@ export const sanitizeUrl = (url: string): string => {
     return parts.at(0) ?? "";
   }
 };
-
-export const shouldCaptureCookies = (): boolean => !BLOCK_ALL_COOKIES;
-
-export const REDACTION_CONFIG = {
-  blockAllCookies: BLOCK_ALL_COOKIES,
-  isHeaderSafe,
-  redactSensitiveFields,
-  safeHeaderPatterns: SAFE_HEADER_PATTERNS,
-  sanitizeUrl,
-  sensitiveBodyFields: SENSITIVE_BODY_FIELDS,
-  sensitiveHeaderPatterns: SENSITIVE_HEADER_PATTERNS,
-  sensitiveQueryParams: SENSITIVE_QUERY_PARAMS,
-  shouldCaptureCookies,
-} as const;

@@ -1,7 +1,6 @@
 export {
   USER_STATUS,
   USER_STATUS_VALUES,
-  type UserStatus,
   userStatusSchema,
 } from "@repo/shared/users";
 
