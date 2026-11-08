@@ -1,118 +1,86 @@
 # HONO Template
 
-A production-ready monorepo template with authentication, RBAC, user management, audit logging, notifications, and background jobs.
+Production-ready monorepo template with authentication, RBAC, user management, audit logging, notifications, and background jobs.
 
 ## Quickstart
 
-1. Clone the template:
+```bash
+git clone <your-template-url> my-app
+cd my-app
+bun run template:init        # asks for app/brand details; use --dry-run to preview
+cp apps/server/.env.example apps/server/.env
+cp apps/web/.env.example apps/web/.env
+openssl rand -hex 32         # BETTER_AUTH_SECRET
+openssl rand -hex 32         # VAULT_MASTER_KEY
+docker compose up -d db redis
+bun install
+bun run db:push
+bun run dev:server           # terminal 1
+bun run dev:web              # terminal 2
+```
 
-   ```bash
-   git clone <your-template-url> my-app
-   cd my-app
-   ```
+Optional demo data: bun run --filter server db:seed. Mailpit and other extras are in compose.extra.yaml.
 
-2. Personalize the template (renames `@repo/*` workspaces, sets brand defaults, then self-deletes):
-
-   ```bash
-   bun run template:init
-   ```
-
-   The script asks for an app name, package scope, company name, and support email. Use `--dry-run` first if you want to preview.
-
-3. Configure environment:
-
-   ```bash
-   cp apps/server/.env.example apps/server/.env
-   cp apps/web/.env.example apps/web/.env
-   # Generate secrets:
-   openssl rand -hex 32   # BETTER_AUTH_SECRET
-   openssl rand -hex 32   # VAULT_MASTER_KEY
-   ```
-
-4. Start infrastructure (Postgres, Redis, optional Mailpit):
-
-   ```bash
-   docker compose up -d db redis
-   # see compose.extra.yaml for additional services
-   ```
-
-5. Install and push schema:
-
-   ```bash
-   bun install
-   bun run db:push
-   # Optional demo data (roles, users, audit logs):
-   bun run --filter server db:seed
-   ```
-
-6. Run dev (use split terminals for the API and the web app):
-
-   ```bash
-   bun run dev:server   # terminal 1
-   bun run dev:web      # terminal 2
-   ```
-
-## Build
+## Commands
 
 ```bash
-bun install                          # Install dependencies
-bun run build                        # Build the server and web apps
-bun run check                        # Lint + static checks
-bun run fix                          # Auto-fix lint/format issues
-bun run typecheck                    # Type-check all workspaces
-bun run test                         # Run tests (Vitest)
-bun run test:coverage                # Run tests with coverage
+bun run build            # Build server and web
+bun run check            # Lint and static checks
+bun run fix              # Auto-fix lint/format
+bun run typecheck        # Type-check all workspaces
+bun run test             # Run tests (Vitest)
+bun run test:coverage    # Tests with coverage
 ```
 
 ## Database
 
 ```bash
-bun run db:generate                      # Generate migration files
-bun run db:migrate                       # Apply migrations
-bun run db:push                          # Push schema (local dev)
-bun run db:studio                        # Open Drizzle Studio
-bun run --filter server db:seed          # Seed roles, users, and audit logs
-bun run --filter server seed:audit-logs  # Seed audit logs only
+bun run db:generate
+bun run db:migrate
+bun run db:push
+bun run db:studio
+bun run --filter server db:seed
+bun run --filter server seed:audit-logs
 ```
 
 ## Releases
 
-Versioning uses [Changesets](https://github.com/changesets/changesets). Add a changeset to any user-facing PR with `bunx changeset`. On merge to `main`, CI opens a "Version packages" PR that updates changelogs; merging that PR tags the release.
+Versioning uses Changesets. Add a changeset with bunx changeset; merging to main opens a "Version packages" PR, and merging that PR tags the release. See .changeset/README.md.
 
 ## Requirements
 
-- Bun 1.4.4 (matches `packageManager` in root `package.json` and CI)
-- Node.js `^22.18.0 || ^24.0.0 || >=26.0.0` (matches `engines` in root `package.json`)
+- Bun 1.4.4 (matches packageManager and CI)
+- Node.js ^22.18.0 || ^24.0.0 || >=26.0.0
 - PostgreSQL
 
 ## Structure
 
-| Path                     | Purpose                                       |
-| ------------------------ | --------------------------------------------- |
-| `apps/server`            | Main Hono API with OpenAPI + Drizzle/Postgres |
-| `apps/web`               | React SPA (TanStack Router/Query, Zustand)    |
-| `packages/authorization` | Policy/RBAC evaluation engine                 |
-| `packages/db`            | Drizzle schema, client, IDs, and migrations   |
-| `packages/shared`        | Shared runtime constants, types, and helpers  |
-| `packages/email`         | React Email templates + transport utilities   |
+| Path                   | Purpose                                      |
+| ---------------------- | -------------------------------------------- |
+| apps/server            | Hono API with OpenAPI, Drizzle, and Postgres |
+| apps/web               | React SPA (TanStack Router/Query, Zustand)   |
+| packages/authorization | Policy/RBAC evaluation engine                |
+| packages/db            | Drizzle schema, client, IDs, and migrations  |
+| packages/shared        | Shared constants, types, and helpers         |
+| packages/email         | React Email templates and transport          |
 
 ## Tech Stack
 
-- **Runtime**: Bun
-- **API**: Hono with OpenAPI
-- **Database**: PostgreSQL + Drizzle ORM
-- **Auth**: Better-Auth
-- **Authorization**: `@repo/authorization` (deny-by-default RBAC)
-- **Background Jobs**: Hatchet
-- **Rate limiting**: Redis
-- **Email**: React Email + Nodemailer
-- **Web**: React, TanStack Router, TanStack Query, Zustand, Tailwind CSS
-- **Notifications**: Firebase Cloud Messaging
+- Runtime: Bun
+- API: Hono with OpenAPI
+- Database: PostgreSQL + Drizzle ORM
+- Auth: Better Auth
+- Authorization: @repo/authorization (deny-by-default RBAC)
+- Background jobs: Hatchet
+- Rate limiting: Redis
+- Email: React Email + Nodemailer
+- Web: React, TanStack Router, TanStack Query, Zustand, Tailwind CSS
+- Notifications: Firebase Cloud Messaging
 
-### Secrets vault (available primitive)
+### Vault
 
-`apps/server/src/lib/vault/` ships an envelope-encryption vault (AES-256-GCM via a local master key; AWS/GCP/Azure KMS providers are placeholders that throw until configured). It has no default consumer - wire it wherever you store third-party credentials or other secrets at rest. See `apps/server/tests/vault/` for usage examples. Configure via `VAULT_PROVIDER` / `VAULT_MASTER_KEY`.
+apps/server/src/lib/vault/ provides envelope encryption (AES-256-GCM) with a local master key. KMS providers are placeholders until configured; see apps/server/tests/vault/. Configure with VAULT_PROVIDER and VAULT_MASTER_KEY.
 
 ## Documentation
 
-See the package READMEs (`packages/authorization`, `packages/db`, `packages/email`, `packages/shared`) for architecture details and [AGENTS.md](AGENTS.md) for repository rules.
+Package READMEs cover their APIs. Repository rules are in AGENTS.md.

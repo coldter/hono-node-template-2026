@@ -1,26 +1,12 @@
 import * as schema from "@repo/db/schema";
-import type { userStatusSchema } from "@repo/shared/users";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { eq } from "drizzle-orm";
-import type { z } from "zod";
 
 import { db } from "@/db";
 import { logger } from "@/lib/logger";
 
 export { userStatusSchema } from "@repo/shared/users";
-
-export interface UserWithStatusFields {
-  status: z.infer<typeof userStatusSchema>;
-  deactivatedAt: Date | null;
-  deactivatedBy: string | null;
-  deactivatedReason: string | null;
-  failedLoginAttempts: number;
-  lockedUntil: Date | null;
-  roleSlugs: string[];
-  onboardingCompletedAt: Date | null;
-  twoFactorEnabled: boolean;
-}
 
 const setTwoFactorEnabled = async (
   userId: string,

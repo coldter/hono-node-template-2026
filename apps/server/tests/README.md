@@ -1,52 +1,36 @@
 # Server Tests
 
-Vitest tests for the Hono API server. The default suite needs no database: `vitest.config.ts` sets `SKIP_DB=true`, so `bun run test` works out of the box.
+Vitest tests for the Hono API. The default suite runs without Postgres (SKIP_DB=true).
 
-## Database-backed tests
-
-Tests that opt in to Postgres need a test database and pushed schema:
+Database-backed tests need DATABASE_TEST_URL and a pushed schema:
 
 ```bash
-DATABASE_URL=$DATABASE_TEST_URL bun run db:push
+DATABASE_URL=<test-db-url> bun run db:push
 bun run test
+```
+
+## Commands
+
+```bash
+bun run test
+bun run test:watch
+bun run test:coverage
+cd apps/server && bun run test -- -t "pattern"
 ```
 
 ## Structure
 
-```
+```text
 tests/
 ├── setup.ts      # Shared mocks and database helpers
-├── fixtures.ts   # Static test data (headers, users)
-├── helpers.ts    # Domain helpers (parse response, assert errors)
-└── **/*.test.ts  # Test files organized by feature
+├── fixtures.ts   # Headers and test data
+├── helpers.ts    # Response and assertion helpers
+└── **/*.test.ts  # Feature tests
 ```
 
-## Writing Tests
+Use testClient from hono/testing with defaultHeaders:
 
 ```ts
-import { testClient } from "hono/testing";
-import { describe, expect, it } from "vitest";
-
-import app from "@/server";
-
-import { defaultHeaders } from "./fixtures";
-
 const client = testClient(app);
-
-describe("Feature Name", () => {
-  it("should do something", async () => {
-    const res = await client.api.endpoint.$get({}, { headers: defaultHeaders });
-
-    expect(res.status).toBe(200);
-  });
-});
-```
-
-## Running Tests
-
-```bash
-bun run test                  # Run all tests
-bun run test:watch            # Watch mode
-bun run test:coverage         # Coverage report
-bun run test -- -t "pattern"  # Run matching tests
+const res = await client.api.endpoint.$get({}, { headers: defaultHeaders });
 ```

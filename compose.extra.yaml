@@ -9,7 +9,7 @@ volumes:
 services:
   mailpit:
     container_name: mailpit
-    image: axllent/mailpit:v1.33
+    image: axllent/mailpit:v1.33.1
     restart: unless-stopped
     ports:
       - "8026:8025" # Web UI (8025 is taken, using 8026)

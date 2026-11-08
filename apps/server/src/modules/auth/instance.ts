@@ -6,9 +6,11 @@ import {
   VerificationOtpEmail,
 } from "@repo/email";
 import { betterAuth } from "better-auth";
-import type { BetterAuthOptions, Session, User } from "better-auth";
+import type { BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { emailOTP, openAPI, twoFactor } from "better-auth/plugins";
+import { emailOTP } from "better-auth/plugins/email-otp";
+import { openAPI } from "better-auth/plugins/open-api";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import { and, desc, eq } from "drizzle-orm";
 import { seconds } from "itty-time";
 import { z } from "zod";
@@ -20,7 +22,6 @@ import { logger } from "@/lib/logger";
 import { getRedis, isRedisEnabled } from "@/lib/redis";
 import { loginSecurityPlugin } from "@/modules/auth/plugins/login-security";
 import { enhancedUserPlugin } from "@/modules/auth/plugins/user-status";
-import type { UserWithStatusFields } from "@/modules/auth/plugins/user-status";
 import { createRedisRateLimitStorage } from "@/modules/auth/rate-limit-storage";
 import { SYSTEM_ROLES } from "@/modules/auth/roles";
 
@@ -68,20 +69,6 @@ const sanitizeHeaderText = (
 
   return stripped.slice(0, maxLength);
 };
-
-export interface SessionWithAdditionalFields {
-  platform: Platform;
-  expiresAt: Date;
-  activeOrganizationId: string | null;
-  activeOrgRole: string | null;
-}
-
-interface SessionInference {
-  Session: {
-    user: User & UserWithStatusFields;
-    session: Session & SessionWithAdditionalFields;
-  };
-}
 
 interface EndpointContext {
   context?: {
@@ -581,11 +568,6 @@ const authConfig = {
     openAPI({
       disableDefaultReference: true,
     }),
-    {
-      // SAFETY: better-auth reads `$Infer` only at the type level, so this runtime value is intentionally empty.
-      $Infer: {} as SessionInference,
-      id: "override-type",
-    },
   ],
 
   rateLimit: {
