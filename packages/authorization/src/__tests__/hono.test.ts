@@ -240,8 +240,9 @@ describe(createAuthorize, () => {
     });
 
     expect(noResource.status).toBe(500);
-    const body = await noResource.json();
-    expect(body.error.message).toMatch(NO_RESOURCE_LOADED_PATTERN);
+    await expect(noResource.json()).resolves.toMatchObject({
+      error: { message: expect.stringMatching(NO_RESOURCE_LOADED_PATTERN) },
+    });
   });
 });
 

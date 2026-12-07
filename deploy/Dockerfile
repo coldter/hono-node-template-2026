@@ -68,7 +68,7 @@ ARG VITE_BRAND_PRIMARY_COLOR="#2563eb"
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/package.json ./
-COPY tsconfig.json ./
+COPY tsconfig.json tsconfig.base.json ./
 
 COPY apps/web ./apps/web
 COPY packages/shared ./packages/shared

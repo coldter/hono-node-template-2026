@@ -65,6 +65,8 @@ const validateAppName = (value: string): string | undefined => {
   if (!APP_NAME_PATTERN.test(value)) {
     return "App name must be lowercase letters, numbers, and dashes only.";
   }
+
+  return undefined;
 };
 
 const validatePackageScope = (value: string): string | undefined => {
@@ -75,6 +77,8 @@ const validatePackageScope = (value: string): string | undefined => {
   if (!PACKAGE_SCOPE_PATTERN.test(value)) {
     return "Package scope must start with '@' followed by lowercase letters, numbers, and dashes.";
   }
+
+  return undefined;
 };
 
 const validateEmail = (value: string): string | undefined => {
@@ -85,6 +89,8 @@ const validateEmail = (value: string): string | undefined => {
   if (!EMAIL_PATTERN.test(value)) {
     return "Invalid email address.";
   }
+
+  return undefined;
 };
 
 const gatherAnswers = (): Answers => {

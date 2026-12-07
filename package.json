@@ -10,7 +10,7 @@
     "build": "turbo build",
     "build:storybook": "turbo -F web build-storybook",
     "check": "ultracite check",
-    "typecheck": "turbo typecheck",
+    "typecheck": "tsc --noEmit && turbo typecheck",
     "clean": "rm -rf .turbo node_modules apps/*/node_modules packages/*/node_modules && rm -f bun.lock",
     "db:generate": "turbo -F server db:generate",
     "db:migrate": "turbo -F server db:migrate",
@@ -41,7 +41,7 @@
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "turbo": "^2.11.14",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.1-rc",
     "ultracite": "^8.3.2"
   },
   "engines": {
