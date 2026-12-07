@@ -1,9 +1,9 @@
 import capabilitiesHandler from "@/auth/capabilities";
-import { auditLogsHandler } from "@/modules/audit-logs";
+import auditLogsHandler from "@/modules/audit-logs/handler";
 import authRouteHandler from "@/modules/auth/handler";
 import rolesHandler from "@/modules/auth/roles/handler";
-import { notificationsHandler } from "@/modules/notifications";
-import { statusHandler } from "@/modules/status";
+import notificationsHandler from "@/modules/notifications/handler";
+import statusHandler from "@/modules/status/handler";
 import usersHandler from "@/modules/users/handler";
 import baseApp from "@/server";
 

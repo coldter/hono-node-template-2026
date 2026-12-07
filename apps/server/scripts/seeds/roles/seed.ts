@@ -1,8 +1,8 @@
 import { roles } from "@repo/db/schema";
+import { SYSTEM_ROLES } from "@repo/shared/roles";
 import chalk from "chalk";
 
 import { db } from "@/db";
-import { SYSTEM_ROLES } from "@/modules/auth/roles";
 
 const systemRoles = [SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.USER];
 

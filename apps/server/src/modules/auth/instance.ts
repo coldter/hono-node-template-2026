@@ -5,13 +5,14 @@ import {
   TwoFactorOtpEmail,
   VerificationOtpEmail,
 } from "@repo/email";
+import { SYSTEM_ROLES } from "@repo/shared/roles";
 import { betterAuth } from "better-auth";
 import type { BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { openAPI } from "better-auth/plugins/open-api";
 import { twoFactor } from "better-auth/plugins/two-factor";
-import { and, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { seconds } from "itty-time";
 import { z } from "zod";
 
@@ -23,7 +24,6 @@ import { getRedis, isRedisEnabled } from "@/lib/redis";
 import { loginSecurityPlugin } from "@/modules/auth/plugins/login-security";
 import { enhancedUserPlugin } from "@/modules/auth/plugins/user-status";
 import { createRedisRateLimitStorage } from "@/modules/auth/rate-limit-storage";
-import { SYSTEM_ROLES } from "@/modules/auth/roles";
 
 import { RATE_LIMIT_CONFIG, TWO_FACTOR_CONFIG } from "./constants";
 import { hashPassword, verifyPasswordHash } from "./helpers/argon2id";
@@ -100,12 +100,6 @@ const detectPlatform = (userAgent: string | null): Platform => {
     : "web";
 };
 
-const sessionUpdateInputSchema = z
-  .object({
-    activeOrganizationId: z.string().nullable().optional(),
-  })
-  .loose();
-
 const endpointCtxSchema = z
   .object({
     context: z
@@ -132,69 +126,6 @@ const getSessionUserId = (
   }
 
   return parsed.data.context?.session?.user?.id;
-};
-
-const resolveInitialOrganizationContext = async (
-  userId: string
-): Promise<{
-  activeOrganizationId: string;
-  activeOrgRole: string;
-} | null> => {
-  try {
-    const [firstMembership] = await db
-      .select({
-        organizationId: schema.members.organizationId,
-        role: schema.members.role,
-      })
-      .from(schema.members)
-      .where(eq(schema.members.userId, userId))
-      .orderBy(desc(schema.members.createdAt))
-      .limit(1);
-
-    if (!firstMembership) {
-      return null;
-    }
-
-    return {
-      activeOrganizationId: firstMembership.organizationId,
-      activeOrgRole: firstMembership.role,
-    };
-  } catch (error) {
-    logger.warn("Failed to resolve initial organization context", {
-      error: error instanceof Error ? error.message : String(error),
-      userId,
-    });
-
-    return null;
-  }
-};
-
-const resolveActiveOrganizationRole = async (
-  userId: string,
-  organizationId: string
-): Promise<string | null | undefined> => {
-  try {
-    const [membership] = await db
-      .select({ role: schema.members.role })
-      .from(schema.members)
-      .where(
-        and(
-          eq(schema.members.userId, userId),
-          eq(schema.members.organizationId, organizationId)
-        )
-      )
-      .limit(1);
-
-    return membership?.role ?? null;
-  } catch (error) {
-    logger.warn("Failed to resolve active organization role", {
-      error: error instanceof Error ? error.message : String(error),
-      organizationId,
-      userId,
-    });
-
-    return undefined;
-  }
 };
 
 const queueNewDeviceNotification = async (params: {
@@ -256,10 +187,6 @@ const authConfig = {
           const platform = detectPlatform(userAgent);
           const config = SESSION_CONFIG[platform];
 
-          const orgContextPromise = resolveInitialOrganizationContext(
-            session.userId
-          );
-
           let previousSession:
             | {
                 createdAt: Date;
@@ -301,8 +228,6 @@ const authConfig = {
             previousSession = latest ?? undefined;
           }
 
-          const orgContext = await orgContextPromise;
-
           if (previousSession) {
             const isNewDevice =
               previousSession.userAgent !== userAgent ||
@@ -325,53 +250,14 @@ const authConfig = {
               ...session,
               expiresAt,
               platform,
-              ...orgContext,
             },
           };
         },
       },
       update: {
-        before: async (session, context) => {
-          const parsedUpdate = sessionUpdateInputSchema.safeParse(session);
-
-          const activeOrganizationId = parsedUpdate.success
-            ? parsedUpdate.data.activeOrganizationId
-            : undefined;
-
-          if (activeOrganizationId !== undefined) {
-            const newOrgId = activeOrganizationId;
-
-            if (!newOrgId) {
-              return {
-                data: { ...session, activeOrgRole: null },
-              };
-            }
-
-            const userId = getSessionUserId(context);
-
-            if (userId) {
-              const activeOrgRole = await resolveActiveOrganizationRole(
-                userId,
-                newOrgId
-              );
-
-              if (activeOrgRole === undefined) {
-                return { data: { ...session, activeOrgRole: null } };
-              }
-
-              return {
-                data: {
-                  ...session,
-                  activeOrgRole,
-                },
-              };
-            }
-
-            return { data: { ...session, activeOrgRole: null } };
-          }
-
+        before: (session) => {
           if (!session.expiresAt) {
-            return { data: session };
+            return Promise.resolve({ data: session });
           }
 
           const persistedPlatform = platformSchema
@@ -379,17 +265,17 @@ const authConfig = {
             .parse(session.platform);
 
           if (persistedPlatform === "web") {
-            return {
+            return Promise.resolve({
               data: {
                 ...session,
                 expiresAt: new Date(
                   Date.now() + SESSION_CONFIG.web.expiresIn * 1000
                 ),
               },
-            };
+            });
           }
 
-          return { data: session };
+          return Promise.resolve({ data: session });
         },
       },
     },
@@ -593,16 +479,6 @@ const authConfig = {
 
   session: {
     additionalFields: {
-      activeOrganizationId: {
-        input: false,
-        required: false,
-        type: "string",
-      },
-      activeOrgRole: {
-        input: false,
-        required: false,
-        type: "string",
-      },
       platform: {
         defaultValue: "web",
         input: false,

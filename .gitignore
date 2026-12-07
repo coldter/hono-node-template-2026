@@ -1,34 +1,18 @@
 node_modules
 .turbo
-.alchemy
 .env
 .vercel
-.cursor
 dist
-
 coverage
 storybook-static
 .DS_Store
 *.db
 *.tsbuildinfo
-
-# references
-local-ref
-agent-ref
 *temp.md
-
-# .sisyphus
-scripts/copy-source.sh
 
 # Production env (contains secrets)
 .env.production
 
-docs/plans
-ref-doc
-
-plans/requirements
-
-.codex
 .claude/worktrees
 
 # Generated OpenAPI cache (regenerated via postinstall / predev hooks)

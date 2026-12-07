@@ -11,14 +11,11 @@ export const auth = createAuthSchema({
   globalPolicies: (p) => [
     p.deny("*").to("*").whereCondition(principalNotActive()),
   ],
-  organizationRoles: ["owner", "admin", "member"],
   roles: ["admin", "user"],
   systemAdminRoles: ["admin"],
 });
 
 export type AuthorizationRole = (typeof auth)["roleValues"][number];
-
-export type AuthorizationOrgRole = (typeof auth)["orgRoleValues"][number];
 
 export interface AuthorizationAttributes {
   [attribute: string]: Principal["attributes"][string];
@@ -27,8 +24,7 @@ export interface AuthorizationAttributes {
 
 export type AuthorizationPrincipal = Principal<
   AuthorizationRole,
-  AuthorizationAttributes,
-  AuthorizationOrgRole
+  AuthorizationAttributes
 >;
 
 export interface AuthorizationUserInput {
@@ -37,27 +33,11 @@ export interface AuthorizationUserInput {
   status?: string;
 }
 
-export interface AuthorizationSessionInput {
-  activeOrganizationId?: string | null;
-  activeOrgRole?: string | null;
-}
-
-const VALID_ORG_ROLES: Record<AuthorizationOrgRole, true> = {
-  admin: true,
-  member: true,
-  owner: true,
-};
-
 export const isAuthorizationRole = (slug: string): slug is AuthorizationRole =>
   SYSTEM_ROLE_SLUG_VALUES.some((role) => role === slug);
 
-export const isAuthorizationOrgRole = (
-  role: string
-): role is AuthorizationOrgRole => Object.hasOwn(VALID_ORG_ROLES, role);
-
 export const buildAuthorizationPrincipal = (
-  user: AuthorizationUserInput,
-  session: AuthorizationSessionInput = {}
+  user: AuthorizationUserInput
 ): AuthorizationPrincipal => {
   const allSlugs = user.roleSlugs ?? [];
   const roles = allSlugs.filter(isAuthorizationRole);
@@ -69,24 +49,11 @@ export const buildAuthorizationPrincipal = (
       ? requestedStatus
       : "deleted";
 
-  const principal: AuthorizationPrincipal = {
+  return {
     attributes: { status },
     id: user.id,
     roles,
   };
-
-  if (
-    session.activeOrganizationId &&
-    session.activeOrgRole &&
-    isAuthorizationOrgRole(session.activeOrgRole)
-  ) {
-    principal.organization = {
-      id: session.activeOrganizationId,
-      role: session.activeOrgRole,
-    };
-  }
-
-  return principal;
 };
 
 export interface UserAuthorizationResource {

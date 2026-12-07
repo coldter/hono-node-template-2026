@@ -1,11 +1,12 @@
 import type { Principal } from "@repo/authorization";
 import { createAuthorize } from "@repo/authorization/hono";
-import { buildAuthorizationPrincipal } from "@repo/shared/authorization";
+import {
+  authorization,
+  buildAuthorizationPrincipal,
+} from "@repo/shared/authorization";
 import type { Context } from "hono";
 
 import type { Env } from "@/lib/context";
-
-import { authorization } from "./registry";
 
 export { getAuthorizedResource } from "@repo/authorization/hono";
 
@@ -17,13 +18,7 @@ const resolvePrincipal = (c: Context<Env>): Principal | null => {
   }
 
   const user = c.get("user");
-
-  const principal = user
-    ? buildAuthorizationPrincipal(user, {
-        activeOrganizationId: c.get("session")?.activeOrganizationId ?? null,
-        activeOrgRole: c.get("session")?.activeOrgRole ?? null,
-      })
-    : null;
+  const principal = user ? buildAuthorizationPrincipal(user) : null;
 
   c.set("principal", principal);
 

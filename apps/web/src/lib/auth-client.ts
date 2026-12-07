@@ -15,8 +15,6 @@ export const authClient = createAuthClient({
     twoFactorClient(),
     inferAdditionalFields({
       session: {
-        activeOrganizationId: { input: false, type: "string" },
-        activeOrgRole: { input: false, type: "string" },
         platform: { input: false, type: "string" },
       },
 

@@ -8,7 +8,6 @@ const ENT_ID = /^ent_[0-9a-f]+$/u;
 
 const BETTER_AUTH_MODELS = [
   ["account", "acc"],
-  ["jwks", "jwk"],
   ["session", "ses"],
   ["twoFactor", "2fa"],
   ["user", "usr"],

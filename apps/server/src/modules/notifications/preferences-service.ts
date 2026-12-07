@@ -21,7 +21,6 @@ export const notificationPreferencesService = {
         {
           emailEnabled: true,
           pushEnabled: true,
-          smsEnabled: false,
         },
         executor
       );
@@ -47,7 +46,6 @@ export const notificationPreferencesService = {
         {
           emailEnabled: input.emailEnabled ?? true,
           pushEnabled: input.pushEnabled ?? true,
-          smsEnabled: input.smsEnabled ?? false,
           typePattern: "*",
           userId,
         },
@@ -61,7 +59,6 @@ export const notificationPreferencesService = {
           values.push({
             emailEnabled: channels.includes("email"),
             pushEnabled: channels.includes("push"),
-            smsEnabled: channels.includes("sms"),
             typePattern,
             userId,
           });
@@ -75,7 +72,6 @@ export const notificationPreferencesService = {
           set: {
             emailEnabled: sql`EXCLUDED.email_enabled`,
             pushEnabled: sql`EXCLUDED.push_enabled`,
-            smsEnabled: sql`EXCLUDED.sms_enabled`,
           },
           target: [
             notificationPreferences.userId,

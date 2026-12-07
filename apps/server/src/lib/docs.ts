@@ -9,9 +9,6 @@ import type { Env } from "@/lib/context";
 import { logger } from "@/lib/logger";
 import { auth } from "@/modules/auth/instance";
 
-const customCss = `
-`;
-
 const DOCS_REGEX = /\/docs*$/u;
 const DOCS_AUTH_REGEX = /\/docs\/auth*$/u;
 
@@ -74,7 +71,6 @@ export const docs = async (
   app.get(
     "/docs",
     Scalar<Env>((c) => ({
-      customCss,
       servers: [
         {
           description: "Current",
@@ -110,7 +106,6 @@ export const docs = async (
 
       return {
         content: authSchema,
-        customCss,
         servers: [
           {
             description: "Current",

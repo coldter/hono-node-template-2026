@@ -1,12 +1,11 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { auth, isAuthorizationRole } from "@repo/shared/authorization";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 
-import { isValidRole } from "@/auth/principal";
-import { auth } from "@/auth/schema";
 import type { Env } from "@/lib/context";
 import { EVENTS, pushEvent } from "@/lib/events";
-import { notificationService } from "@/modules/notifications";
+import { notificationService } from "@/modules/notifications/service";
 import { defaultHook } from "@/utils/default-hook";
 import { createPaginatedResponse } from "@/utils/pagination";
 
@@ -101,7 +100,7 @@ const usersHandler = app
     const body = c.req.valid("json");
     const currentUser = requireCurrentUser(c);
 
-    const invalidRoles = body.roleSlugs.filter((r) => !isValidRole(r));
+    const invalidRoles = body.roleSlugs.filter((r) => !isAuthorizationRole(r));
 
     if (invalidRoles.length > 0) {
       throw new HTTPException(400, {
@@ -144,7 +143,7 @@ const usersHandler = app
     const body = c.req.valid("json");
     const currentUser = requireCurrentUser(c);
 
-    const invalidRoles = body.roleSlugs.filter((r) => !isValidRole(r));
+    const invalidRoles = body.roleSlugs.filter((r) => !isAuthorizationRole(r));
 
     if (invalidRoles.length > 0) {
       throw new HTTPException(400, {

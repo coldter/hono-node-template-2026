@@ -1,4 +1,10 @@
 import { z } from "@hono/zod-openapi";
+import {
+  NOTIFICATION_CHANNEL,
+  NOTIFICATION_PRIORITY,
+  NOTIFICATION_STATUS,
+  PUSH_PLATFORM,
+} from "@repo/db/schema";
 
 import {
   createPaginatedResponseSchema,
@@ -6,25 +12,6 @@ import {
 } from "@/utils/pagination";
 
 import { NOTIFICATIONS_SORT_COLUMN_VALUES } from "./constants";
-
-const NOTIFICATION_STATUS_VALUES = [
-  "pending",
-  "sent",
-  "delivered",
-  "failed",
-  "cancelled",
-] as const;
-
-const NOTIFICATION_CHANNEL_VALUES = ["email", "sms", "push"] as const;
-
-const NOTIFICATION_PRIORITY_VALUES = [
-  "low",
-  "medium",
-  "high",
-  "critical",
-] as const;
-
-const PUSH_PLATFORM_VALUES = ["ios", "android", "web"] as const;
 
 export const notificationParamsSchema = z.object({
   notificationId: z
@@ -50,13 +37,13 @@ export const pushTokenParamsSchema = z.object({
 
 export const listNotificationsQuerySchema = z
   .object({
-    channel: z.enum(NOTIFICATION_CHANNEL_VALUES).optional().openapi({
+    channel: z.enum(NOTIFICATION_CHANNEL).optional().openapi({
       description: "Filter by channel",
     }),
     sort: z.enum(NOTIFICATIONS_SORT_COLUMN_VALUES).optional().openapi({
       description: "Sort by column",
     }),
-    status: z.enum(NOTIFICATION_STATUS_VALUES).optional().openapi({
+    status: z.enum(NOTIFICATION_STATUS).optional().openapi({
       description: "Filter by status",
     }),
     type: z.string().optional().openapi({
@@ -77,7 +64,7 @@ export const notificationSummarySchema = z.object({
   body: z.string().nullable().openapi({
     description: "Notification body text",
   }),
-  channel: z.enum(NOTIFICATION_CHANNEL_VALUES).openapi({
+  channel: z.enum(NOTIFICATION_CHANNEL).openapi({
     description: "Delivery channel",
   }),
   createdAt: z.string().datetime().openapi({
@@ -91,7 +78,7 @@ export const notificationSummarySchema = z.object({
     description:
       "Whether the notification has been read. null for channels where read tracking is not available (e.g. email)",
   }),
-  priority: z.enum(NOTIFICATION_PRIORITY_VALUES).openapi({
+  priority: z.enum(NOTIFICATION_PRIORITY).openapi({
     description: "Priority level",
   }),
   props: z.record(z.string(), z.unknown()).nullable().openapi({
@@ -103,7 +90,7 @@ export const notificationSummarySchema = z.object({
   sentAt: z.string().datetime().nullable().openapi({
     description: "When notification was sent to provider",
   }),
-  status: z.enum(NOTIFICATION_STATUS_VALUES).openapi({
+  status: z.enum(NOTIFICATION_STATUS).openapi({
     description: "Delivery status",
   }),
   subject: z.string().nullable().openapi({
@@ -148,7 +135,7 @@ export const pushTokenSummarySchema = z.object({
   lastUsedAt: z.string().datetime().nullable().openapi({
     description: "Last time token was used",
   }),
-  platform: z.enum(PUSH_PLATFORM_VALUES).openapi({
+  platform: z.enum(PUSH_PLATFORM).openapi({
     description: "Device platform",
   }),
   sessionId: z.string().nullable().openapi({
@@ -168,7 +155,7 @@ export const registerPushTokenBodySchema = z.object({
     description: "Human-readable device name",
     example: "iPhone 15 Pro",
   }),
-  platform: z.enum(PUSH_PLATFORM_VALUES).openapi({
+  platform: z.enum(PUSH_PLATFORM).openapi({
     description: "Device platform",
     example: "ios",
   }),
@@ -188,14 +175,11 @@ export const preferencesSummarySchema = z.object({
   pushEnabled: z.boolean().openapi({
     description: "Push notifications enabled",
   }),
-  smsEnabled: z.boolean().openapi({
-    description: "SMS notifications enabled",
-  }),
   typeOverrides: z
     .record(
       z.string(),
       z.object({
-        channels: z.array(z.enum(NOTIFICATION_CHANNEL_VALUES)).optional(),
+        channels: z.array(z.enum(NOTIFICATION_CHANNEL)).optional(),
         enabled: z.boolean().optional(),
       })
     )
@@ -216,14 +200,11 @@ export const updatePreferencesBodySchema = z.object({
   pushEnabled: z.boolean().optional().openapi({
     description: "Enable push notifications",
   }),
-  smsEnabled: z.boolean().optional().openapi({
-    description: "Enable SMS notifications",
-  }),
   typeOverrides: z
     .record(
       z.string(),
       z.object({
-        channels: z.array(z.enum(NOTIFICATION_CHANNEL_VALUES)).optional(),
+        channels: z.array(z.enum(NOTIFICATION_CHANNEL)).optional(),
         enabled: z.boolean().optional(),
       })
     )

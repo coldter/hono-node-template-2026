@@ -11,7 +11,6 @@ bun run template:init        # asks for app/brand details; use --dry-run to prev
 cp apps/server/.env.example apps/server/.env
 cp apps/web/.env.example apps/web/.env
 openssl rand -hex 32         # BETTER_AUTH_SECRET
-openssl rand -hex 32         # VAULT_MASTER_KEY
 docker compose up -d db redis
 bun install
 bun run db:push
@@ -76,10 +75,6 @@ Versioning uses Changesets. Add a changeset with bunx changeset; merging to main
 - Email: React Email + Nodemailer
 - Web: React, TanStack Router, TanStack Query, Zustand, Tailwind CSS
 - Notifications: Firebase Cloud Messaging
-
-### Vault
-
-apps/server/src/lib/vault/ provides envelope encryption (AES-256-GCM) with a local master key. KMS providers are placeholders until configured; see apps/server/tests/vault/. Configure with VAULT_PROVIDER and VAULT_MASTER_KEY.
 
 ## Documentation
 

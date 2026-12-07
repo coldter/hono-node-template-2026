@@ -25,16 +25,6 @@ const buildUnreadConditions = (): SQL[] => [
 ];
 
 export const notificationQueryService = {
-  async findById(notificationId: string): Promise<NotificationRecord | null> {
-    const [notification] = await db
-      .select()
-      .from(notifications)
-      .where(eq(notifications.id, notificationId))
-      .limit(1);
-
-    return notification ?? null;
-  },
-
   async findByIdAndUser(
     notificationId: string,
     userId: string

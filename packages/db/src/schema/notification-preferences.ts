@@ -16,7 +16,6 @@ export const notificationPreferences = pgTable(
         generatePrefixedCuid(ID_PREFIXES.notificationPreference)
       ),
     pushEnabled: boolean("push_enabled").notNull().default(true),
-    smsEnabled: boolean("sms_enabled").notNull().default(false),
 
     typePattern: varchar("type_pattern", { length: 100 }).notNull(),
     updatedAt: updatedAt(),

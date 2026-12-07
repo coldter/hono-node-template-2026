@@ -53,7 +53,6 @@ export interface RegisterPushTokenInput {
 export interface UpdatePreferencesInput {
   emailEnabled?: boolean;
   pushEnabled?: boolean;
-  smsEnabled?: boolean;
 
   typeOverrides?: Record<
     string,
@@ -100,7 +99,6 @@ export type PreferencesRecord = NotificationPreference;
 export interface PreferencesSummary {
   emailEnabled: boolean;
   pushEnabled: boolean;
-  smsEnabled: boolean;
   typeOverrides: Record<
     string,
     {

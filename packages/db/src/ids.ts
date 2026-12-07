@@ -1,7 +1,6 @@
 export const ID_PREFIXES = {
   account: "acc",
   auditLog: "aud",
-  jwk: "jwk",
   notification: "ntf",
   notificationPreference: "ntfp",
   pushToken: "ptk",
@@ -16,7 +15,6 @@ type IdPrefix = (typeof ID_PREFIXES)[keyof typeof ID_PREFIXES];
 
 const MODEL_PREFIXES = {
   account: ID_PREFIXES.account,
-  jwks: ID_PREFIXES.jwk,
   session: ID_PREFIXES.session,
   twoFactor: ID_PREFIXES.twoFactor,
   user: ID_PREFIXES.user,

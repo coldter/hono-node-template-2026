@@ -3,8 +3,8 @@ import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 
 import { env } from "@/env";
-import { resolveRateLimitKey } from "@/lib/client-ip";
 import type { Env } from "@/lib/context";
+import { resolveClientIpFromParts } from "@/lib/ip";
 import { logger } from "@/lib/logger";
 import { recordHttpRequestDuration } from "@/lib/metrics";
 import { getTraceIdFromContext } from "@/lib/otel-utils";
@@ -39,9 +39,9 @@ export const getClientAddressInfo = (c: Context<Env>): ClientAddressInfo => {
 export const resolveClientIp = (c: Context<Env>): string | null => {
   const { forwardedFor, remoteAddress } = getClientAddressInfo(c);
 
-  return resolveRateLimitKey({
-    forwardedFor,
-    remoteAddress,
+  return resolveClientIpFromParts({
+    forwardedFor: forwardedFor ?? null,
+    remoteAddress: remoteAddress ?? null,
     trustProxy: env.TRUST_PROXY,
   });
 };

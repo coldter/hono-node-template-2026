@@ -27,7 +27,6 @@ import type {
   UpdateUserRolesInput,
   UserRecord,
 } from "./types";
-import { onUserStatusChange } from "./user-status-hooks";
 
 export const userService = {
   async activate(
@@ -36,21 +35,7 @@ export const userService = {
     auditContext: AuditContext,
     executor: Executor = db
   ): Promise<void> {
-    let previousStatus: string = USER_STATUS.ACTIVE;
-
     await executor.transaction(async (tx) => {
-      const [existing] = await tx
-        .select({ status: users.status })
-        .from(users)
-        .where(eq(users.id, id))
-        .limit(1);
-
-      if (!existing) {
-        throw new UserNotFoundError(id);
-      }
-
-      previousStatus = existing.status;
-
       const updatedUsers = await tx
         .update(users)
         .set({
@@ -79,8 +64,6 @@ export const userService = {
         tx
       );
     });
-
-    await onUserStatusChange(id, USER_STATUS.ACTIVE, previousStatus, null);
   },
 
   async create(
@@ -144,21 +127,7 @@ export const userService = {
     auditContext: AuditContext,
     executor: Executor = db
   ): Promise<void> {
-    let previousStatus: string = USER_STATUS.ACTIVE;
-
     await executor.transaction(async (tx) => {
-      const [existing] = await tx
-        .select({ status: users.status })
-        .from(users)
-        .where(eq(users.id, id))
-        .limit(1);
-
-      if (!existing) {
-        throw new UserNotFoundError(id);
-      }
-
-      previousStatus = existing.status;
-
       const updatedUsers = await tx
         .update(users)
         .set({
@@ -190,8 +159,6 @@ export const userService = {
         tx
       );
     });
-
-    await onUserStatusChange(id, USER_STATUS.INACTIVE, previousStatus, reason);
   },
   async find(query: ListUsersQuery) {
     const { search, status, role } = query;
@@ -275,16 +242,6 @@ export const userService = {
     return user ?? null;
   },
 
-  async findAuthSubjectById(id: string) {
-    const [row] = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.id, id))
-      .limit(1);
-
-    return row ?? null;
-  },
-
   async findById(id: string): Promise<UserRecord | null> {
     const [user] = await db
       .select()
@@ -326,21 +283,7 @@ export const userService = {
     auditContext: AuditContext,
     executor: Executor = db
   ): Promise<void> {
-    let previousStatus: string = USER_STATUS.ACTIVE;
-
     await executor.transaction(async (tx) => {
-      const [existing] = await tx
-        .select({ status: users.status })
-        .from(users)
-        .where(eq(users.id, id))
-        .limit(1);
-
-      if (!existing) {
-        throw new UserNotFoundError(id);
-      }
-
-      previousStatus = existing.status;
-
       const updatedUsers = await tx
         .update(users)
         .set({
@@ -368,8 +311,6 @@ export const userService = {
         tx
       );
     });
-
-    await onUserStatusChange(id, USER_STATUS.ACTIVE, previousStatus, null);
   },
 
   update(

@@ -172,11 +172,6 @@ const envSchema = z
       .string()
       .default("true")
       .transform((val) => val === "true" || val === "1"),
-    VAULT_MASTER_KEY: z.string().length(64).optional(),
-
-    VAULT_PROVIDER: z
-      .enum(["local", "aws-kms", "gcp-kms", "azure-keyvault"])
-      .default("local"),
     WORK_FLOWS_LOG_LEVEL: z
       .enum(["error", "warn", "info", "http", "verbose", "debug", "silly"])
       .default("warn"),
@@ -184,10 +179,6 @@ const envSchema = z
   .refine((data) => !data.HATCHET_ENABLED || data.HATCHET_CLIENT_TOKEN, {
     message: "HATCHET_CLIENT_TOKEN is required when HATCHET_ENABLED=true",
     path: ["HATCHET_CLIENT_TOKEN"],
-  })
-  .refine((data) => data.VAULT_PROVIDER !== "local" || data.VAULT_MASTER_KEY, {
-    message: "VAULT_MASTER_KEY is required when VAULT_PROVIDER=local",
-    path: ["VAULT_MASTER_KEY"],
   })
   .refine(
     (data) =>

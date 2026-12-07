@@ -6,8 +6,8 @@ import type { RedisReply } from "rate-limit-redis";
 import { RedisStore } from "rate-limit-redis";
 
 import { env } from "@/env";
-import { resolveRateLimitKey } from "@/lib/client-ip";
 import type { Env } from "@/lib/context";
+import { resolveClientIpFromParts } from "@/lib/ip";
 import { logger } from "@/lib/logger";
 import { recordRateLimitRejection } from "@/lib/metrics";
 import { getRedis, isRedisEnabled } from "@/lib/redis";
@@ -66,9 +66,9 @@ const baseRateLimitOptions = {
   keyGenerator: (c) => {
     const { forwardedFor, remoteAddress } = getClientAddressInfo(c);
 
-    const key = resolveRateLimitKey({
-      forwardedFor,
-      remoteAddress,
+    const key = resolveClientIpFromParts({
+      forwardedFor: forwardedFor ?? null,
+      remoteAddress: remoteAddress ?? null,
       trustProxy: env.TRUST_PROXY,
     });
 

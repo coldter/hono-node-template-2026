@@ -22,7 +22,7 @@ export const NOTIFICATION_STATUS = [
 
 export type NotificationStatus = (typeof NOTIFICATION_STATUS)[number];
 
-export const NOTIFICATION_CHANNEL = ["email", "sms", "push"] as const;
+export const NOTIFICATION_CHANNEL = ["email", "push"] as const;
 
 export type NotificationChannel = (typeof NOTIFICATION_CHANNEL)[number];
 

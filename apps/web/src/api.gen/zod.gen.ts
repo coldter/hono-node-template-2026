@@ -82,11 +82,7 @@ export const zListAuditLogsResponse = z.object({
 });
 
 export const zListNotificationsQuery = z.object({
-  channel: z.enum([
-    'email',
-    'sms',
-    'push'
-  ]).optional(),
+  channel: z.enum(['email', 'push']).optional(),
   sort: z.enum([
     'createdAt',
     'status',
@@ -112,11 +108,7 @@ export const zListNotificationsQuery = z.object({
 export const zListNotificationsResponse = z.object({
   data: z.array(z.object({
     body: z.string().nullable(),
-    channel: z.enum([
-      'email',
-      'sms',
-      'push'
-    ]),
+    channel: z.enum(['email', 'push']),
     createdAt: z.iso.datetime(),
     deliveredAt: z.iso.datetime().nullable(),
     id: z.string(),
@@ -159,13 +151,8 @@ export const zGetNotificationPreferencesResponse = z.object({
   preferences: z.object({
     emailEnabled: z.boolean(),
     pushEnabled: z.boolean(),
-    smsEnabled: z.boolean(),
     typeOverrides: z.record(z.string(), z.object({
-      channels: z.array(z.enum([
-        'email',
-        'sms',
-        'push'
-      ])).optional(),
+      channels: z.array(z.enum(['email', 'push'])).optional(),
       enabled: z.boolean().optional()
     })).nullable()
   })
@@ -174,13 +161,8 @@ export const zGetNotificationPreferencesResponse = z.object({
 export const zUpdateNotificationPreferencesBody = z.object({
   emailEnabled: z.boolean().optional(),
   pushEnabled: z.boolean().optional(),
-  smsEnabled: z.boolean().optional(),
   typeOverrides: z.record(z.string(), z.object({
-    channels: z.array(z.enum([
-      'email',
-      'sms',
-      'push'
-    ])).optional(),
+    channels: z.array(z.enum(['email', 'push'])).optional(),
     enabled: z.boolean().optional()
   })).optional()
 });
@@ -192,13 +174,8 @@ export const zUpdateNotificationPreferencesResponse = z.object({
   preferences: z.object({
     emailEnabled: z.boolean(),
     pushEnabled: z.boolean(),
-    smsEnabled: z.boolean(),
     typeOverrides: z.record(z.string(), z.object({
-      channels: z.array(z.enum([
-        'email',
-        'sms',
-        'push'
-      ])).optional(),
+      channels: z.array(z.enum(['email', 'push'])).optional(),
       enabled: z.boolean().optional()
     })).nullable()
   })
@@ -214,11 +191,7 @@ export const zGetNotificationPath = z.object({
 export const zGetNotificationResponse = z.object({
   notification: z.object({
     body: z.string().nullable(),
-    channel: z.enum([
-      'email',
-      'sms',
-      'push'
-    ]),
+    channel: z.enum(['email', 'push']),
     createdAt: z.iso.datetime(),
     deliveredAt: z.iso.datetime().nullable(),
     id: z.string(),

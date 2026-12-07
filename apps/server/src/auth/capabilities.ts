@@ -1,9 +1,9 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { authorization } from "@repo/shared/authorization";
 
 import type { Env } from "@/lib/context";
 
 import { resolvePrincipalFromContext } from "./middleware";
-import { authorization } from "./registry";
 
 const app = new OpenAPIHono<Env>();
 

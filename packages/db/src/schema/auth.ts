@@ -62,8 +62,6 @@ export const users = pgTable(
 export const sessions = pgTable(
   "sessions",
   {
-    activeOrganizationId: text("active_organization_id"),
-    activeOrgRole: text("active_org_role"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -144,20 +142,6 @@ export const verifications = pgTable(
   },
   (table) => [index("verifications_identifier_idx").on(table.identifier)]
 );
-
-export const jwkss = pgTable("jwks", {
-  alg: text("alg"),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-  crv: text("crv"),
-  expiresAt: timestamp("expires_at", { withTimezone: true }),
-  id: varchar("id", { length: 255 })
-    .primaryKey()
-    .$defaultFn(() => generatePrefixedCuid(ID_PREFIXES.jwk)),
-  privateKey: text("private_key").notNull(),
-  publicKey: text("public_key").notNull(),
-});
 
 export const twoFactors = pgTable(
   "two_factors",

@@ -1,11 +1,11 @@
 import { generateIdForModel } from "@repo/db/ids";
 import { accounts, users } from "@repo/db/schema";
+import { SYSTEM_ROLES } from "@repo/shared/roles";
 import chalk from "chalk";
 
 import { db } from "@/db";
 import { env } from "@/env";
 import { hashPassword } from "@/modules/auth/helpers/argon2id";
-import { SYSTEM_ROLES } from "@/modules/auth/roles";
 
 import { defaultAdminUser } from "../fixtures";
 import { isUserSeeded } from "../utils";

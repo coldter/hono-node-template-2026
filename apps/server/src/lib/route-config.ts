@@ -1,9 +1,10 @@
 import { createRoute } from "@hono/zod-openapi";
 import type { MiddlewareHandler } from "hono";
-import type { NonEmptyTuple } from "type-fest";
+
+type NonEmptyMiddlewareTuple = [MiddlewareHandler, ...MiddlewareHandler[]];
 
 export type RouteOptions = Parameters<typeof createRoute>[0] & {
-  guard: MiddlewareHandler | NonEmptyTuple<MiddlewareHandler>;
+  guard: MiddlewareHandler | NonEmptyMiddlewareTuple;
 };
 
 export type Route<

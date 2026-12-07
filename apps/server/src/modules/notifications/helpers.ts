@@ -61,14 +61,10 @@ export const formatPreferencesSummary = (
 
   for (const pref of preferences) {
     if (pref.typePattern !== "*" && pref.typePattern !== "global") {
-      const channels: ("email" | "sms" | "push")[] = [];
+      const channels: NotificationChannel[] = [];
 
       if (pref.emailEnabled) {
         channels.push("email");
-      }
-
-      if (pref.smsEnabled) {
-        channels.push("sms");
       }
 
       if (pref.pushEnabled) {
@@ -85,7 +81,6 @@ export const formatPreferencesSummary = (
   return {
     emailEnabled: globalPrefs?.emailEnabled ?? true,
     pushEnabled: globalPrefs?.pushEnabled ?? true,
-    smsEnabled: globalPrefs?.smsEnabled ?? false,
     typeOverrides: Object.keys(typeOverrides).length > 0 ? typeOverrides : null,
   };
 };
@@ -129,7 +124,6 @@ export const resolveEnabledChannels = (
   const channelEnabled: Record<NotificationChannel, boolean> = {
     email: prefs.emailEnabled,
     push: prefs.pushEnabled,
-    sms: prefs.smsEnabled,
   };
 
   return requestedChannels.filter((channel) => channelEnabled[channel]);

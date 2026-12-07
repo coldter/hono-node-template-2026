@@ -256,7 +256,7 @@ export type ListNotificationsData = {
     /**
      * Filter by channel
      */
-    channel?: 'email' | 'sms' | 'push';
+    channel?: 'email' | 'push';
     /**
      * Sort by column
      */
@@ -407,7 +407,7 @@ export type ListNotificationsResponses = {
       /**
        * Delivery channel
        */
-      channel: 'email' | 'sms' | 'push';
+      channel: 'email' | 'push';
       /**
        * Created timestamp
        */
@@ -621,15 +621,11 @@ export type GetNotificationPreferencesResponses = {
        */
       pushEnabled: boolean;
       /**
-       * SMS notifications enabled
-       */
-      smsEnabled: boolean;
-      /**
        * Per-type notification preferences
        */
       typeOverrides: {
         [key: string]: {
-          channels?: Array<'email' | 'sms' | 'push'>;
+          channels?: Array<'email' | 'push'>;
           enabled?: boolean;
         };
       } | null;
@@ -650,15 +646,11 @@ export type UpdateNotificationPreferencesData = {
      */
     pushEnabled?: boolean;
     /**
-     * Enable SMS notifications
-     */
-    smsEnabled?: boolean;
-    /**
      * Per-type notification preferences
      */
     typeOverrides?: {
       [key: string]: {
-        channels?: Array<'email' | 'sms' | 'push'>;
+        channels?: Array<'email' | 'push'>;
         enabled?: boolean;
       };
     };
@@ -788,15 +780,11 @@ export type UpdateNotificationPreferencesResponses = {
        */
       pushEnabled: boolean;
       /**
-       * SMS notifications enabled
-       */
-      smsEnabled: boolean;
-      /**
        * Per-type notification preferences
        */
       typeOverrides: {
         [key: string]: {
-          channels?: Array<'email' | 'sms' | 'push'>;
+          channels?: Array<'email' | 'push'>;
           enabled?: boolean;
         };
       } | null;
@@ -936,7 +924,7 @@ export type GetNotificationResponses = {
       /**
        * Delivery channel
        */
-      channel: 'email' | 'sms' | 'push';
+      channel: 'email' | 'push';
       /**
        * Created timestamp
        */

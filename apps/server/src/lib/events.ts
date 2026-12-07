@@ -11,37 +11,13 @@ export const EVENTS = {
   NOTIFICATION_EMAIL_SEND: "notification.email.send",
   NOTIFICATION_PUSH_SEND: "notification.push.send",
   USER_CREATED: "user.created",
-  USER_DEACTIVATED: "user.deactivated",
-  USER_UPDATED: "user.updated",
 } as const;
-
-export type EventFieldValue =
-  | boolean
-  | null
-  | number
-  | string
-  | EventFieldValue[]
-  | { [key: string]: EventFieldValue };
-
-export interface EventFieldChange {
-  readonly from: EventFieldValue;
-  readonly to: EventFieldValue;
-}
 
 export interface EventPayloads {
   [EVENTS.USER_CREATED]: {
     userId: string;
     email: string;
     name: string;
-  };
-  [EVENTS.USER_UPDATED]: {
-    userId: string;
-    changes: Record<string, EventFieldChange>;
-  };
-  [EVENTS.USER_DEACTIVATED]: {
-    userId: string;
-    deactivatedBy: string;
-    reason: string | null;
   };
   [EVENTS.NOTIFICATION_EMAIL_SEND]: {
     notificationId: string;

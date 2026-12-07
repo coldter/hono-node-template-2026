@@ -161,7 +161,7 @@ describe("user authorization", () => {
     ).resolves.toMatchObject({ allowed: true });
   });
 
-  it("fails closed for inactive, corrupt, and organization principals", async () => {
+  it("fails closed for inactive and corrupt principals", async () => {
     const inactive = buildAuthorizationPrincipal({
       id: "usr_inactive",
       roleSlugs: ["admin"],
@@ -182,16 +182,6 @@ describe("user authorization", () => {
     await expect(
       authorization.can(corrupt, "user", "list")
     ).resolves.toMatchObject({ allowed: false, reason: "GLOBAL_DENY" });
-
-    const orgMember = buildAuthorizationPrincipal(
-      { id: "usr_member", roleSlugs: ["user"], status: "active" },
-      { activeOrganizationId: "org_123", activeOrgRole: "member" }
-    );
-
-    expect(orgMember.organization).toStrictEqual({
-      id: "org_123",
-      role: "member",
-    });
   });
 
   it("guards the getMyAccount route with the caller's own resource", async () => {

@@ -31,7 +31,6 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     isolate: true,
     pool: "threads",
-    setupFiles: ["./tests/setup.ts"],
     testTimeout: 10_000,
   },
 });
