@@ -1,135 +1,131 @@
-import { notifications } from "@repo/db/schema";
-import { and, count, eq, sql } from "drizzle-orm";
-import type { SQL } from "drizzle-orm";
+import {
+  countNotificationsByUser,
+  countUnreadPushNotifications,
+  getNotificationByIdAndUser,
+  listNotificationsByUser,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from "@repo/db/queries/notifications";
 
 import { db } from "@/db";
 import {
-  buildOrderBy,
   createPaginatedResponse,
   getPaginationParams,
 } from "@/utils/pagination";
 
-import { NOTIFICATIONS_SORT_COLUMNS } from "./constants";
+import { NOTIFICATIONS_SORT_COLUMN_VALUES } from "./constants";
+import type { NotificationsSortColumn } from "./constants";
 import type { ListNotificationsQuery, NotificationRecord } from "./types";
 
-const SORT_COLUMNS = {
-  [NOTIFICATIONS_SORT_COLUMNS.createdAt]: notifications.createdAt,
-  [NOTIFICATIONS_SORT_COLUMNS.status]: notifications.status,
-  [NOTIFICATIONS_SORT_COLUMNS.type]: notifications.type,
-} as const;
+const VALID_NOTIFICATION_SORTS = new Set<string>(
+  NOTIFICATIONS_SORT_COLUMN_VALUES
+);
 
-const buildUnreadConditions = (): SQL[] => [
-  eq(notifications.channel, "push"),
-  sql`${notifications.readAt} IS NULL`,
-  sql`${notifications.status} IN ('sent', 'delivered')`,
-];
+const toNotificationSort = (
+  sort: string | undefined
+): NotificationsSortColumn | undefined => {
+  if (sort !== undefined && VALID_NOTIFICATION_SORTS.has(sort)) {
+    // SAFETY: VALID_NOTIFICATION_SORTS contains exactly NotificationsSortColumn values.
+    return sort as NotificationsSortColumn;
+  }
+
+  return undefined;
+};
 
 export const notificationQueryService = {
-  async findByIdAndUser(
+  findByIdAndUser(
     notificationId: string,
     userId: string
   ): Promise<NotificationRecord | null> {
-    const [notification] = await db
-      .select()
-      .from(notifications)
-      .where(
-        and(
-          eq(notifications.id, notificationId),
-          eq(notifications.userId, userId)
-        )
-      )
-      .limit(1);
-
-    return notification ?? null;
+    return getNotificationByIdAndUser.run(db, {
+      id: notificationId,
+      user_id: userId,
+    });
   },
 
   async getUnreadCount(userId: string): Promise<number> {
-    const [result] = await db
-      .select({ count: count() })
-      .from(notifications)
-      .where(and(eq(notifications.userId, userId), ...buildUnreadConditions()));
+    const result = await countUnreadPushNotifications.run(db, {
+      user_id: userId,
+    });
 
-    return result?.count ?? 0;
+    return result.total;
   },
+
   async listByUser(userId: string, query: ListNotificationsQuery) {
     const { perPage, offset, sort, order } = getPaginationParams(query);
 
-    const conditions: SQL[] = [eq(notifications.userId, userId)];
+    type CountFilters = Parameters<
+      typeof countNotificationsByUser.run
+    >[1]["filters"];
+
+    type ListFilters = Parameters<
+      typeof listNotificationsByUser.run
+    >[1]["filters"];
+
+    const filterBase: CountFilters = {};
 
     if (query.type) {
-      conditions.push(eq(notifications.type, query.type));
+      filterBase.type = query.type;
     }
 
     if (query.status) {
-      conditions.push(eq(notifications.status, query.status));
-    } else if (query.unreadOnly) {
-      conditions.push(...buildUnreadConditions());
+      filterBase.status = query.status;
     }
 
     if (query.channel) {
-      conditions.push(eq(notifications.channel, query.channel));
+      filterBase.channel = query.channel;
     }
 
-    const where = and(...conditions);
+    if (query.unreadOnly) {
+      filterBase.unreadOnly = true;
+    }
 
-    const [notificationsList, [countResult]] = await Promise.all([
-      db
-        .select()
-        .from(notifications)
-        .where(where)
-        .orderBy(
-          buildOrderBy(SORT_COLUMNS, sort, order, SORT_COLUMNS.createdAt)
-        )
-        .limit(perPage)
-        .offset(offset),
-      db.select({ total: count() }).from(notifications).where(where),
+    const listFilters: ListFilters = {
+      ...filterBase,
+      order,
+    };
+
+    const validatedSort = toNotificationSort(sort);
+
+    if (validatedSort) {
+      listFilters.sort = validatedSort;
+    }
+
+    const [notificationsList, countResult] = await Promise.all([
+      listNotificationsByUser.run(db, {
+        filters: listFilters,
+        limit: perPage,
+        offset,
+        user_id: userId,
+      }),
+      countNotificationsByUser.run(db, {
+        filters: filterBase,
+        user_id: userId,
+      }),
     ]);
 
     return createPaginatedResponse({
       data: notificationsList,
       query,
-      total: countResult?.total ?? 0,
+      total: countResult.total,
     });
   },
 
   async markAllAsRead(userId: string): Promise<number> {
-    const result = await db
-      .update(notifications)
-      .set({
-        readAt: new Date(),
-      })
-      .where(
-        and(
-          eq(notifications.userId, userId),
-          eq(notifications.channel, "push"),
-          sql`${notifications.readAt} IS NULL`,
-          sql`${notifications.status} IN ('sent', 'delivered')`
-        )
-      )
-      .returning({ id: notifications.id });
+    const result = await markAllNotificationsRead.run(db, {
+      user_id: userId,
+    });
 
     return result.length;
   },
 
-  async markAsRead(
+  markAsRead(
     notificationId: string,
     userId: string
   ): Promise<NotificationRecord | null> {
-    const [updated] = await db
-      .update(notifications)
-      .set({
-        readAt: new Date(),
-      })
-      .where(
-        and(
-          eq(notifications.id, notificationId),
-          eq(notifications.userId, userId),
-          eq(notifications.channel, "push"),
-          sql`${notifications.readAt} IS NULL`
-        )
-      )
-      .returning();
-
-    return updated ?? null;
+    return markNotificationRead.run(db, {
+      id: notificationId,
+      user_id: userId,
+    });
   },
 };

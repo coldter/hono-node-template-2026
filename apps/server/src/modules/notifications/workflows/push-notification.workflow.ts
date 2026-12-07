@@ -1,5 +1,9 @@
-import { notifications, pushTokens } from "@repo/db/schema";
-import { and, eq } from "drizzle-orm";
+import {
+  getNotificationById,
+  listActivePushTokens,
+  markNotificationFailed,
+  markNotificationSent,
+} from "@repo/db/queries/notifications";
 
 import { db } from "@/db";
 import { EVENTS } from "@/lib/events";
@@ -40,11 +44,9 @@ const createPushNotificationWorkflow = () => {
         workflow: "push-notification",
       });
 
-      const [notification] = await db
-        .select()
-        .from(notifications)
-        .where(eq(notifications.id, input.notificationId))
-        .limit(1);
+      const notification = await getNotificationById.run(db, {
+        id: input.notificationId,
+      });
 
       if (!notification) {
         throw new Error(`Notification not found: ${input.notificationId}`);
@@ -64,28 +66,19 @@ const createPushNotificationWorkflow = () => {
         return { deliveredCount: 0, failedCount: 0, sent: false };
       }
 
-      const tokens = await db
-        .select()
-        .from(pushTokens)
-        .where(
-          and(
-            eq(pushTokens.userId, notification.userId),
-            eq(pushTokens.isActive, true)
-          )
-        );
+      const tokens = await listActivePushTokens.run(db, {
+        user_id: notification.userId,
+      });
 
       if (tokens.length === 0) {
         taskLogger.warn("No active push tokens for user", {
           userId: notification.userId,
         });
 
-        await db
-          .update(notifications)
-          .set({
-            errorMessage: "No active push tokens",
-            status: "failed",
-          })
-          .where(eq(notifications.id, input.notificationId));
+        await markNotificationFailed.run(db, {
+          error_message: "No active push tokens",
+          id: input.notificationId,
+        });
 
         return { deliveredCount: 0, failedCount: 0, sent: false };
       }
@@ -162,17 +155,15 @@ const createPushNotificationWorkflow = () => {
         }
       }
 
-      const allFailed = deliveredCount === 0;
-      await db
-        .update(notifications)
-        .set({
-          errorMessage: allFailed
-            ? `All ${failedCount} push tokens failed`
-            : null,
-          sentAt: allFailed ? undefined : new Date(),
-          status: allFailed ? "failed" : "sent",
-        })
-        .where(eq(notifications.id, input.notificationId));
+      await (deliveredCount === 0
+        ? markNotificationFailed.run(db, {
+            error_message: `All ${failedCount} push tokens failed`,
+            id: input.notificationId,
+          })
+        : markNotificationSent.run(db, {
+            id: input.notificationId,
+            provider_message_id: null,
+          }));
 
       taskLogger.info("Push notification workflow complete", {
         deliveredCount,

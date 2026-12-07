@@ -1,9 +1,9 @@
 import { generateIdForModel } from "@repo/db/ids";
-import { accounts, users } from "@repo/db/schema";
+import { createCredentialAccount, createUser } from "@repo/db/queries/users";
 import { SYSTEM_ROLES } from "@repo/shared/roles";
 import chalk from "chalk";
 
-import { db } from "@/db";
+import { db, withTransaction } from "@/db";
 import { env } from "@/env";
 import { hashPassword } from "@/modules/auth/helpers/argon2id";
 
@@ -26,31 +26,23 @@ export const userSeed = async () => {
   const userId = generateIdForModel("user");
   const hashedPassword = await hashPassword(defaultAdminUser.password);
 
-  const [user] = await db
-    .insert(users)
-    .values({
+  const user = await withTransaction(db, async (tx) => {
+    const created = await createUser.run(tx, {
       email: defaultAdminUser.email,
-      emailVerified: true,
-      failedLoginAttempts: 0,
+      email_verified: true,
       id: userId,
       name: defaultAdminUser.name,
-      roleSlugs: [SYSTEM_ROLES.ADMIN.slug],
-      status: "active",
-    })
-    .returning();
+      role_slugs: [SYSTEM_ROLES.ADMIN.slug],
+    });
 
-  if (!user) {
-    console.error("Failed to create admin user");
+    await createCredentialAccount.run(tx, {
+      account_id: userId,
+      id: generateIdForModel("account"),
+      password: hashedPassword,
+      user_id: userId,
+    });
 
-    return;
-  }
-
-  await db.insert(accounts).values({
-    accountId: userId,
-    id: generateIdForModel("account"),
-    password: hashedPassword,
-    providerId: "credential",
-    userId,
+    return created;
   });
 
   console.info(

@@ -1,6 +1,6 @@
 process.env.SKIP_DB = "true";
 
-process.env.DATABASE_URL ??= "postgres://localhost:5432/openapi";
+process.env.SKIP_ENV_VALIDATION = "true";
 
 process.env.CORS_ORIGIN ??= "http://localhost:3001";
 

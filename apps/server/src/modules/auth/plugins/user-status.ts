@@ -1,7 +1,6 @@
-import * as schema from "@repo/db/schema";
+import { setTwoFactorEnabled as updateTwoFactorEnabled } from "@repo/db/queries/auth";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { logger } from "@/lib/logger";
@@ -13,10 +12,7 @@ const setTwoFactorEnabled = async (
   enabled: boolean
 ): Promise<void> => {
   try {
-    await db
-      .update(schema.users)
-      .set({ twoFactorEnabled: enabled })
-      .where(eq(schema.users.id, userId));
+    await updateTwoFactorEnabled.run(db, { enabled, id: userId });
   } catch (error) {
     logger.warn("Failed to sync twoFactorEnabled", {
       error: error instanceof Error ? error.message : String(error),

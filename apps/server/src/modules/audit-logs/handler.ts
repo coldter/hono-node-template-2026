@@ -28,7 +28,7 @@ export const createAuditLogsHandler = (
 
       return {
         ...log,
-        createdAt: log.createdAt.toISOString(),
+        createdAt: log.createdAt,
         event: parsedEvent.data,
       };
     };

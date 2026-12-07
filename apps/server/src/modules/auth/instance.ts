@@ -1,5 +1,10 @@
+import { createPgBetterAuthAdapter } from "@repo/db/auth-adapter";
 import { generateIdForModel } from "@repo/db/ids";
-import * as schema from "@repo/db/schema";
+import {
+  deleteSessionsByUser,
+  getLatestSessionByUser,
+  getUserNameByEmail,
+} from "@repo/db/queries/auth";
 import {
   sendEmail,
   TwoFactorOtpEmail,
@@ -8,11 +13,9 @@ import {
 import { SYSTEM_ROLES } from "@repo/shared/roles";
 import { betterAuth } from "better-auth";
 import type { BetterAuthOptions } from "better-auth";
-import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { openAPI } from "better-auth/plugins/open-api";
 import { twoFactor } from "better-auth/plugins/two-factor";
-import { desc, eq } from "drizzle-orm";
 import { seconds } from "itty-time";
 import { z } from "zod";
 
@@ -168,11 +171,7 @@ const authConfig = {
   },
   appName: env.APP_NAME,
   baseURL: env.BETTER_AUTH_URL,
-  database: drizzleAdapter(db, {
-    provider: "pg",
-    schema,
-    usePlural: true,
-  }),
+  database: createPgBetterAuthAdapter(db),
   databaseHooks: {
     session: {
       create: {
@@ -187,45 +186,29 @@ const authConfig = {
           const platform = detectPlatform(userAgent);
           const config = SESSION_CONFIG[platform];
 
-          let previousSession:
-            | {
-                createdAt: Date;
-                ipAddress: string | null;
-                userAgent: string | null;
-              }
-            | undefined;
+          let previousSession: {
+            createdAt: string;
+            ipAddress: string | null;
+            userAgent: string | null;
+          } | null = null;
 
           if (env.AUTH_SINGLE_SESSION) {
-            const revokedSessions = await db
-              .delete(schema.sessions)
-              .where(eq(schema.sessions.userId, session.userId))
-              .returning({
-                createdAt: schema.sessions.createdAt,
-                ipAddress: schema.sessions.ipAddress,
-                userAgent: schema.sessions.userAgent,
-              });
+            const revokedSessions = await deleteSessionsByUser.run(db, {
+              user_id: session.userId,
+            });
 
             for (const revokedSession of revokedSessions) {
               if (
-                previousSession === undefined ||
+                previousSession === null ||
                 revokedSession.createdAt > previousSession.createdAt
               ) {
                 previousSession = revokedSession;
               }
             }
           } else {
-            const [latest] = await db
-              .select({
-                createdAt: schema.sessions.createdAt,
-                ipAddress: schema.sessions.ipAddress,
-                userAgent: schema.sessions.userAgent,
-              })
-              .from(schema.sessions)
-              .where(eq(schema.sessions.userId, session.userId))
-              .orderBy(desc(schema.sessions.createdAt))
-              .limit(1);
-
-            previousSession = latest ?? undefined;
+            previousSession = await getLatestSessionByUser.run(db, {
+              user_id: session.userId,
+            });
           }
 
           if (previousSession) {
@@ -353,10 +336,7 @@ const authConfig = {
       otpLength: TWO_FACTOR_CONFIG.otpLength,
       sendVerificationOnSignUp: true,
       async sendVerificationOTP({ email, otp, type }) {
-        const user = await db.query.users.findFirst({
-          columns: { name: true },
-          where: { email: { eq: email } },
-        });
+        const user = await getUserNameByEmail.run(db, { email });
 
         const typeLabels: Record<typeof type, string> = {
           "change-email": "email change",

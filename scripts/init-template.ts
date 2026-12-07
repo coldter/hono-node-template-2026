@@ -323,9 +323,7 @@ const main = async (): Promise<void> => {
   console.info("  1. cp apps/server/.env.example apps/server/.env");
   console.info("  2. cp apps/web/.env.example apps/web/.env");
   console.info("  3. openssl rand -hex 32  # use as BETTER_AUTH_SECRET");
-  console.info(
-    "  4. bun install && bun run db:push && bun run --filter server db:seed"
-  );
+  console.info("  4. bun install && bun run db:migrate:dev && bun run db:seed");
 };
 
 try {

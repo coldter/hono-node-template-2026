@@ -1,4 +1,5 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { healthCheck } from "@repo/db/queries/status";
 
 import { db, isDbSkipped } from "@/db";
 import type { Env } from "@/lib/context";
@@ -32,7 +33,11 @@ export const createStatusHandler = (check: ReadinessCheck) => {
 
 const statusHandler = createStatusHandler(() =>
   checkReadiness({
-    database: isDbSkipped ? null : db,
+    database: isDbSkipped
+      ? null
+      : async () => {
+          await healthCheck.run(db);
+        },
     redis: { getClient: getRedis, isEnabled: isRedisEnabled },
   })
 );

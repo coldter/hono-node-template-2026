@@ -1,23 +1,47 @@
-import type { Logger as DrizzleLoggerInterface } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/node-postgres";
-import type { PoolConfig } from "pg";
+import { Pool } from "pg";
+import type { PoolClient, PoolConfig } from "pg";
 
-import { relations } from "./relations";
+export type DbPool = Pool;
 
-export const createNodeDrizzleClient = (
-  connection: string | PoolConfig,
-  logger?: DrizzleLoggerInterface
-) =>
-  drizzle({
-    connection,
-    relations,
-    ...(logger && { logger }),
-  });
+export type DbClient = PoolClient;
 
-export type DrizzleClient = ReturnType<typeof createNodeDrizzleClient>;
+export type Executor = Pool | PoolClient;
 
-export type Transaction = Parameters<
-  Parameters<DrizzleClient["transaction"]>[0]
->[0];
+export const createPgPool = (config: PoolConfig): Pool => new Pool(config);
 
-export type Executor = DrizzleClient | Transaction;
+const isPool = (executor: Executor): executor is Pool => "connect" in executor;
+
+export const withTransaction = async <T>(
+  executor: Executor,
+  fn: (tx: PoolClient) => Promise<T>
+): Promise<T> => {
+  if (!isPool(executor)) {
+    const savepoint = `sp_${crypto.randomUUID().replaceAll("-", "")}`;
+    await executor.query(`savepoint ${savepoint}`);
+
+    try {
+      const result = await fn(executor);
+      await executor.query(`release savepoint ${savepoint}`);
+
+      return result;
+    } catch (error) {
+      await executor.query(`rollback to savepoint ${savepoint}`);
+      throw error;
+    }
+  }
+
+  const client = await executor.connect();
+
+  try {
+    await client.query("begin");
+    const result = await fn(client);
+    await client.query("commit");
+
+    return result;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+};

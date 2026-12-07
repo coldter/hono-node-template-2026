@@ -1,15 +1,16 @@
-import { auditLogs, users } from "@repo/db/schema";
+import { hasAnyAuditLog } from "@repo/db/queries/audit-logs";
+import { hasAnyUser } from "@repo/db/queries/users";
 
 import { db } from "@/db";
 
-export const isUserSeeded = async () => {
-  const usersInTable = await db.select().from(users).limit(1);
+export const isUserSeeded = async (): Promise<boolean> => {
+  const result = await hasAnyUser.run(db);
 
-  return usersInTable.length > 0;
+  return result.hasAny;
 };
 
-export const isAuditLogsSeeded = async () => {
-  const logsInTable = await db.select().from(auditLogs).limit(1);
+export const isAuditLogsSeeded = async (): Promise<boolean> => {
+  const result = await hasAnyAuditLog.run(db);
 
-  return logsInTable.length > 0;
+  return result.hasAny;
 };

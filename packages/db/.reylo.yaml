@@ -1,0 +1,12 @@
+direct_url: ${DATABASE_URL}
+env:
+  [
+    .env.local,
+    .env,
+    ../../apps/server/.env.local,
+    ../../apps/server/.env,
+    ../../.env.local,
+    ../../.env,
+  ]
+dir: reylo
+sqlcommenter: true

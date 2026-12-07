@@ -1,7 +1,12 @@
-import * as schema from "@repo/db/schema";
+import {
+  getUserIdByEmail,
+  getUserSecurityByEmail,
+  recordFailedLogin,
+  resetLoginFailuresByEmail,
+  unlockExpiredLockout,
+} from "@repo/db/queries/auth";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { and, eq, gt, isNotNull, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -70,48 +75,30 @@ export const loginSecurityPlugin = () =>
                 return;
               }
 
-              await db
-                .update(schema.users)
-                .set({
-                  failedLoginAttempts: 0,
-                  lockedUntil: null,
-                })
-                .where(
-                  and(
-                    eq(schema.users.email, email),
-                    or(
-                      gt(schema.users.failedLoginAttempts, 0),
-                      isNotNull(schema.users.lockedUntil)
-                    )
-                  )
-                );
+              await resetLoginFailuresByEmail.run(db, { email });
 
               return;
             }
 
-            const user = await db.query.users.findFirst({
-              where: { email: { eq: email } },
-            });
+            const user = await getUserSecurityByEmail.run(db, { email });
 
             if (!user) {
               return;
             }
 
-            const newFailedAttempts = (user.failedLoginAttempts ?? 0) + 1;
+            const newFailedAttempts = user.failedLoginAttempts + 1;
 
             const shouldLock =
               newFailedAttempts >= LOCKOUT_CONFIG.maxFailedAttempts;
 
-            await db
-              .update(schema.users)
-              .set({
-                failedLoginAttempts: newFailedAttempts,
-                ...(shouldLock && {
-                  lockedUntil: calculateLockoutExpiry(),
-                  status: "locked",
-                }),
-              })
-              .where(eq(schema.users.id, user.id));
+            await recordFailedLogin.run(db, {
+              failed_login_attempts: newFailedAttempts,
+              id: user.id,
+              locked_until: shouldLock
+                ? calculateLockoutExpiry().toISOString()
+                : null,
+              status: shouldLock ? "locked" : null,
+            });
 
             if (shouldLock) {
               throw new APIError("TOO_MANY_REQUESTS", {
@@ -141,10 +128,7 @@ export const loginSecurityPlugin = () =>
               return;
             }
 
-            const existingUser = await db.query.users.findFirst({
-              columns: { id: true },
-              where: { email: { eq: email } },
-            });
+            const existingUser = await getUserIdByEmail.run(db, { email });
 
             if (existingUser) {
               throw new APIError("BAD_REQUEST", {
@@ -163,9 +147,7 @@ export const loginSecurityPlugin = () =>
               return;
             }
 
-            const user = await db.query.users.findFirst({
-              where: { email: { eq: email } },
-            });
+            const user = await getUserSecurityByEmail.run(db, { email });
 
             if (!user) {
               return;
@@ -201,7 +183,7 @@ export const loginSecurityPlugin = () =>
               if (!isLockoutExpired(user.lockedUntil)) {
                 const remainingMinutes = user.lockedUntil
                   ? Math.ceil(
-                      (user.lockedUntil.getTime() - Date.now()) / 60_000
+                      (Date.parse(user.lockedUntil) - Date.now()) / 60_000
                     )
                   : LOCKOUT_CONFIG.lockoutDurationMinutes;
 
@@ -211,14 +193,7 @@ export const loginSecurityPlugin = () =>
                 });
               }
 
-              await db
-                .update(schema.users)
-                .set({
-                  failedLoginAttempts: 0,
-                  lockedUntil: null,
-                  status: "active",
-                })
-                .where(eq(schema.users.id, user.id));
+              await unlockExpiredLockout.run(db, { id: user.id });
             }
           }),
           matcher: (context) => context.path === "/sign-in/email",

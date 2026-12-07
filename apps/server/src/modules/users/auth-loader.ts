@@ -1,6 +1,5 @@
-import { users } from "@repo/db/schema";
+import { existsUserById } from "@repo/db/queries/users";
 import type { UserAuthorizationResource } from "@repo/shared/authorization";
-import { eq } from "drizzle-orm";
 import type { Context } from "hono";
 
 import { getAuthorizedResource } from "@/auth/middleware";
@@ -24,13 +23,7 @@ export const loadUserResource = async (
     return null;
   }
 
-  const [row] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-
-  return row ?? null;
+  return await existsUserById.run(db, { id: userId });
 };
 
 export const requireAuthorizedUserId = (c: Context<Env>): string =>

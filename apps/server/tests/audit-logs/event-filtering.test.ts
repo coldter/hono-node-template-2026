@@ -1,5 +1,5 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
-import type { AuditLog } from "@repo/db/schema";
+import type { AuditLogRow } from "@repo/db/queries/audit-logs";
 import { buildAuthorizationPrincipal } from "@repo/shared/authorization";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -29,10 +29,10 @@ const createApp = () => {
   return app;
 };
 
-const baseRow = {
+const baseRow: AuditLogRow = {
   actorId: "usr_actor",
   actorType: "user",
-  createdAt: new Date("2026-05-01T00:00:00.000Z"),
+  createdAt: "2026-05-01T00:00:00.000000Z",
   event: "user.created",
   id: "row_known",
   ipAddress: "127.0.0.1",
@@ -40,18 +40,13 @@ const baseRow = {
   targetId: "usr_target",
   targetType: "user",
   userAgent: "vitest",
-} satisfies AuditLog;
-
-const droppedEventRow = (id: string): AuditLog => {
-  const storedRow: Omit<AuditLog, "event"> & { event: string } = {
-    ...baseRow,
-    event: "legacy.unknown.event",
-    id,
-  };
-
-  // SAFETY: stored audit rows can carry event keys from a newer deploy than this build's enum; dropping that drift is the behavior under test.
-  return storedRow as AuditLog;
 };
+
+const droppedEventRow = (id: string): AuditLogRow => ({
+  ...baseRow,
+  event: "legacy.unknown.event",
+  id,
+});
 
 const responseBodySchema = z.object({
   data: z.array(z.object({ event: z.string(), id: z.string() })),

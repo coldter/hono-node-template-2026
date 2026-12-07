@@ -1,6 +1,5 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { roles } from "@repo/db/schema";
-import { isNull } from "drizzle-orm";
+import { listActiveRoles } from "@repo/db/queries/roles";
 
 import { db } from "@/db";
 import type { Env } from "@/lib/context";
@@ -11,14 +10,7 @@ import rolesRoutes from "./routes";
 const app = new OpenAPIHono<Env>({ defaultHook });
 
 const rolesHandler = app.openapi(rolesRoutes.listRoles, async (c) => {
-  const rolesData = await db
-    .select({
-      description: roles.description,
-      name: roles.name,
-      slug: roles.slug,
-    })
-    .from(roles)
-    .where(isNull(roles.deletedAt));
+  const rolesData = await listActiveRoles.run(db);
 
   return c.json(
     {

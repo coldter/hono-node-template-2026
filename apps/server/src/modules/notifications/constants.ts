@@ -1,7 +1,7 @@
 import type {
   NotificationChannel,
   NotificationPriority,
-} from "@repo/db/schema";
+} from "@repo/shared/notifications";
 
 export const NOTIFICATION_TYPES = {
   SECURITY_LOGIN_NEW_DEVICE: "security.login_new_device",

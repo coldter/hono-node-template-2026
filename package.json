@@ -12,10 +12,16 @@
     "check": "ultracite check",
     "typecheck": "tsc --noEmit && turbo typecheck",
     "clean": "rm -rf .turbo node_modules apps/*/node_modules packages/*/node_modules && rm -f bun.lock",
-    "db:generate": "turbo -F server db:generate",
-    "db:migrate": "turbo -F server db:migrate",
-    "db:push": "turbo -F server db:push",
-    "db:studio": "turbo -F server db:studio",
+    "db:lint": "turbo -F @repo/db db:lint",
+    "db:migrate": "turbo -F @repo/db db:migrate",
+    "db:migrate:dev": "turbo -F @repo/db db:migrate:dev",
+    "db:migrate:dry-run": "turbo -F @repo/db db:migrate:dry-run",
+    "db:migrate:new": "bun --cwd packages/db run db:migrate:new",
+    "db:migrate:status": "turbo -F @repo/db db:migrate:status",
+    "db:play": "turbo -F @repo/db db:play",
+    "db:push": "turbo -F @repo/db db:push",
+    "db:reset": "turbo -F @repo/db db:reset",
+    "db:seed": "turbo -F server db:seed",
     "dev": "turbo dev --filter=!@repo/email",
     "dev:email": "turbo -F @repo/email dev",
     "dev:server": "turbo -F server dev",
@@ -45,7 +51,7 @@
     "ultracite": "^8.3.2"
   },
   "engines": {
-    "node": "^22.18.0 || ^24.0.0 || >=26.0.0"
+    "node": "^24.0.0 || >=26.0.0"
   },
   "packageManager": "bun@1.4.5"
 }

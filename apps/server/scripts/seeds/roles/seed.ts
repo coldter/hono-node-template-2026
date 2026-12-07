@@ -1,4 +1,5 @@
-import { roles } from "@repo/db/schema";
+import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
+import { hasAnyRole, insertRoleIfMissing } from "@repo/db/queries/roles";
 import { SYSTEM_ROLES } from "@repo/shared/roles";
 import chalk from "chalk";
 
@@ -7,9 +8,9 @@ import { db } from "@/db";
 const systemRoles = [SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.USER];
 
 const isRolesSeeded = async (): Promise<boolean> => {
-  const existingRoles = await db.query.roles.findFirst();
+  const result = await hasAnyRole.run(db);
 
-  return existingRoles !== undefined;
+  return result.hasAny;
 };
 
 export const rolesSeed = async () => {
@@ -17,23 +18,20 @@ export const rolesSeed = async () => {
 
   await Promise.all(
     systemRoles.map(async (role) => {
-      const existingRole = await db.query.roles.findFirst({
-        where: { slug: { eq: role.slug } },
+      const inserted = await insertRoleIfMissing.run(db, {
+        description: role.description,
+        id: generatePrefixedCuid(ID_PREFIXES.role),
+        name: role.name,
+        slug: role.slug,
       });
 
-      if (existingRole) {
+      if (!inserted) {
         console.info(
           `  Role ${chalk.cyan(role.slug)} already exists - skipping`
         );
 
         return;
       }
-
-      await db.insert(roles).values({
-        description: role.description,
-        name: role.name,
-        slug: role.slug,
-      });
 
       console.info(`  Created role ${chalk.green(role.slug)}`);
     })

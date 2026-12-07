@@ -49,6 +49,20 @@
       "source": "sickn33/antigravity-awesome-skills",
       "sourceType": "github"
     },
+    "reylo": {
+      "commit": "fcc6b68278dcdb3cf7f5618dc870aad1027d7332",
+      "computedHash": "0a639a1a4b027ea5c74f2c244bc7d45ba4be3e003dd23ea4840bdadb040b828c",
+      "skillPath": "skills/reylo/SKILL.md",
+      "source": "reylosql/reylo",
+      "sourceType": "github"
+    },
+    "reylo-migrate": {
+      "commit": "fcc6b68278dcdb3cf7f5618dc870aad1027d7332",
+      "computedHash": "420991c24046d491835ceaa5eb820514611165f3d08cee1366fcedfb2f2e70e9",
+      "skillPath": "skills/reylo-migrate/SKILL.md",
+      "source": "reylosql/reylo",
+      "sourceType": "github"
+    },
     "shadcn": {
       "commit": "d41934ad4bea605d43d1310219c664b6dbbc2e4b",
       "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",

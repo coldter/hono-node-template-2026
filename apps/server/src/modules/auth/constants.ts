@@ -17,12 +17,12 @@ export const RATE_LIMIT_CONFIG = {
 export const calculateLockoutExpiry = (): Date =>
   new Date(Date.now() + LOCKOUT_CONFIG.lockoutDurationMinutes * 60 * 1000);
 
-export const isLockoutExpired = (lockedUntil: Date | null): boolean => {
+export const isLockoutExpired = (lockedUntil: string | null): boolean => {
   if (!lockedUntil) {
     return true;
   }
 
-  return lockedUntil <= new Date();
+  return Date.parse(lockedUntil) <= Date.now();
 };
 
 export const TWO_FACTOR_CONFIG = {

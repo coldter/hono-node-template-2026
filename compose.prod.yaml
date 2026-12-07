@@ -82,8 +82,8 @@ services:
       context: .
       dockerfile: deploy/Dockerfile
       target: server
-    command: ["bunx", "drizzle-kit", "migrate"]
-    working_dir: /app/apps/server
+    command: ["./node_modules/.bin/reylo", "migrate", "deploy"]
+    working_dir: /app/packages/db
     restart: "no"
     environment:
       DATABASE_URL: ${DATABASE_URL}

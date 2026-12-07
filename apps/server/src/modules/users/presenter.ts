@@ -8,14 +8,14 @@ interface UserSummaryRecord {
   image: string | null;
   status: string;
   roleSlugs: string[];
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: string;
+  updatedAt: string;
 }
 
 type UserDetailRecord = UserSummaryRecord & {
   failedLoginAttempts: number;
-  lockedUntil: Date | null;
-  deactivatedAt: Date | null;
+  lockedUntil: string | null;
+  deactivatedAt: string | null;
   deactivatedBy: string | null;
   deactivatedReason: string | null;
 };
@@ -26,9 +26,9 @@ interface MyAccountRecord {
   email: string;
   emailVerified: boolean;
   image: string | null;
-  onboardingCompletedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
+  onboardingCompletedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export const toUserSummaryResponse = (user: UserSummaryRecord) => {
@@ -39,7 +39,7 @@ export const toUserSummaryResponse = (user: UserSummaryRecord) => {
   }
 
   return {
-    createdAt: user.createdAt.toISOString(),
+    createdAt: user.createdAt,
     email: user.email,
     emailVerified: user.emailVerified,
     id: user.id,
@@ -47,7 +47,7 @@ export const toUserSummaryResponse = (user: UserSummaryRecord) => {
     name: user.name,
     roleSlugs: user.roleSlugs,
     status: parsedStatus.data,
-    updatedAt: user.updatedAt.toISOString(),
+    updatedAt: user.updatedAt,
   };
 };
 
@@ -59,8 +59,8 @@ export const toUserDetailResponse = (user: UserDetailRecord) => {
   }
 
   return {
-    createdAt: user.createdAt.toISOString(),
-    deactivatedAt: user.deactivatedAt?.toISOString() ?? null,
+    createdAt: user.createdAt,
+    deactivatedAt: user.deactivatedAt,
     deactivatedBy: user.deactivatedBy,
     deactivatedReason: user.deactivatedReason,
     email: user.email,
@@ -68,21 +68,21 @@ export const toUserDetailResponse = (user: UserDetailRecord) => {
     failedLoginAttempts: user.failedLoginAttempts,
     id: user.id,
     image: user.image,
-    lockedUntil: user.lockedUntil?.toISOString() ?? null,
+    lockedUntil: user.lockedUntil,
     name: user.name,
     roleSlugs: user.roleSlugs,
     status: parsedStatus.data,
-    updatedAt: user.updatedAt.toISOString(),
+    updatedAt: user.updatedAt,
   };
 };
 
 export const toMyAccountResponse = (user: MyAccountRecord) => ({
-  createdAt: user.createdAt.toISOString(),
+  createdAt: user.createdAt,
   email: user.email,
   emailVerified: user.emailVerified,
   id: user.id,
   image: user.image,
   name: user.name,
-  onboardingCompletedAt: user.onboardingCompletedAt?.toISOString() ?? null,
-  updatedAt: user.updatedAt.toISOString(),
+  onboardingCompletedAt: user.onboardingCompletedAt,
+  updatedAt: user.updatedAt,
 });

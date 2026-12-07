@@ -1,8 +1,10 @@
-import { notificationPreferences } from "@repo/db/schema";
-import type { NewNotificationPreference } from "@repo/db/schema";
-import { asc, eq, sql } from "drizzle-orm";
+import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
+import {
+  listPreferencesByUser,
+  upsertPreferences,
+} from "@repo/db/queries/notifications";
 
-import { db } from "@/db";
+import { db, withTransaction } from "@/db";
 import type { Executor } from "@/db";
 
 import type { PreferencesRecord, UpdatePreferencesInput } from "./types";
@@ -12,8 +14,10 @@ export const notificationPreferencesService = {
     userId: string,
     executor: Executor = db
   ): Promise<PreferencesRecord[]> {
-    const existing =
-      await notificationPreferencesService.getPreferences(userId);
+    const existing = await notificationPreferencesService.getPreferences(
+      userId,
+      executor
+    );
 
     if (existing.length === 0) {
       return notificationPreferencesService.updatePreferences(
@@ -28,12 +32,12 @@ export const notificationPreferencesService = {
 
     return existing;
   },
-  getPreferences(userId: string): Promise<PreferencesRecord[]> {
-    return db
-      .select()
-      .from(notificationPreferences)
-      .where(eq(notificationPreferences.userId, userId))
-      .orderBy(asc(notificationPreferences.typePattern));
+
+  getPreferences(
+    userId: string,
+    executor: Executor = db
+  ): Promise<PreferencesRecord[]> {
+    return listPreferencesByUser.run(executor, { user_id: userId });
   },
 
   updatePreferences(
@@ -41,10 +45,17 @@ export const notificationPreferencesService = {
     input: UpdatePreferencesInput,
     executor: Executor = db
   ): Promise<PreferencesRecord[]> {
-    return executor.transaction(async (tx) => {
-      const values: NewNotificationPreference[] = [
+    return withTransaction(executor, async (tx) => {
+      const rows: {
+        id: string;
+        userId: string;
+        typePattern: string;
+        emailEnabled: boolean;
+        pushEnabled: boolean;
+      }[] = [
         {
           emailEnabled: input.emailEnabled ?? true,
+          id: generatePrefixedCuid(ID_PREFIXES.notificationPreference),
           pushEnabled: input.pushEnabled ?? true,
           typePattern: "*",
           userId,
@@ -56,8 +67,9 @@ export const notificationPreferencesService = {
           input.typeOverrides
         )) {
           const channels = override.channels ?? [];
-          values.push({
+          rows.push({
             emailEnabled: channels.includes("email"),
+            id: generatePrefixedCuid(ID_PREFIXES.notificationPreference),
             pushEnabled: channels.includes("push"),
             typePattern,
             userId,
@@ -65,25 +77,9 @@ export const notificationPreferencesService = {
         }
       }
 
-      await tx
-        .insert(notificationPreferences)
-        .values(values)
-        .onConflictDoUpdate({
-          set: {
-            emailEnabled: sql`EXCLUDED.email_enabled`,
-            pushEnabled: sql`EXCLUDED.push_enabled`,
-          },
-          target: [
-            notificationPreferences.userId,
-            notificationPreferences.typePattern,
-          ],
-        });
+      await upsertPreferences.run(tx, { rows });
 
-      return tx
-        .select()
-        .from(notificationPreferences)
-        .where(eq(notificationPreferences.userId, userId))
-        .orderBy(asc(notificationPreferences.typePattern));
+      return listPreferencesByUser.run(tx, { user_id: userId });
     });
   },
 };

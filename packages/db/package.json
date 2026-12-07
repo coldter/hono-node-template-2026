@@ -5,22 +5,40 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/schema/index.ts",
+    "./auth-adapter": "./src/better-auth-adapter.ts",
     "./client": "./src/client.ts",
-    "./ids": "./src/ids.ts"
+    "./ids": "./src/ids.ts",
+    "./queries/audit-logs": "./src/queries/audit-logs/index.ts",
+    "./queries/auth": "./src/queries/auth/index.ts",
+    "./queries/notifications": "./src/queries/notifications/index.ts",
+    "./queries/roles": "./src/queries/roles/index.ts",
+    "./queries/status": "./src/queries/status/index.ts",
+    "./queries/users": "./src/queries/users/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "db:lint": "reylo lint src/queries",
+    "db:migrate": "reylo migrate deploy",
+    "db:migrate:dev": "reylo migrate dev",
+    "db:migrate:dry-run": "reylo migrate deploy --dry-run",
+    "db:migrate:new": "reylo migrate new",
+    "db:migrate:status": "reylo migrate status",
+    "db:play": "reylo play",
+    "db:push": "reylo db push",
+    "db:reset": "reylo db reset",
+    "typecheck": "tsc --noEmit --runExternalCode",
     "test": "vitest run"
   },
   "dependencies": {
-    "@repo/shared": "workspace:*",
-    "drizzle-orm": "1.0.0-rc.5",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "reylo": "^0.10.0"
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",
+    "better-auth": "^1.7.30",
     "typescript": "^7.1.1-rc",
     "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "better-auth": "^1.7.30"
   }
 }

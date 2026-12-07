@@ -1,7 +1,10 @@
-import { notifications } from "@repo/db/schema";
-import type { Notification } from "@repo/db/schema";
+import {
+  getNotificationById,
+  markNotificationFailed,
+  markNotificationSent,
+} from "@repo/db/queries/notifications";
+import type { NotificationRow } from "@repo/db/queries/notifications";
 import { NotificationEmail, sendEmail } from "@repo/email";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -28,7 +31,7 @@ const emailNotificationPropsSchema = z
   .passthrough();
 
 const resolveAndSendEmail = (
-  notification: Notification,
+  notification: NotificationRow,
   to: string
 ): Promise<{ messageId?: string }> => {
   const parsedProps = emailNotificationPropsSchema.safeParse(
@@ -68,11 +71,9 @@ const createEmailNotificationWorkflow = () => {
         workflow: "email-notification",
       });
 
-      const [notification] = await db
-        .select()
-        .from(notifications)
-        .where(eq(notifications.id, input.notificationId))
-        .limit(1);
+      const notification = await getNotificationById.run(db, {
+        id: input.notificationId,
+      });
 
       if (!notification) {
         throw new Error(`Notification not found: ${input.notificationId}`);
@@ -87,13 +88,10 @@ const createEmailNotificationWorkflow = () => {
       const user = await userService.findById(notification.userId);
 
       if (!user) {
-        await db
-          .update(notifications)
-          .set({
-            errorMessage: `User not found: ${notification.userId}`,
-            status: "failed",
-          })
-          .where(eq(notifications.id, input.notificationId));
+        await markNotificationFailed.run(db, {
+          error_message: `User not found: ${notification.userId}`,
+          id: input.notificationId,
+        });
 
         throw new Error(`User not found: ${notification.userId}`);
       }
@@ -105,13 +103,10 @@ const createEmailNotificationWorkflow = () => {
       } catch (error) {
         const errorMsg = error instanceof Error ? error.message : String(error);
 
-        await db
-          .update(notifications)
-          .set({
-            errorMessage: errorMsg,
-            status: "failed",
-          })
-          .where(eq(notifications.id, input.notificationId));
+        await markNotificationFailed.run(db, {
+          error_message: errorMsg,
+          id: input.notificationId,
+        });
 
         taskLogger.error("Email send failed", {
           error: errorMsg,
@@ -121,14 +116,10 @@ const createEmailNotificationWorkflow = () => {
         return { sent: false };
       }
 
-      await db
-        .update(notifications)
-        .set({
-          providerMessageId: messageId ?? null,
-          sentAt: new Date(),
-          status: "sent",
-        })
-        .where(eq(notifications.id, input.notificationId));
+      await markNotificationSent.run(db, {
+        id: input.notificationId,
+        provider_message_id: messageId ?? null,
+      });
 
       taskLogger.info("Email sent successfully", {
         messageId,

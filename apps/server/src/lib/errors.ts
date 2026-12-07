@@ -1,14 +1,14 @@
-import { DrizzleQueryError } from "drizzle-orm";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { DatabaseError } from "pg";
-import { PostgresError } from "pg-error-enum";
 import { z } from "zod";
 
 import { env } from "@/env";
 import type { Env } from "@/lib/context";
 import { logger } from "@/lib/logger";
 import { getTraceIdFromContext } from "@/lib/otel-utils";
+
+const PG_UNIQUE_VIOLATION = "23505";
 
 const errorCauseSchema = z.object({ code: z.string() });
 
@@ -67,25 +67,29 @@ const handleHttpException = (err: HTTPException, c: Context<Env>): Response => {
   });
 };
 
-const handleDrizzleQueryError = (
-  err: DrizzleQueryError,
-  c: Context<Env>
-): Response | null => {
-  logger.error("DatabaseError", { error: err, ...requestCorrelation(c) });
-
-  const { cause } = err;
-
-  if (!(cause instanceof DatabaseError)) {
-    return c.json(errorResponse("DATABASE_ERROR", "database error occurred"), {
-      status: 500,
-    });
+const extractDatabaseError = (err: Error): DatabaseError | null => {
+  if (err instanceof DatabaseError) {
+    return err;
   }
 
-  if (cause.code === PostgresError.UNIQUE_VIOLATION) {
+  if (err.cause instanceof DatabaseError) {
+    return err.cause;
+  }
+
+  return null;
+};
+
+const handleDatabaseError = (
+  dbError: DatabaseError,
+  c: Context<Env>
+): Response | null => {
+  logger.error("DatabaseError", { error: dbError, ...requestCorrelation(c) });
+
+  if (dbError.code === PG_UNIQUE_VIOLATION) {
     const message =
       env.NODE_ENV === "production"
         ? "Duplicate value exists"
-        : cause.detail || "Duplicate value exists";
+        : dbError.detail || "Duplicate value exists";
 
     return c.json(errorResponse("UNIQUE_VIOLATION", message), {
       status: 409,
@@ -100,8 +104,10 @@ export const handleError = (err: Error, c: Context<Env>): Response => {
     return handleHttpException(err, c);
   }
 
-  if (err instanceof DrizzleQueryError) {
-    const response = handleDrizzleQueryError(err, c);
+  const dbError = extractDatabaseError(err);
+
+  if (dbError) {
+    const response = handleDatabaseError(dbError, c);
 
     if (response) {
       return response;

@@ -23,7 +23,6 @@
         "@hono/node-server": "^2.1.11",
         "@hono/otel": "^1.4.1",
         "@hono/zod-openapi": "^1.6.4",
-        "@kubiks/otel-drizzle": "^2.1.0",
         "@node-rs/argon2": "^2.2.2",
         "@opentelemetry/api": "^1.10.0",
         "@opentelemetry/auto-instrumentations-node": "^0.84.1",
@@ -44,17 +43,16 @@
         "better-auth": "^1.7.30",
         "chalk": "^6.0.1",
         "dotenv": "^18.0.10",
-        "drizzle-orm": "1.0.0-rc.5",
         "firebase-admin": "^14.5.1",
         "hono": "^4.13.23",
         "hono-rate-limiter": "^0.5.4",
         "itty-time": "^2.0.2",
         "pg": "^8.23.1",
-        "pg-error-enum": "^2.1.0",
         "rate-limit-redis": "^6.0.2",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "redis": "^6.4.0",
+        "reylo": "^0.10.0",
         "winston": "^3.19.0",
         "zod": "^4.6.7",
       },
@@ -63,7 +61,6 @@
         "@types/node": "^26.6.11",
         "@types/pg": "^8.23.1",
         "@vitest/coverage-v8": "^5.1.2",
-        "drizzle-kit": "1.0.0-rc.5",
         "tsdown": "^0.23.8",
         "tsx": "^4.23.15",
         "typescript": "^7.1.1-rc",
@@ -162,14 +159,17 @@
       "name": "@repo/db",
       "version": "0.2.0",
       "dependencies": {
-        "@repo/shared": "workspace:*",
-        "drizzle-orm": "1.0.0-rc.5",
         "pg": "^8.23.1",
+        "reylo": "^0.10.0",
       },
       "devDependencies": {
         "@types/pg": "^8.23.1",
+        "better-auth": "^1.7.30",
         "typescript": "^7.1.1-rc",
         "vitest": "^5.1.2",
+      },
+      "peerDependencies": {
+        "better-auth": "^1.7.30",
       },
     },
     "packages/email": {
@@ -476,8 +476,6 @@
     "@kobalte/core": ["@kobalte/core@0.13.14", "", { "dependencies": { "@floating-ui/dom": "^1.5.1", "@internationalized/number": "^3.2.1", "@kobalte/utils": "^0.9.2", "@solid-primitives/props": "^3.1.8", "@solid-primitives/resize-observer": "^2.0.26", "solid-presence": "^0.2.0", "solid-prevent-scroll": "^0.1.11" }, "peerDependencies": { "solid-js": "^1.9.8" } }, "sha512-SBVB1lnvYbYt2x3t7fG0lo5fGLEbHQ6PII3NDPva8vD5e2v53On84ZVQiuIk0XI/55R4GQhden7Yem+R/XR8uQ=="],
 
     "@kobalte/utils": ["@kobalte/utils@0.9.2", "", { "dependencies": { "@solid-primitives/event-listener": "^2.2.14", "@solid-primitives/keyed": "^1.2.0", "@solid-primitives/map": "^0.4.7", "@solid-primitives/media": "^2.2.4", "@solid-primitives/props": "^3.1.8", "@solid-primitives/refs": "^1.0.5", "@solid-primitives/utils": "^6.2.1" }, "peerDependencies": { "solid-js": "^1.8.8" } }, "sha512-jRVXr+zsVHxzDXRoh+CDeXzvCsFJ6uiHhqqNQ26Cw9ZsZ3D6nqPUBt1gGVtj2ZPmRL3a9Uk1v8D1aJ8/I12Dow=="],
-
-    "@kubiks/otel-drizzle": ["@kubiks/otel-drizzle@2.1.0", "", { "peerDependencies": { "@opentelemetry/api": ">=1.9.0 <2.0.0", "drizzle-orm": ">=0.28.0" } }, "sha512-9UHb0od3jwa6zTWMyEYPIZcUq5PDaziCmQLMLakSK2zeqy12SFZ3SAGWXJTgEr8valn/Wa+DKVs+Z3aqKQUpvg=="],
 
     "@lukeed/ms": ["@lukeed/ms@2.0.2", "", {}, "sha512-9I2Zn6+NJLfaGoz9jN3lpwDgAYvfGeNYdbAIjJOqzs4Tpc+VU3Jqq4IofSUBKajiDS8k9fZIg18/z13mpk1bsA=="],
 
@@ -1012,6 +1010,22 @@
     "@repo/email": ["@repo/email@workspace:packages/email"],
 
     "@repo/shared": ["@repo/shared@workspace:packages/shared"],
+
+    "@reylosql/engine-darwin-arm64": ["@reylosql/engine-darwin-arm64@0.10.0", "", { "os": "darwin", "cpu": "arm64" }, "sha512-4FXURNIFWlGuTZ9+tnY3sKqmGmMtrXu5LVAtQgtkiBwtU+l+Ryv+xQPolbPki97kktNWGx25vSIRd/CtwDbByQ=="],
+
+    "@reylosql/engine-darwin-x64": ["@reylosql/engine-darwin-x64@0.10.0", "", { "os": "darwin", "cpu": "x64" }, "sha512-EvXsBicso2TyNvnB9xjlshw/W6I43emCUGkF08xLHjQ0c/uZHw8jyX34zMVYeZuaf8KS/iFtxBa3YJg5QuZotQ=="],
+
+    "@reylosql/engine-linux-arm64": ["@reylosql/engine-linux-arm64@0.10.0", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-HfPdFquZepnzr3SJGGEdjJjNR7g0EVec0HzB9ZCf+fST9enG2XM8QAAfwgIzHza+pAD7s4t8J/j/MLfA2crEzg=="],
+
+    "@reylosql/engine-linux-arm64-musl": ["@reylosql/engine-linux-arm64-musl@0.10.0", "", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-OL2MLLjeCy8eM3iAqxN9ik7ypkk8heRQSSXpH45sbulG9vsqDytIMA3LdDeMZqBGjEYlVfZZPm1qODbRrNOehw=="],
+
+    "@reylosql/engine-linux-x64": ["@reylosql/engine-linux-x64@0.10.0", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-P5srstMNTYfl+fLWS8K5FoRnbT27Ac4y3uAtnaFxOhPtle/I2FOS2r5IArjIWAJqjUkjOEH+XVyoNg0mjmFW6g=="],
+
+    "@reylosql/engine-linux-x64-musl": ["@reylosql/engine-linux-x64-musl@0.10.0", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-C56ApHJ4SDWhK4Ao3sGFyQ/yrfFLiF1alY66IquUi/O92tVBGrQHqGTfWT1sYak3nSQT/zWfxR3doGNy9NtpAg=="],
+
+    "@reylosql/engine-win32-arm64": ["@reylosql/engine-win32-arm64@0.10.0", "", { "os": "win32", "cpu": "arm64" }, "sha512-K8Ts3oOCckSzv7t48Ctsp+4O3o+xuJ2rmRmSKLZqjplUPstD1K9HLLMWl8QTNT5BZqyq7td0OWVokQ0moa8Z9Q=="],
+
+    "@reylosql/engine-win32-x64": ["@reylosql/engine-win32-x64@0.10.0", "", { "os": "win32", "cpu": "x64" }, "sha512-QXpfQsLyb4dKxaMaTaGesoA6gCDyAMFKew4M5EQ8x3igjsnoF/NzBB2tYHF45bp3fHxE8qbc+Cxj/ws2wzgPeA=="],
 
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.3.4", "", { "os": "android", "cpu": "arm" }, "sha512-xCW8CkL/ualx/SbYqeG9iK87lJCZGDQ0soE+kaORJ0Bd+pHALyE4qK7BStmEAyYWLEzZ3/biSIpA6/7GDFvzIg=="],
 
@@ -1567,10 +1581,6 @@
 
     "dotenv": ["dotenv@18.0.10", "", { "bin": { "dotenv": "dist/cli.cjs" } }, "sha512-89FAA1xchzK2mxVWdr5F/0rldwiueXs6zJM86rO66EzekR1iBdiXRthyG+m5GvkJaFH3C2LESzamTkgndmLT2A=="],
 
-    "drizzle-kit": ["drizzle-kit@1.0.0-rc.5", "", { "peerDependencies": { "drizzle-orm": ">=1.0.0-rc.5" }, "optionalPeers": ["drizzle-orm"], "bin": { "drizzle-kit": "bin.cjs" } }, "sha512-8glQN7iFK3e1aOIoRit1NtslcsqE/rnlqNw/1jUC5Ph4RFVh/E5Jricxd6Nu2ugj2HlFZlZ6O4006AwqJ9e24g=="],
-
-    "drizzle-orm": ["drizzle-orm@1.0.0-rc.5", "", { "peerDependencies": { "@aws-sdk/client-rds-data": ">=3", "@aws/aurora-dsql-node-postgres-connector": ">=0.1.9", "@aws/aurora-dsql-postgresjs-connector": ">=0.3.0", "@cloudflare/workers-types": ">=4", "@drizzle-team/minipg": ">=0.4.2", "@effect/sql-d1": ">=4.0.0", "@effect/sql-libsql": ">=4.0.0", "@effect/sql-mysql2": ">=4.0.0", "@effect/sql-pg": ">=4.0.0", "@effect/sql-pglite": ">=4.0.0", "@effect/sql-sqlite-bun": ">=4.0.0", "@effect/sql-sqlite-do": ">=4.0.0", "@effect/sql-sqlite-node": ">=4.0.0", "@effect/sql-sqlite-wasm": ">=4.0.0", "@electric-sql/pglite": ">=0.2.0", "@libsql/client": ">=0.10.0", "@libsql/client-wasm": ">=0.10.0", "@neondatabase/serverless": ">=0.10.0", "@op-engineering/op-sqlite": ">=17", "@opentelemetry/api": "^1.4.1", "@planetscale/database": ">=1.13", "@sinclair/typebox": ">=0.34.8", "@sqlitecloud/drivers": ">=1.0.653", "@tidbcloud/serverless": "*", "@tursodatabase/database": ">=0.7.1", "@tursodatabase/database-common": ">=0.7.1", "@tursodatabase/database-wasm": ">=0.7.1", "@tursodatabase/serverless": ">=1.4.0", "@tursodatabase/sync": ">=0.7.1", "@types/better-sqlite3": "*", "@types/mssql": "^9.1.4", "@types/pg": "*", "@types/sql.js": "*", "@upstash/redis": ">=1.34.7", "@vercel/postgres": ">=0.8.0", "@xata.io/client": "*", "arktype": ">=2.0.0", "better-sqlite3": ">=9.3.0", "bun-types": "*", "effect": ">=4.0.0", "expo-sqlite": ">=14.0.0", "mssql": "^11.0.1", "mysql2": ">=2", "pg": ">=8", "postgres": ">=3", "sql.js": ">=1", "sqlite3": ">=5", "typebox": ">=1.2.0", "valibot": ">=1.0.0-beta.7", "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["@aws-sdk/client-rds-data", "@aws/aurora-dsql-node-postgres-connector", "@aws/aurora-dsql-postgresjs-connector", "@cloudflare/workers-types", "@drizzle-team/minipg", "@effect/sql-d1", "@effect/sql-libsql", "@effect/sql-mysql2", "@effect/sql-pg", "@effect/sql-pglite", "@effect/sql-sqlite-bun", "@effect/sql-sqlite-do", "@effect/sql-sqlite-node", "@effect/sql-sqlite-wasm", "@electric-sql/pglite", "@libsql/client", "@libsql/client-wasm", "@neondatabase/serverless", "@op-engineering/op-sqlite", "@opentelemetry/api", "@planetscale/database", "@sinclair/typebox", "@sqlitecloud/drivers", "@tidbcloud/serverless", "@tursodatabase/database", "@tursodatabase/database-common", "@tursodatabase/database-wasm", "@tursodatabase/serverless", "@tursodatabase/sync", "@types/better-sqlite3", "@types/mssql", "@types/pg", "@types/sql.js", "@upstash/redis", "@vercel/postgres", "@xata.io/client", "arktype", "better-sqlite3", "bun-types", "effect", "expo-sqlite", "mssql", "mysql2", "pg", "postgres", "sql.js", "sqlite3", "typebox", "valibot", "zod"] }, "sha512-7BMYTsAZbQ9DcQCtLG4G202Hq6nc/e8o1EBKN6nBweRI8EGPFe/VdyvWQCsU9fuZSiRjNpELolUSi//JFBq+lw=="],
-
     "dts-resolver": ["dts-resolver@3.0.0", "", { "peerDependencies": { "oxc-resolver": ">=11.0.0" }, "optionalPeers": ["oxc-resolver"] }, "sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q=="],
 
     "dunder-proto": ["dunder-proto@1.0.1", "", { "dependencies": { "call-bind-apply-helpers": "^1.0.1", "es-errors": "^1.3.0", "gopd": "^1.2.0" } }, "sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A=="],
@@ -2095,8 +2105,6 @@
 
     "pg-connection-string": ["pg-connection-string@2.14.1", "", {}, "sha512-qR3kGNPBLpCNtz0evbKA0Y/MRFXwSSdT+pTJvYp/bXTcReZbvX1kzF0IyTc1QnxqF7AZbOeBhNL8R5mYQZV/MA=="],
 
-    "pg-error-enum": ["pg-error-enum@2.1.0", "", {}, "sha512-v9Rl2/+I3a2lQ1tYaoRAoSyr3vcAsXliO1k0BGaUxAYGerB4/wy5/0F/E6lzvUhrpoRJIjBX7xz/+d+1Epzwyw=="],
-
     "pg-int8": ["pg-int8@1.0.1", "", {}, "sha512-WCtabS6t3c8SkpDBUlb1kjOs7l66xsGdKpIPZsg4wR+B3+u9UAum2odSsF9tnvxg80h4ZxLWMy4pRjOsFIqQpw=="],
 
     "pg-pool": ["pg-pool@3.14.0", "", { "peerDependencies": { "pg": ">=8.0" } }, "sha512-gKtPkFdQPU3DksooVLi9LsjZxrsBUZIpa+7aVx+LV5pNh0KzP4Zleud2po+ConrxbuXGBJ6Hfer6hdgpIBpBaw=="],
@@ -2220,6 +2228,8 @@
     "retry-request": ["retry-request@9.1.0", "", { "dependencies": { "extend": "^3.0.2" } }, "sha512-FILyVbis+DTo3KRbtKceqpj1595wIF+XQFW/+AVOBdCQmxwNDgcNXXr2FNM0Ej2qD7zVXbJGfH7lo4jB0wwhKA=="],
 
     "reusify": ["reusify@1.1.0", "", {}, "sha512-g6QUff04oZpHs0eG5p83rFLhHeV00ug/Yf9nZM6fLeUrPguBTkTQOdpAWWspMh55TZfVQDPaN3NQJfbVRAxdIw=="],
+
+    "reylo": ["reylo@0.10.0", "", { "optionalDependencies": { "@reylosql/engine-darwin-arm64": "0.10.0", "@reylosql/engine-darwin-x64": "0.10.0", "@reylosql/engine-linux-arm64": "0.10.0", "@reylosql/engine-linux-arm64-musl": "0.10.0", "@reylosql/engine-linux-x64": "0.10.0", "@reylosql/engine-linux-x64-musl": "0.10.0", "@reylosql/engine-win32-arm64": "0.10.0", "@reylosql/engine-win32-x64": "0.10.0" }, "peerDependencies": { "effect": "^4.1.6", "slonik": ">=49.12.0" }, "optionalPeers": ["effect", "slonik"], "bin": { "reylo": "src/cli.js" } }, "sha512-SNb/blnwyLcWLeFJIBBy0bLunljEK9tDUcdgA6bEKf+tX/OyiiToCqCyXY3NhSKz+se1XMCGhk+cBJeyJFguow=="],
 
     "rimraf": ["rimraf@5.0.10", "", { "dependencies": { "glob": "^10.3.7" }, "bin": { "rimraf": "dist/esm/bin.mjs" } }, "sha512-l0OE8wL34P4nJH/H2ffoaniAokM2qSmrtXHmlpvYr5AVVX8msAyW0l8NVJFDxlSK4u3Uh/f41cQheDVdnYijwQ=="],
 

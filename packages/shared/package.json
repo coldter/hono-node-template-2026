@@ -9,7 +9,8 @@
     "./roles": "./src/roles.ts",
     "./pagination": "./src/pagination.ts",
     "./audit": "./src/audit.ts",
-    "./brand": "./src/brand.ts"
+    "./brand": "./src/brand.ts",
+    "./notifications": "./src/notifications.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

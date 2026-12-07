@@ -1,6 +1,12 @@
 import { faker } from "@faker-js/faker";
-import { auditLogs, users } from "@repo/db/schema";
+import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
+import {
+  bulkCreateAuditLogs,
+  hasAnyAuditLog,
+} from "@repo/db/queries/audit-logs";
+import { listAllUserIds } from "@repo/db/queries/users";
 import chalk from "chalk";
+import type { Json } from "reylo";
 
 import { db } from "@/db";
 import { env } from "@/env";
@@ -8,7 +14,6 @@ import { ACTOR_TYPES, AUDIT_EVENTS } from "@/modules/audit-logs/constants";
 import type {
   ActorType,
   AuditEventKey,
-  AuditLogMetadata,
   TargetType,
 } from "@/modules/audit-logs/types";
 
@@ -42,7 +47,9 @@ const getTargetTypeForEvent = (event: AuditEventKey): TargetType | null => {
   return null;
 };
 
-const generateMetadata = (event: AuditEventKey): AuditLogMetadata | null => {
+const generateMetadata = (
+  event: AuditEventKey
+): Record<string, Json> | null => {
   if (event === "user.updated") {
     return {
       changedFields: ["name", "email"],
@@ -85,15 +92,15 @@ export const auditLogsSeed = async () => {
     return;
   }
 
-  const existing = await db.select().from(auditLogs).limit(1);
+  const existing = await hasAnyAuditLog.run(db);
 
-  if (existing.length > 0) {
+  if (existing.hasAny) {
     console.warn("Audit logs table is not empty - skipping seed");
 
     return;
   }
 
-  const existingUsers = await db.select({ id: users.id }).from(users);
+  const existingUsers = await listAllUserIds.run(db);
   const userIds = existingUsers.map((u) => u.id);
 
   if (userIds.length === 0) {
@@ -113,9 +120,9 @@ export const auditLogsSeed = async () => {
           ? faker.helpers.arrayElement(userIds)
           : null,
       actorType,
-      createdAt: faker.date.recent({ days: 30 }),
+      createdAt: faker.date.recent({ days: 30 }).toISOString(),
       event,
-      id: faker.string.uuid(),
+      id: generatePrefixedCuid(ID_PREFIXES.auditLog),
       ipAddress: faker.internet.ipv4(),
       metadata: generateMetadata(event),
       targetId: targetType ? faker.string.uuid() : null,
@@ -124,9 +131,9 @@ export const auditLogsSeed = async () => {
     };
   });
 
-  entries.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  entries.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 
-  await db.insert(auditLogs).values(entries);
+  await bulkCreateAuditLogs.run(db, { rows: entries });
 
   console.info(
     `\n${chalk.greenBright.bold(SEED_COUNT)} audit log entries created.`

@@ -4,7 +4,7 @@ import {
   NOTIFICATION_PRIORITY,
   NOTIFICATION_STATUS,
   PUSH_PLATFORM,
-} from "@repo/db/schema";
+} from "@repo/shared/notifications";
 
 import {
   createPaginatedResponseSchema,

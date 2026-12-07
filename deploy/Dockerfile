@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # =============================================================================
-# Shared dependency stage
+# Shared dependency stage (Bun installs lockfile; musl matches Alpine runtime)
 # =============================================================================
 FROM oven/bun:1.4.5-alpine AS deps
 WORKDIR /app
@@ -16,9 +16,9 @@ COPY packages/authorization/package.json ./packages/authorization/
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
 
 # =============================================================================
-# Server target
+# Server target (Node.js 26 production runtime)
 # =============================================================================
-FROM oven/bun:1.4.5-alpine AS server
+FROM node:26-alpine AS server
 WORKDIR /app
 
 LABEL org.opencontainers.image.title="app-server" \
@@ -26,20 +26,29 @@ LABEL org.opencontainers.image.title="app-server" \
 
 ENV NODE_ENV=production
 
-COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/package.json ./
-
 COPY apps/server ./apps/server
 COPY packages/shared ./packages/shared
 COPY packages/email ./packages/email
 COPY packages/db ./packages/db
 COPY packages/authorization ./packages/authorization
-RUN rm -rf ./apps/server/node_modules ./packages/shared/node_modules ./packages/email/node_modules ./packages/db/node_modules ./packages/authorization/node_modules
 
-RUN addgroup --system --gid 1001 bunjs && \
-    adduser --system --uid 1001 --ingroup bunjs bunapp
+RUN rm -rf \
+      ./apps/server/node_modules \
+      ./packages/shared/node_modules \
+      ./packages/email/node_modules \
+      ./packages/db/node_modules \
+      ./packages/db/reylo/.cache \
+      ./packages/authorization/node_modules
 
-RUN chown -R bunapp:bunjs /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/apps/server/node_modules ./apps/server/node_modules
+COPY --from=deps /app/packages/shared/node_modules ./packages/shared/node_modules
+COPY --from=deps /app/packages/email/node_modules ./packages/email/node_modules
+COPY --from=deps /app/packages/db/node_modules ./packages/db/node_modules
+COPY --from=deps /app/packages/authorization/node_modules ./packages/authorization/node_modules
+
+RUN chown -R node:node /app
 
 WORKDIR /app/apps/server
 EXPOSE 3000
@@ -47,9 +56,9 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
   CMD wget -qO- http://localhost:3000/api/status || exit 1
 
-USER bunapp
+USER node
 
-CMD ["bun", "run", "src/index.ts"]
+CMD ["./node_modules/.bin/tsx", "--import", "reylo/register", "src/index.ts"]
 
 # =============================================================================
 # Web build stage (intermediate -- not a final target)

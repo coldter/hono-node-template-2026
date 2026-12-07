@@ -1,12 +1,11 @@
+export { camelToSnake, createPgBetterAuthAdapter } from "./better-auth-adapter";
+
 export {
-  createNodeDrizzleClient,
-  type DrizzleClient,
+  createPgPool,
+  type DbClient,
+  type DbPool,
   type Executor,
-  type Transaction,
+  withTransaction,
 } from "./client";
 
-export { createdAt, firstOrThrow, updatedAt } from "./helpers";
-
 export { generateIdForModel, generatePrefixedCuid, ID_PREFIXES } from "./ids";
-
-export * from "./schema";

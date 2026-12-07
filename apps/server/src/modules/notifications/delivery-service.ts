@@ -1,4 +1,5 @@
-import { notifications } from "@repo/db/schema";
+import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
+import { createNotification } from "@repo/db/queries/notifications";
 
 import { db } from "@/db";
 import { EVENTS, pushEvent } from "@/lib/events";
@@ -52,23 +53,16 @@ export const notificationDeliveryService = {
           notificationId?: string;
         }> => {
           try {
-            const [notification] = await db
-              .insert(notifications)
-              .values({
-                body: input.body,
-                channel,
-                priority,
-                props: input.props ?? null,
-                status: "pending",
-                subject: input.subject,
-                type: input.type,
-                userId: input.userId,
-              })
-              .returning();
-
-            if (!notification) {
-              return { channel };
-            }
+            const notification = await createNotification.run(db, {
+              body: input.body,
+              channel,
+              id: generatePrefixedCuid(ID_PREFIXES.notification),
+              priority,
+              props: input.props ?? null,
+              subject: input.subject,
+              type: input.type,
+              user_id: input.userId,
+            });
 
             if (isHatchetEnabled()) {
               const eventName =

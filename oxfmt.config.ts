@@ -7,7 +7,7 @@ const projectIgnores = [
   ".vscode/**",
   "**/api.gen/**",
   "**/openapi.cache.json",
-  "packages/db/src/migrations/**",
+  "packages/db/reylo/**",
 ];
 
 export default defineConfig({

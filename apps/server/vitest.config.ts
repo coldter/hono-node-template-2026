@@ -1,9 +1,11 @@
 import path from "node:path";
 
+import reylo from "reylo/vite";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   cacheDir: "node_modules/.vitest",
+  plugins: [reylo()],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
@@ -14,7 +16,7 @@ export default defineConfig({
       exclude: [
         "node_modules/",
         "tests/",
-        "../../packages/db/src/migrations/",
+        "../../packages/db/reylo/",
         "**/*.d.ts",
       ],
       provider: "v8",

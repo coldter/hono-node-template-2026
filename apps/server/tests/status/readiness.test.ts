@@ -3,7 +3,6 @@ import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import type { Executor } from "@/db";
 import { createStatusHandler } from "@/modules/status/handler";
 import { checkReadiness } from "@/modules/status/service";
 import type {
@@ -18,10 +17,6 @@ const readinessBodySchema = z.object({
   }),
   status: z.enum(["ok", "unavailable"]),
 });
-
-const fakeDatabase = (execute: () => Promise<void>): Executor =>
-  // SAFETY: the readiness probe only calls db.execute and awaits it, so the proxy answering every member with the probe is a complete double for that call path.
-  new Proxy({} as Executor, { get: () => execute });
 
 const redisDependencies = (options: {
   enabled: boolean;
@@ -39,7 +34,7 @@ const redisUnset = redisDependencies({
   ping: () => Promise.resolve("PONG"),
 });
 
-const databaseUp = () => fakeDatabase(() => Promise.resolve());
+const databaseUp = () => () => Promise.resolve();
 
 describe("GET /ready", () => {
   afterEach(() => {
@@ -59,18 +54,14 @@ describe("GET /ready", () => {
       },
       {
         dependencies: {
-          database: fakeDatabase(() =>
-            Promise.reject(new Error("connection refused"))
-          ),
+          database: () => Promise.reject(new Error("connection refused")),
           redis: redisUnset,
         },
         expected: { checks: { database: false, redis: null }, status: 503 },
       },
       {
         dependencies: {
-          database: fakeDatabase(() =>
-            delay(60_000, undefined, { ref: false })
-          ),
+          database: () => delay(60_000, undefined, { ref: false }),
           redis: redisUnset,
         },
         expected: { checks: { database: false, redis: null }, status: 503 },

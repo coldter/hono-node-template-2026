@@ -1,12 +1,15 @@
 import type {
-  Notification,
+  NotificationPreferenceRow,
+  NotificationRow,
+  PushTokenRow,
+} from "@repo/db/queries/notifications";
+import type {
   NotificationChannel,
-  NotificationPreference,
   NotificationPriority,
+  NotificationProps,
   NotificationStatus,
   PushPlatform,
-  PushToken,
-} from "@repo/db/schema";
+} from "@repo/shared/notifications";
 
 import type { PaginationQuery } from "@/utils/pagination";
 
@@ -15,11 +18,10 @@ import type { NotificationsSortColumn, NotificationType } from "./constants";
 export {
   type NotificationChannel,
   type NotificationPriority,
+  type NotificationProps,
   type NotificationStatus,
   type PushPlatform,
-} from "@repo/db/schema";
-
-export type NotificationProps = NonNullable<Notification["props"]>;
+} from "@repo/shared/notifications";
 
 export interface ListNotificationsQuery extends PaginationQuery {
   channel?: NotificationChannel;
@@ -63,7 +65,7 @@ export interface UpdatePreferencesInput {
   >;
 }
 
-export type NotificationRecord = Notification;
+export type NotificationRecord = NotificationRow;
 
 export interface NotificationSummary {
   body: string | null;
@@ -73,7 +75,7 @@ export interface NotificationSummary {
   id: string;
   isRead: boolean | null;
   priority: NotificationPriority;
-  props: NotificationProps | null;
+  props: NotificationRow["props"];
   readAt: string | null;
   sentAt: string | null;
   status: NotificationStatus;
@@ -81,7 +83,7 @@ export interface NotificationSummary {
   type: string;
 }
 
-export type PushTokenRecord = PushToken;
+export type PushTokenRecord = PushTokenRow;
 
 export interface PushTokenSummary {
   createdAt: string;
@@ -94,7 +96,7 @@ export interface PushTokenSummary {
   sessionId: string | null;
 }
 
-export type PreferencesRecord = NotificationPreference;
+export type PreferencesRecord = NotificationPreferenceRow;
 
 export interface PreferencesSummary {
   emailEnabled: boolean;

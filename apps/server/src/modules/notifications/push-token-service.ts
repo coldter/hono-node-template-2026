@@ -1,5 +1,12 @@
-import { pushTokens } from "@repo/db/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
+import {
+  createPushToken,
+  deactivatePushToken,
+  deletePushTokenByToken,
+  getPushTokenByToken,
+  listActivePushTokens,
+  updatePushToken,
+} from "@repo/db/queries/notifications";
 import { HTTPException } from "hono/http-exception";
 
 import { db } from "@/db";
@@ -7,41 +14,88 @@ import type { Executor } from "@/db";
 
 import type { PushTokenRecord, RegisterPushTokenInput } from "./types";
 
-export const notificationPushTokenService = {
+export interface PushTokenStore {
+  create: (
+    executor: Executor,
+    params: {
+      id: string;
+      user_id: string;
+      session_id: string | null;
+      token: string;
+      platform: RegisterPushTokenInput["platform"];
+      device_id: string | null;
+      device_name: string | null;
+    }
+  ) => Promise<PushTokenRecord>;
+  deactivate: (
+    executor: Executor,
+    params: { id: string; user_id: string }
+  ) => Promise<{ id: string } | null>;
+  deleteByToken: (
+    executor: Executor,
+    params: { token: string }
+  ) => Promise<{ id: string } | null>;
+  findByToken: (
+    executor: Executor,
+    params: { token: string }
+  ) => Promise<PushTokenRecord | null>;
+  listActive: (
+    executor: Executor,
+    params: { user_id: string }
+  ) => Promise<PushTokenRecord[]>;
+  update: (
+    executor: Executor,
+    params: {
+      id: string;
+      user_id: string;
+      session_id: string | null;
+      platform: RegisterPushTokenInput["platform"];
+      device_id: string | null;
+      device_name: string | null;
+    }
+  ) => Promise<PushTokenRecord | null>;
+}
+
+const defaultStore: PushTokenStore = {
+  create: (executor, params) => createPushToken.run(executor, params),
+  deactivate: (executor, params) => deactivatePushToken.run(executor, params),
+  deleteByToken: (executor, params) =>
+    deletePushTokenByToken.run(executor, params),
+  findByToken: (executor, params) => getPushTokenByToken.run(executor, params),
+  listActive: (executor, params) => listActivePushTokens.run(executor, params),
+  update: (executor, params) => updatePushToken.run(executor, params),
+};
+
+export const createNotificationPushTokenService = (
+  store: PushTokenStore = defaultStore
+) => ({
   async deactivatePushToken(
     tokenId: string,
     userId: string,
     executor: Executor = db
   ): Promise<boolean> {
-    const result = await executor
-      .update(pushTokens)
-      .set({ isActive: false })
-      .where(and(eq(pushTokens.id, tokenId), eq(pushTokens.userId, userId)))
-      .returning({ id: pushTokens.id });
+    const result = await store.deactivate(executor, {
+      id: tokenId,
+      user_id: userId,
+    });
 
-    return result.length > 0;
+    return result !== null;
   },
 
   async deletePushTokenByToken(
     token: string,
     executor: Executor = db
   ): Promise<boolean> {
-    const result = await executor
-      .delete(pushTokens)
-      .where(eq(pushTokens.token, token))
-      .returning({ id: pushTokens.id });
+    const result = await store.deleteByToken(executor, { token });
 
-    return result.length > 0;
+    return result !== null;
   },
+
   listPushTokens(
     userId: string,
     executor: Executor = db
   ): Promise<PushTokenRecord[]> {
-    return executor
-      .select()
-      .from(pushTokens)
-      .where(and(eq(pushTokens.userId, userId), eq(pushTokens.isActive, true)))
-      .orderBy(desc(pushTokens.createdAt));
+    return store.listActive(executor, { user_id: userId });
   },
 
   async registerPushToken(
@@ -50,11 +104,7 @@ export const notificationPushTokenService = {
     input: RegisterPushTokenInput,
     executor: Executor = db
   ): Promise<PushTokenRecord> {
-    const [existing] = await executor
-      .select()
-      .from(pushTokens)
-      .where(eq(pushTokens.token, input.token))
-      .limit(1);
+    const existing = await store.findByToken(executor, { token: input.token });
 
     if (existing && existing.userId !== userId) {
       throw new HTTPException(409, {
@@ -63,40 +113,29 @@ export const notificationPushTokenService = {
     }
 
     if (existing) {
-      const [updated] = await executor
-        .update(pushTokens)
-        .set({
-          deviceId: input.deviceId ?? existing.deviceId,
-          deviceName: input.deviceName ?? existing.deviceName,
-          isActive: true,
-          lastUsedAt: new Date(),
-          platform: input.platform,
-          sessionId,
-          userId,
-        })
-        .where(eq(pushTokens.id, existing.id))
-        .returning();
+      const updated = await store.update(executor, {
+        device_id: input.deviceId ?? null,
+        device_name: input.deviceName ?? null,
+        id: existing.id,
+        platform: input.platform,
+        session_id: sessionId,
+        user_id: userId,
+      });
 
       return updated ?? existing;
     }
 
-    const [newToken] = await executor
-      .insert(pushTokens)
-      .values({
-        deviceId: input.deviceId ?? null,
-        deviceName: input.deviceName ?? null,
-        isActive: true,
-        platform: input.platform,
-        sessionId,
-        token: input.token,
-        userId,
-      })
-      .returning();
-
-    if (!newToken) {
-      throw new Error("Failed to create push token");
-    }
-
-    return newToken;
+    return store.create(executor, {
+      device_id: input.deviceId ?? null,
+      device_name: input.deviceName ?? null,
+      id: generatePrefixedCuid(ID_PREFIXES.pushToken),
+      platform: input.platform,
+      session_id: sessionId,
+      token: input.token,
+      user_id: userId,
+    });
   },
-};
+});
+
+export const notificationPushTokenService =
+  createNotificationPushTokenService();

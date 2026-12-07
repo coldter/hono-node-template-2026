@@ -8,12 +8,13 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**"],
-      "env": ["VITE_*", "NODE_ENV"]
+      "env": ["VITE_*", "NODE_ENV", "DATABASE_URL"]
     },
     "typecheck": {
       "dependsOn": ["^typecheck"],
       "inputs": ["$TURBO_DEFAULT$", "tsconfig*.json", "../../tsconfig*.json"],
-      "outputs": []
+      "outputs": [],
+      "env": ["DATABASE_URL"]
     },
     "storybook": {
       "cache": false,
@@ -37,7 +38,7 @@
       "cache": false,
       "env": ["DATABASE_URL", "DATABASE_TEST_URL"]
     },
-    "db:studio": {
+    "db:play": {
       "cache": false,
       "persistent": true,
       "env": ["DATABASE_URL", "DATABASE_TEST_URL"]
@@ -46,7 +47,27 @@
       "cache": false,
       "env": ["DATABASE_URL", "DATABASE_TEST_URL"]
     },
-    "db:generate": {
+    "db:migrate:dev": {
+      "cache": false,
+      "env": ["DATABASE_URL", "DATABASE_TEST_URL"]
+    },
+    "db:migrate:dry-run": {
+      "cache": false,
+      "env": ["DATABASE_URL", "DATABASE_TEST_URL"]
+    },
+    "db:migrate:status": {
+      "cache": false,
+      "env": ["DATABASE_URL", "DATABASE_TEST_URL"]
+    },
+    "db:reset": {
+      "cache": false,
+      "env": ["DATABASE_URL", "DATABASE_TEST_URL"]
+    },
+    "db:lint": {
+      "cache": false,
+      "env": ["DATABASE_URL", "DATABASE_TEST_URL"]
+    },
+    "db:seed": {
       "cache": false,
       "env": ["DATABASE_URL", "DATABASE_TEST_URL"]
     },
@@ -67,16 +88,16 @@
     },
     "test": {
       "cache": false,
-      "env": ["DATABASE_TEST_URL"]
+      "env": ["DATABASE_URL", "DATABASE_TEST_URL"]
     },
     "test:watch": {
       "cache": false,
       "persistent": true,
-      "env": ["DATABASE_TEST_URL"]
+      "env": ["DATABASE_URL", "DATABASE_TEST_URL"]
     },
     "test:coverage": {
       "cache": false,
-      "env": ["DATABASE_TEST_URL"]
+      "env": ["DATABASE_URL", "DATABASE_TEST_URL"]
     }
   }
 }

@@ -21,16 +21,14 @@ export const formatNotificationSummary = (
   return {
     body: notification.body,
     channel: notification.channel,
-    createdAt: notification.createdAt.toISOString(),
-    deliveredAt: notification.deliveredAt?.toISOString() ?? null,
+    createdAt: notification.createdAt,
+    deliveredAt: notification.deliveredAt,
     id: notification.id,
     isRead: isReadTrackable ? notification.readAt !== null : null,
     priority: notification.priority,
     props: notification.props,
-    readAt: isReadTrackable
-      ? (notification.readAt?.toISOString() ?? null)
-      : null,
-    sentAt: notification.sentAt?.toISOString() ?? null,
+    readAt: isReadTrackable ? notification.readAt : null,
+    sentAt: notification.sentAt,
     status: notification.status,
     subject: notification.subject,
     type: notification.type,
@@ -40,12 +38,12 @@ export const formatNotificationSummary = (
 export const formatPushTokenSummary = (
   token: PushTokenRecord
 ): PushTokenSummary => ({
-  createdAt: token.createdAt.toISOString(),
+  createdAt: token.createdAt,
   deviceId: token.deviceId,
   deviceName: token.deviceName,
   id: token.id,
   isActive: token.isActive,
-  lastUsedAt: token.lastUsedAt?.toISOString() ?? null,
+  lastUsedAt: token.lastUsedAt,
   platform: token.platform,
   sessionId: token.sessionId,
 });

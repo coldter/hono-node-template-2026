@@ -1,27 +1,14 @@
-import type { instrumentDrizzleClient as InstrumentDrizzleClient } from "@kubiks/otel-drizzle";
-import { createNodeDrizzleClient } from "@repo/db";
-import type { DrizzleClient } from "@repo/db";
-import type { Pool } from "pg";
+import { createPgPool } from "@repo/db/client";
+import type { DbPool } from "@repo/db/client";
 
 import { env } from "@/env";
 import { logger } from "@/lib/logger";
-import { DrizzleLogger } from "@/lib/logger-drizzle";
 import { registerDbPoolGauges } from "@/lib/metrics";
-import { OTEL_ENABLED } from "@/lib/otel-config";
+import { registerReyloObservability } from "@/lib/reylo-observability";
 
-let instrumentDrizzleClient: typeof InstrumentDrizzleClient | undefined;
+export { type Executor, withTransaction } from "@repo/db/client";
 
-if (OTEL_ENABLED) {
-  ({ instrumentDrizzleClient } = await import("@kubiks/otel-drizzle"));
-}
-
-type DBCore = DrizzleClient;
-
-export type DB = DBCore & {
-  $client: Pool;
-};
-
-export type { Executor } from "@repo/db/client";
+export type DB = DbPool;
 
 export const isDbSkipped =
   env.SKIP_DB ||
@@ -40,38 +27,27 @@ const initializeDb = (): DB => {
       ? env.DATABASE_TEST_URL
       : env.DATABASE_URL;
 
-  // SAFETY: a PoolConfig connection means drizzle creates and owns the pg Pool exposed as $client, never a checked-out client.
-  const client = createNodeDrizzleClient(
-    {
-      connectionString,
-      connectionTimeoutMillis: 10_000,
-      idle_in_transaction_session_timeout: 30_000,
-      idleTimeoutMillis: 30_000,
-      max: env.DB_POOL_MAX,
-      min: 0,
+  const pool = createPgPool({
+    connectionString,
+    connectionTimeoutMillis: 10_000,
+    idle_in_transaction_session_timeout: 30_000,
+    idleTimeoutMillis: 30_000,
+    max: env.DB_POOL_MAX,
+    min: 0,
+    statement_timeout: 30_000,
+  });
 
-      statement_timeout: 30_000,
-    },
-    new DrizzleLogger()
-  ) as DB;
-
-  client.$client.on("error", (error) => {
+  pool.on("error", (error) => {
     logger.error("Postgres pool idle client error", {
       message: error.message,
       stack: error.stack,
     });
   });
 
-  if (OTEL_ENABLED && instrumentDrizzleClient) {
-    instrumentDrizzleClient(client, {
-      captureQueryText: true,
-      tracerName: "db-drizzle",
-    });
-  }
+  registerReyloObservability();
+  registerDbPoolGauges(pool);
 
-  registerDbPoolGauges(client.$client);
-
-  return client;
+  return pool;
 };
 
 export const db: DB = initializeDb();
@@ -81,5 +57,5 @@ export const closeDb = async (): Promise<void> => {
     return;
   }
 
-  await db.$client.end();
+  await db.end();
 };

@@ -1,11 +1,11 @@
 # Server Tests
 
-Vitest tests for the Hono API. The default suite runs without Postgres (SKIP_DB=true).
+Vitest tests for the Hono API. Unit tests run with `SKIP_DB=true` (while Reylo's Vite plugin still compiles `.sql` imports against `DATABASE_URL` or `packages/db/reylo/.cache`).
 
-Database-backed tests need DATABASE_TEST_URL and a pushed schema:
+Database-backed tests in `@repo/db` run when `DATABASE_TEST_URL` or `DATABASE_URL` points to a migrated database:
 
 ```bash
-DATABASE_URL=<test-db-url> bun run db:push
+DATABASE_URL=<test-db-url> bun run db:migrate
 bun run test
 ```
 

@@ -1,8 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
 
-import { sql } from "drizzle-orm";
-
-import type { Executor } from "@/db";
 import { logger } from "@/lib/logger";
 
 export interface ReadinessChecks {
@@ -17,7 +14,7 @@ export interface ReadinessRedis {
 }
 
 export interface ReadinessDependencies {
-  database: Executor | null;
+  database: (() => Promise<void>) | null;
   redis: ReadinessRedis;
 }
 
@@ -43,15 +40,15 @@ const withProbeTimeout = async <T>(
 };
 
 const probeDatabase = async (
-  db: Executor | null,
+  probe: (() => Promise<void>) | null,
   timeoutMs: number
 ): Promise<boolean> => {
-  if (db === null) {
+  if (probe === null) {
     return true;
   }
 
   try {
-    await withProbeTimeout(db.execute(sql`SELECT 1`), timeoutMs);
+    await withProbeTimeout(probe(), timeoutMs);
 
     return true;
   } catch (error) {

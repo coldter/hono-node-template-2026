@@ -1,100 +1,132 @@
-import { auditLogs } from "@repo/db/schema";
-import { and, count, eq, gte, lte, sql } from "drizzle-orm";
-import type { SQL } from "drizzle-orm";
+import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
+import {
+  countAuditLogs,
+  createAuditLog,
+  listAuditLogs,
+} from "@repo/db/queries/audit-logs";
+import type { Json } from "reylo";
 
 import { db } from "@/db";
 import type { Executor } from "@/db";
 import type {
+  AuditLogMetadata,
   CreateAuditLogInput,
   FindAuditLogsQuery,
 } from "@/modules/audit-logs/types";
 import {
-  buildOrderBy,
   createPaginatedResponse,
   getPaginationParams,
 } from "@/utils/pagination";
 
-const ALLOWED_SORT_COLUMNS = {
-  actorType: auditLogs.actorType,
-  createdAt: auditLogs.createdAt,
-  event: auditLogs.event,
-  ipAddress: auditLogs.ipAddress,
-  targetType: auditLogs.targetType,
-} as const;
+const AUDIT_SORT_COLUMNS = [
+  "actorType",
+  "createdAt",
+  "event",
+  "ipAddress",
+  "targetType",
+] as const;
+
+type AuditSortColumn = (typeof AUDIT_SORT_COLUMNS)[number];
+
+const VALID_AUDIT_SORTS = new Set<string>(AUDIT_SORT_COLUMNS);
+
+const toAuditSort = (sort: string | undefined): AuditSortColumn | undefined => {
+  if (sort !== undefined && VALID_AUDIT_SORTS.has(sort)) {
+    // SAFETY: VALID_AUDIT_SORTS contains exactly the union values of AuditSortColumn.
+    return sort as AuditSortColumn;
+  }
+
+  return undefined;
+};
+
+const toJsonObject = (
+  value: AuditLogMetadata | undefined
+): Record<string, Json> | null => {
+  if (value === undefined) {
+    return null;
+  }
+
+  // SAFETY: AuditLogMetadata values are JSON-serializable scalars, arrays, and FieldChange records.
+  return value as Record<string, Json>;
+};
 
 export const auditLogService = {
-  async create(input: CreateAuditLogInput, executor: Executor = db) {
-    const [log] = await executor
-      .insert(auditLogs)
-      .values({
-        actorId: input.actorId,
-        actorType: input.actorType ?? "user",
-        event: input.event,
-        ipAddress: input.ipAddress,
-        metadata: input.metadata,
-        targetId: input.targetId,
-        targetType: input.targetType,
-        userAgent: input.userAgent,
-      })
-      .returning();
-
-    return log;
+  create(input: CreateAuditLogInput, executor: Executor = db) {
+    return createAuditLog.run(executor, {
+      actor_id: input.actorId ?? null,
+      actor_type: input.actorType ?? "user",
+      event: input.event,
+      id: generatePrefixedCuid(ID_PREFIXES.auditLog),
+      ip_address: input.ipAddress ?? null,
+      metadata: toJsonObject(input.metadata),
+      target_id: input.targetId ?? null,
+      target_type: input.targetType ?? null,
+      user_agent: input.userAgent ?? null,
+    });
   },
 
   async find(query: FindAuditLogsQuery) {
     const { event, actorId, targetId, targetType, startDate, endDate } = query;
     const { perPage, offset, sort, order } = getPaginationParams(query);
 
-    const conditions: SQL[] = [];
+    type CountFilters = Parameters<typeof countAuditLogs.run>[1]["filters"];
+
+    type ListFilters = Parameters<typeof listAuditLogs.run>[1]["filters"];
+
+    const filterBase: CountFilters = {};
 
     if (event) {
       if (event.endsWith(".*")) {
-        const prefix = event.slice(0, -1);
-        conditions.push(sql`${auditLogs.event} LIKE ${`${prefix}%`}`);
+        filterBase.eventPrefix = event.slice(0, -1);
       } else {
-        conditions.push(sql`${auditLogs.event} = ${event}`);
+        filterBase.eventExact = event;
       }
     }
 
     if (actorId) {
-      conditions.push(eq(auditLogs.actorId, actorId));
+      filterBase.actorId = actorId;
     }
 
     if (targetId) {
-      conditions.push(eq(auditLogs.targetId, targetId));
+      filterBase.targetId = targetId;
     }
 
     if (targetType) {
-      conditions.push(eq(auditLogs.targetType, targetType));
+      filterBase.targetType = targetType;
     }
 
     if (startDate) {
-      conditions.push(gte(auditLogs.createdAt, new Date(startDate)));
+      filterBase.startDate = startDate;
     }
 
     if (endDate) {
-      conditions.push(lte(auditLogs.createdAt, new Date(endDate)));
+      filterBase.endDate = endDate;
     }
 
-    const where = conditions.length > 0 ? and(...conditions) : undefined;
+    const listFilters: ListFilters = {
+      ...filterBase,
+      order,
+    };
 
-    const [data, [countResult]] = await Promise.all([
-      db
-        .select()
-        .from(auditLogs)
-        .where(where)
-        .orderBy(
-          buildOrderBy(ALLOWED_SORT_COLUMNS, sort, order, auditLogs.createdAt)
-        )
-        .limit(perPage)
-        .offset(offset),
-      db.select({ total: count() }).from(auditLogs).where(where),
+    const validatedSort = toAuditSort(sort);
+
+    if (validatedSort) {
+      listFilters.sort = validatedSort;
+    }
+
+    const [data, countResult] = await Promise.all([
+      listAuditLogs.run(db, {
+        filters: listFilters,
+        limit: perPage,
+        offset,
+      }),
+      countAuditLogs.run(db, { filters: filterBase }),
     ]);
 
     return createPaginatedResponse({
       data,
       query,
-      total: countResult?.total ?? 0,
+      total: countResult.total,
     });
   },
 };

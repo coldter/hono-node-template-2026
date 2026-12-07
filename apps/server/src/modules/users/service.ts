@@ -1,10 +1,21 @@
-import { firstOrThrow } from "@repo/db";
-import { accounts, sessions, users } from "@repo/db/schema";
-import { and, arrayContains, count, eq, ilike, or } from "drizzle-orm";
-import type { SQL } from "drizzle-orm";
+import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
+import { deleteSessionsByUser } from "@repo/db/queries/auth";
+import {
+  activateUser,
+  countUsers,
+  createCredentialAccount,
+  createUser,
+  deactivateUser,
+  getAccountSummaryById,
+  getUserById,
+  listUsers,
+  unlockUser,
+  updateUserName,
+  updateUserRoles,
+} from "@repo/db/queries/users";
 import { HTTPException } from "hono/http-exception";
 
-import { db } from "@/db";
+import { db, withTransaction } from "@/db";
 import type { Executor } from "@/db";
 import type { AuditContext } from "@/lib/audit-context";
 import { AUDIT_EVENTS, TARGET_TYPES } from "@/modules/audit-logs/constants";
@@ -12,12 +23,11 @@ import { auditLogService } from "@/modules/audit-logs/service";
 import type { AuditLogMetadata } from "@/modules/audit-logs/types";
 import { hashPassword } from "@/modules/auth/helpers/argon2id";
 import {
-  buildOrderBy,
   createPaginatedResponse,
   getPaginationParams,
 } from "@/utils/pagination";
 
-import { USER_STATUS, USERS_SORT_COLUMNS } from "./constants";
+import { USERS_SORT_COLUMNS } from "./constants";
 import { UserNotFoundError } from "./errors";
 import { createChangeMetadata } from "./helpers";
 import type {
@@ -28,6 +38,20 @@ import type {
   UserRecord,
 } from "./types";
 
+type UserSortColumn =
+  (typeof USERS_SORT_COLUMNS)[keyof typeof USERS_SORT_COLUMNS];
+
+const VALID_USER_SORTS = new Set<string>(Object.values(USERS_SORT_COLUMNS));
+
+const toUserSort = (sort: string | undefined): UserSortColumn | undefined => {
+  if (sort !== undefined && VALID_USER_SORTS.has(sort)) {
+    // SAFETY: VALID_USER_SORTS contains exactly the union values of UserSortColumn.
+    return sort as UserSortColumn;
+  }
+
+  return undefined;
+};
+
 export const userService = {
   async activate(
     id: string,
@@ -35,19 +59,10 @@ export const userService = {
     auditContext: AuditContext,
     executor: Executor = db
   ): Promise<void> {
-    await executor.transaction(async (tx) => {
-      const updatedUsers = await tx
-        .update(users)
-        .set({
-          deactivatedAt: null,
-          deactivatedBy: null,
-          deactivatedReason: null,
-          status: USER_STATUS.ACTIVE,
-        })
-        .where(eq(users.id, id))
-        .returning({ id: users.id });
+    await withTransaction(executor, async (tx) => {
+      const updated = await activateUser.run(tx, { id });
 
-      if (updatedUsers.length === 0) {
+      if (!updated) {
         throw new UserNotFoundError(id);
       }
 
@@ -75,27 +90,20 @@ export const userService = {
     const hashedPassword = await hashPassword(input.password);
     const email = input.email.trim().toLowerCase();
 
-    return executor.transaction(async (tx) => {
-      const user = firstOrThrow(
-        await tx
-          .insert(users)
-          .values({
-            email,
-            emailVerified: false,
-            failedLoginAttempts: 0,
-            name: input.name,
-            roleSlugs: input.roleSlugs,
-            status: USER_STATUS.ACTIVE,
-          })
-          .returning(),
-        "Failed to create user"
-      );
+    return withTransaction(executor, async (tx) => {
+      const user = await createUser.run(tx, {
+        email,
+        email_verified: false,
+        id: generatePrefixedCuid(ID_PREFIXES.user),
+        name: input.name,
+        role_slugs: input.roleSlugs,
+      });
 
-      await tx.insert(accounts).values({
-        accountId: user.id,
+      await createCredentialAccount.run(tx, {
+        account_id: user.id,
+        id: generatePrefixedCuid(ID_PREFIXES.account),
         password: hashedPassword,
-        providerId: "credential",
-        userId: user.id,
+        user_id: user.id,
       });
 
       await auditLogService.create(
@@ -127,23 +135,18 @@ export const userService = {
     auditContext: AuditContext,
     executor: Executor = db
   ): Promise<void> {
-    await executor.transaction(async (tx) => {
-      const updatedUsers = await tx
-        .update(users)
-        .set({
-          deactivatedAt: new Date(),
-          deactivatedBy: actorId,
-          deactivatedReason: reason,
-          status: USER_STATUS.INACTIVE,
-        })
-        .where(eq(users.id, id))
-        .returning({ id: users.id });
+    await withTransaction(executor, async (tx) => {
+      const updated = await deactivateUser.run(tx, {
+        actor_id: actorId,
+        id,
+        reason,
+      });
 
-      if (updatedUsers.length === 0) {
+      if (!updated) {
         throw new UserNotFoundError(id);
       }
 
-      await tx.delete(sessions).where(eq(sessions.userId, id));
+      await deleteSessionsByUser.run(tx, { user_id: id });
 
       await auditLogService.create(
         {
@@ -160,121 +163,66 @@ export const userService = {
       );
     });
   },
+
   async find(query: ListUsersQuery) {
     const { search, status, role } = query;
     const { perPage, offset, sort, order } = getPaginationParams(query);
 
-    const conditions: SQL[] = [];
+    type CountFilters = Parameters<typeof countUsers.run>[1]["filters"];
+
+    type ListFilters = Parameters<typeof listUsers.run>[1]["filters"];
+
+    const filterBase: CountFilters = {};
 
     if (search) {
-      const searchPattern = `%${search}%`;
-      const nameMatch = ilike(users.name, searchPattern);
-      const emailMatch = ilike(users.email, searchPattern);
-      const searchCondition = or(nameMatch, emailMatch);
-
-      if (searchCondition) {
-        conditions.push(searchCondition);
-      }
+      filterBase.search = search;
     }
 
     if (status) {
-      conditions.push(eq(users.status, status));
+      filterBase.status = status;
     }
 
     if (role) {
-      conditions.push(arrayContains(users.roleSlugs, [role]));
+      filterBase.role = role;
     }
 
-    const where = conditions.length > 0 ? and(...conditions) : undefined;
-
-    const sortColumnMap = {
-      [USERS_SORT_COLUMNS.name]: users.name,
-      [USERS_SORT_COLUMNS.email]: users.email,
-      [USERS_SORT_COLUMNS.status]: users.status,
-      [USERS_SORT_COLUMNS.createdAt]: users.createdAt,
-      [USERS_SORT_COLUMNS.updatedAt]: users.updatedAt,
+    const listFilters: ListFilters = {
+      ...filterBase,
+      order,
     };
 
-    const [data, [countResult]] = await Promise.all([
-      db
-        .select({
-          createdAt: users.createdAt,
-          email: users.email,
-          emailVerified: users.emailVerified,
-          id: users.id,
-          image: users.image,
-          name: users.name,
-          roleSlugs: users.roleSlugs,
-          status: users.status,
-          updatedAt: users.updatedAt,
-        })
-        .from(users)
-        .where(where)
-        .orderBy(buildOrderBy(sortColumnMap, sort, order, users.createdAt))
-        .limit(perPage)
-        .offset(offset),
-      db.select({ total: count() }).from(users).where(where),
+    const validatedSort = toUserSort(sort);
+
+    if (validatedSort) {
+      listFilters.sort = validatedSort;
+    }
+
+    const [data, countResult] = await Promise.all([
+      listUsers.run(db, {
+        filters: listFilters,
+        limit: perPage,
+        offset,
+      }),
+      countUsers.run(db, { filters: filterBase }),
     ]);
 
     return createPaginatedResponse({
       data,
       query,
-      total: countResult?.total ?? 0,
+      total: countResult.total,
     });
   },
 
-  async findAccountSummaryById(id: string) {
-    const [user] = await db
-      .select({
-        createdAt: users.createdAt,
-        email: users.email,
-        emailVerified: users.emailVerified,
-        id: users.id,
-        image: users.image,
-        name: users.name,
-        onboardingCompletedAt: users.onboardingCompletedAt,
-        updatedAt: users.updatedAt,
-      })
-      .from(users)
-      .where(eq(users.id, id))
-      .limit(1);
-
-    return user ?? null;
+  findAccountSummaryById(id: string) {
+    return getAccountSummaryById.run(db, { id });
   },
 
-  async findById(id: string): Promise<UserRecord | null> {
-    const [user] = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, id))
-      .limit(1);
-
-    return user ?? null;
+  findById(id: string): Promise<UserRecord | null> {
+    return getUserById.run(db, { id });
   },
 
-  async findDetailById(id: string) {
-    const [user] = await db
-      .select({
-        createdAt: users.createdAt,
-        deactivatedAt: users.deactivatedAt,
-        deactivatedBy: users.deactivatedBy,
-        deactivatedReason: users.deactivatedReason,
-        email: users.email,
-        emailVerified: users.emailVerified,
-        failedLoginAttempts: users.failedLoginAttempts,
-        id: users.id,
-        image: users.image,
-        lockedUntil: users.lockedUntil,
-        name: users.name,
-        roleSlugs: users.roleSlugs,
-        status: users.status,
-        updatedAt: users.updatedAt,
-      })
-      .from(users)
-      .where(eq(users.id, id))
-      .limit(1);
-
-    return user ?? null;
+  findDetailById(id: string): Promise<UserRecord | null> {
+    return getUserById.run(db, { id });
   },
 
   async unlock(
@@ -283,18 +231,10 @@ export const userService = {
     auditContext: AuditContext,
     executor: Executor = db
   ): Promise<void> {
-    await executor.transaction(async (tx) => {
-      const updatedUsers = await tx
-        .update(users)
-        .set({
-          failedLoginAttempts: 0,
-          lockedUntil: null,
-          status: USER_STATUS.ACTIVE,
-        })
-        .where(eq(users.id, id))
-        .returning({ id: users.id });
+    await withTransaction(executor, async (tx) => {
+      const updated = await unlockUser.run(tx, { id });
 
-      if (updatedUsers.length === 0) {
+      if (!updated) {
         throw new UserNotFoundError(id);
       }
 
@@ -320,42 +260,21 @@ export const userService = {
     auditContext: AuditContext,
     executor: Executor = db
   ): Promise<UserRecord> {
-    return executor.transaction(async (tx) => {
-      const [existing] = await tx
-        .select({ name: users.name })
-        .from(users)
-        .where(eq(users.id, id))
-        .limit(1);
+    return withTransaction(executor, async (tx) => {
+      const existing = await getUserById.run(tx, { id });
 
       if (!existing) {
         throw new UserNotFoundError(id);
       }
 
-      const updatedUser = firstOrThrow(
-        await tx
-          .update(users)
-          .set({
-            ...(input.name !== undefined && { name: input.name }),
-          })
-          .where(eq(users.id, id))
-          .returning({
-            createdAt: users.createdAt,
-            deactivatedAt: users.deactivatedAt,
-            deactivatedBy: users.deactivatedBy,
-            deactivatedReason: users.deactivatedReason,
-            email: users.email,
-            emailVerified: users.emailVerified,
-            failedLoginAttempts: users.failedLoginAttempts,
-            id: users.id,
-            image: users.image,
-            lockedUntil: users.lockedUntil,
-            name: users.name,
-            roleSlugs: users.roleSlugs,
-            status: users.status,
-            updatedAt: users.updatedAt,
-          }),
-        "Failed to update user"
-      );
+      const updatedUser = await updateUserName.run(tx, {
+        id,
+        name: input.name ?? null,
+      });
+
+      if (!updatedUser) {
+        throw new UserNotFoundError(id);
+      }
 
       const metadata = createChangeMetadata({ name: existing.name }, input, [
         "name",
@@ -392,40 +311,21 @@ export const userService = {
       throw new HTTPException(403, { message: "Forbidden" });
     }
 
-    return executor.transaction(async (tx) => {
-      const [existing] = await tx
-        .select({ roleSlugs: users.roleSlugs })
-        .from(users)
-        .where(eq(users.id, id))
-        .limit(1);
+    return withTransaction(executor, async (tx) => {
+      const existing = await getUserById.run(tx, { id });
 
       if (!existing) {
         throw new UserNotFoundError(id);
       }
 
-      const updatedUser = firstOrThrow(
-        await tx
-          .update(users)
-          .set({ roleSlugs: input.roleSlugs })
-          .where(eq(users.id, id))
-          .returning({
-            createdAt: users.createdAt,
-            deactivatedAt: users.deactivatedAt,
-            deactivatedBy: users.deactivatedBy,
-            deactivatedReason: users.deactivatedReason,
-            email: users.email,
-            emailVerified: users.emailVerified,
-            failedLoginAttempts: users.failedLoginAttempts,
-            id: users.id,
-            image: users.image,
-            lockedUntil: users.lockedUntil,
-            name: users.name,
-            roleSlugs: users.roleSlugs,
-            status: users.status,
-            updatedAt: users.updatedAt,
-          }),
-        "Failed to update user roles"
-      );
+      const updatedUser = await updateUserRoles.run(tx, {
+        id,
+        role_slugs: input.roleSlugs,
+      });
+
+      if (!updatedUser) {
+        throw new UserNotFoundError(id);
+      }
 
       const metadata: AuditLogMetadata = {
         changedFields: ["roleSlugs"],
