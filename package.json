@@ -35,17 +35,17 @@
     "update:deps": "bunx taze major -w -r --ignore-other-workspaces"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.0.3",
-    "@types/node": "^26.6.6",
-    "knip": "^6.44.2",
-    "oxfmt": "^0.77.0",
-    "oxlint": "^1.92.0",
-    "turbo": "^2.11.10",
+    "@changesets/cli": "^3.1.0",
+    "@types/node": "^26.6.11",
+    "knip": "^6.53.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "turbo": "^2.11.14",
     "typescript": "^7.0.2",
-    "ultracite": "^8.1.1"
+    "ultracite": "^8.3.2"
   },
   "engines": {
     "node": "^22.18.0 || ^24.0.0 || >=26.0.0"
   },
-  "packageManager": "bun@1.4.4"
+  "packageManager": "bun@1.4.5"
 }

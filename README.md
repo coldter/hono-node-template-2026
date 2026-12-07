@@ -49,7 +49,7 @@ Versioning uses Changesets. Add a changeset with bunx changeset; merging to main
 
 ## Requirements
 
-- Bun 1.4.4 (matches packageManager and CI)
+- Bun 1.4.5 (matches packageManager and CI)
 - Node.js ^22.18.0 || ^24.0.0 || >=26.0.0
 - PostgreSQL
 

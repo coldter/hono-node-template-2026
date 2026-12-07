@@ -27,12 +27,6 @@ const router = createRouter({
   scrollRestorationBehavior: "smooth",
 });
 
-declare module "@tanstack/react-router" {
-  interface Register {
-    router: typeof router;
-  }
-}
-
 const rootElement = document.querySelector("#app");
 
 if (!rootElement) {
@@ -45,4 +39,10 @@ if (!rootElement.innerHTML) {
       <RouterProvider router={router} />
     </QueryClientProvider>
   );
+}
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
 }
