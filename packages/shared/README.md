@@ -5,7 +5,7 @@ Shared runtime primitives and Zod schemas used by the server, web app, database 
 ## Subpath exports
 
 - `@repo/shared/audit` — canonical audit event catalog (`AUDIT_EVENTS`), actor/target types, and metadata types. `@repo/db` and the server derive their audit types and event keys from here.
-- `@repo/shared/authorization` — authorization schema, resource registry, and principal builders built on `@repo/authorization`.
+- `@repo/shared/authorization` — application authorization policies, actor builder (`buildActor`), and typed permission/target types built on `@repo/authorization`.
 - `@repo/shared/brand` — brand defaults and `getBrandConfig`.
 - `@repo/shared/pagination` — pagination query/meta schemas plus `getPaginationParams` and `createPaginatedResponse`.
 - `@repo/shared/roles` — system role definitions.

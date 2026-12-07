@@ -127,9 +127,6 @@ export const useUpdateUserRolesMutation = () => {
     onSuccess: (_, { userId }) => {
       queryClient.invalidateQueries({ queryKey: usersKeys.lists() });
       queryClient.invalidateQueries({ queryKey: usersKeys.detail(userId) });
-      queryClient.invalidateQueries({
-        queryKey: ["authorization", "capabilities"],
-      });
       toast.success("Roles updated successfully");
     },
   });
@@ -154,9 +151,6 @@ export const useDeactivateUserMutation = () => {
     onSuccess: (_, { userId }) => {
       queryClient.invalidateQueries({ queryKey: usersKeys.lists() });
       queryClient.invalidateQueries({ queryKey: usersKeys.detail(userId) });
-      queryClient.invalidateQueries({
-        queryKey: ["authorization", "capabilities"],
-      });
       toast.success("User deactivated");
     },
   });
@@ -175,9 +169,6 @@ export const useActivateUserMutation = () => {
     onSuccess: (_, userId) => {
       queryClient.invalidateQueries({ queryKey: usersKeys.lists() });
       queryClient.invalidateQueries({ queryKey: usersKeys.detail(userId) });
-      queryClient.invalidateQueries({
-        queryKey: ["authorization", "capabilities"],
-      });
       toast.success("User activated");
     },
   });
@@ -196,9 +187,6 @@ export const useUnlockUserMutation = () => {
     onSuccess: (_, userId) => {
       queryClient.invalidateQueries({ queryKey: usersKeys.lists() });
       queryClient.invalidateQueries({ queryKey: usersKeys.detail(userId) });
-      queryClient.invalidateQueries({
-        queryKey: ["authorization", "capabilities"],
-      });
       toast.success("User unlocked");
     },
   });

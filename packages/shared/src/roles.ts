@@ -17,3 +17,8 @@ export type SystemRoleSlug =
 export const SYSTEM_ROLE_SLUG_VALUES: readonly SystemRoleSlug[] = Object.values(
   SYSTEM_ROLES
 ).map((role) => role.slug);
+
+const SYSTEM_ROLE_SET: ReadonlySet<string> = new Set(SYSTEM_ROLE_SLUG_VALUES);
+
+export const isSystemRole = (slug: string): slug is SystemRoleSlug =>
+  SYSTEM_ROLE_SET.has(slug);

@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { activateUser, createUser, deactivateUser, deletePushToken, getAuthorizationCapabilities, getMyAccount, getNotification, getNotificationPreferences, getReadiness, getStatus, getUnreadNotificationCount, getUser, listAuditLogs, listNotifications, listPushTokens, listRoles, listUsers, markAllNotificationsAsRead, markNotificationAsRead, type Options, registerPushToken, unlockUser, updateNotificationPreferences, updateUser, updateUserRoles } from '../sdk.gen';
-import type { ActivateUserData, ActivateUserError, ActivateUserResponse, CreateUserData, CreateUserError, CreateUserResponse, DeactivateUserData, DeactivateUserError, DeactivateUserResponse, DeletePushTokenData, DeletePushTokenError, DeletePushTokenResponse, GetAuthorizationCapabilitiesData, GetAuthorizationCapabilitiesError, GetAuthorizationCapabilitiesResponse, GetMyAccountData, GetMyAccountError, GetMyAccountResponse, GetNotificationData, GetNotificationError, GetNotificationPreferencesData, GetNotificationPreferencesError, GetNotificationPreferencesResponse, GetNotificationResponse, GetReadinessData, GetReadinessError, GetReadinessResponse, GetStatusData, GetStatusResponse, GetUnreadNotificationCountData, GetUnreadNotificationCountError, GetUnreadNotificationCountResponse, GetUserData, GetUserError, GetUserResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListNotificationsData, ListNotificationsError, ListNotificationsResponse, ListPushTokensData, ListPushTokensError, ListPushTokensResponse, ListRolesData, ListRolesError, ListRolesResponse, ListUsersData, ListUsersError, ListUsersResponse, MarkAllNotificationsAsReadData, MarkAllNotificationsAsReadError, MarkAllNotificationsAsReadResponse, MarkNotificationAsReadData, MarkNotificationAsReadError, MarkNotificationAsReadResponse, RegisterPushTokenData, RegisterPushTokenError, RegisterPushTokenResponse, UnlockUserData, UnlockUserError, UnlockUserResponse, UpdateNotificationPreferencesData, UpdateNotificationPreferencesError, UpdateNotificationPreferencesResponse, UpdateUserData, UpdateUserError, UpdateUserResponse, UpdateUserRolesData, UpdateUserRolesError, UpdateUserRolesResponse } from '../types.gen';
+import { activateUser, createUser, deactivateUser, deletePushToken, getMyAccount, getNotification, getNotificationPreferences, getReadiness, getStatus, getUnreadNotificationCount, getUser, listAuditLogs, listNotifications, listPushTokens, listRoles, listUsers, markAllNotificationsAsRead, markNotificationAsRead, type Options, registerPushToken, unlockUser, updateNotificationPreferences, updateUser, updateUserRoles } from '../sdk.gen';
+import type { ActivateUserData, ActivateUserError, ActivateUserResponse, CreateUserData, CreateUserError, CreateUserResponse, DeactivateUserData, DeactivateUserError, DeactivateUserResponse, DeletePushTokenData, DeletePushTokenError, DeletePushTokenResponse, GetMyAccountData, GetMyAccountError, GetMyAccountResponse, GetNotificationData, GetNotificationError, GetNotificationPreferencesData, GetNotificationPreferencesError, GetNotificationPreferencesResponse, GetNotificationResponse, GetReadinessData, GetReadinessError, GetReadinessResponse, GetStatusData, GetStatusResponse, GetUnreadNotificationCountData, GetUnreadNotificationCountError, GetUnreadNotificationCountResponse, GetUserData, GetUserError, GetUserResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListNotificationsData, ListNotificationsError, ListNotificationsResponse, ListPushTokensData, ListPushTokensError, ListPushTokensResponse, ListRolesData, ListRolesError, ListRolesResponse, ListUsersData, ListUsersError, ListUsersResponse, MarkAllNotificationsAsReadData, MarkAllNotificationsAsReadError, MarkAllNotificationsAsReadResponse, MarkNotificationAsReadData, MarkNotificationAsReadError, MarkNotificationAsReadResponse, RegisterPushTokenData, RegisterPushTokenError, RegisterPushTokenResponse, UnlockUserData, UnlockUserError, UnlockUserResponse, UpdateNotificationPreferencesData, UpdateNotificationPreferencesError, UpdateNotificationPreferencesResponse, UpdateUserData, UpdateUserError, UpdateUserResponse, UpdateUserRolesData, UpdateUserRolesError, UpdateUserRolesResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
   Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -38,21 +38,6 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
   }
   return [params];
 };
-
-export const getAuthorizationCapabilitiesQueryKey = (options?: Options<GetAuthorizationCapabilitiesData>) => createQueryKey('getAuthorizationCapabilities', options);
-
-/**
- * Get current user authorization capabilities
- */
-export const getAuthorizationCapabilitiesOptions = (options?: Options<GetAuthorizationCapabilitiesData>) => queryOptions<GetAuthorizationCapabilitiesResponse, GetAuthorizationCapabilitiesError, GetAuthorizationCapabilitiesResponse, ReturnType<typeof getAuthorizationCapabilitiesQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await getAuthorizationCapabilities({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: getAuthorizationCapabilitiesQueryKey(options)
-});
 
 export const listAuditLogsQueryKey = (options?: Options<ListAuditLogsData>) => createQueryKey('listAuditLogs', options);
 

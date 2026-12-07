@@ -57,7 +57,7 @@ export const WithRequiredPermission: Story = {
   render: () =>
     renderWithProviders({
       message: "This page is restricted to workspace administrators.",
-      requiredPermission: "workspace:admin",
+      requiredPermission: "audit-log:list",
       title: "Admin only",
     }),
 };

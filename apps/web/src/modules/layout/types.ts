@@ -1,3 +1,4 @@
+import type { AppUntargetedPermission } from "@repo/shared/authorization";
 import type { LinkProps } from "@tanstack/react-router";
 
 export interface User {
@@ -11,7 +12,7 @@ export interface BaseNavItem {
   badge?: string;
   icon?: React.ElementType;
 
-  permission?: string | null;
+  permission?: AppUntargetedPermission | null;
 }
 
 type NavUrl = LinkProps["to"] | (string & Record<never, never>);

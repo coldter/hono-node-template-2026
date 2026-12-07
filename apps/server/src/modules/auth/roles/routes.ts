@@ -7,7 +7,7 @@ import { listRolesResponseSchema } from "./schema";
 const rolesRoutes = {
   listRoles: createRouteConfig({
     description: "Returns a list of all system roles",
-    guard: [authorize("role", "list")],
+    guard: authorize("role", "list"),
     method: "get",
     operationId: "listRoles",
     path: "/",

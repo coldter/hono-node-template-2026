@@ -1,10 +1,14 @@
 import { createRoute } from "@hono/zod-openapi";
+import type { AuthorizationGuard } from "@repo/authorization/hono";
 import type { MiddlewareHandler } from "hono";
 
-type NonEmptyMiddlewareTuple = [MiddlewareHandler, ...MiddlewareHandler[]];
+import type { Env } from "@/lib/context";
+import type { PublicAccessGuard } from "@/middlewares/guard/is-public-access";
+
+export type RouteGuard = AuthorizationGuard<Env> | PublicAccessGuard;
 
 export type RouteOptions = Parameters<typeof createRoute>[0] & {
-  guard: MiddlewareHandler | NonEmptyMiddlewareTuple;
+  guard: RouteGuard;
 };
 
 export type Route<
@@ -23,8 +27,7 @@ export const createRouteConfig = <
   guard,
   ...routeConfig
 }: R): Route<P, R> => {
-  const initGuard = Array.isArray(guard) ? guard : [guard];
-  const middleware = [...initGuard];
+  const middleware: MiddlewareHandler[] = [guard];
   const configuredMiddleware = routeConfig.middleware;
 
   if (configuredMiddleware) {

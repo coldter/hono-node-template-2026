@@ -1,7 +1,6 @@
 import { useState } from "react";
 
 import { useAuthorization } from "@/hooks/use-authorization";
-import { useUserStore } from "@/store/user";
 
 import { useActivateUserMutation, useUnlockUserMutation } from "../query";
 import type { UserStatus } from "../types";
@@ -15,10 +14,7 @@ export const useUserDetailActions = ({
   userId,
   status,
 }: UseUserDetailActionsParams) => {
-  const { capabilities } = useAuthorization();
-  const currentUser = useUserStore((s) => s.user);
-  const hasAdminRole = currentUser?.roleSlugs?.includes("admin") ?? false;
-  const isOwnProfile = currentUser?.id === userId;
+  const { can } = useAuthorization();
 
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showRolesDialog, setShowRolesDialog] = useState(false);
@@ -27,25 +23,21 @@ export const useUserDetailActions = ({
   const activateMutation = useActivateUserMutation();
   const unlockMutation = useUnlockUserMutation();
 
-  const canEditProfile = Boolean(
-    userId && capabilities["user:update"] && (hasAdminRole || isOwnProfile)
-  );
+  const target = userId ? { id: userId } : undefined;
 
-  const canManageRoles = canEditProfile && hasAdminRole && !isOwnProfile;
+  const canEditProfile = Boolean(target && can("user", "update", target));
+  const canManageRoles = Boolean(target && can("user", "assign-roles", target));
 
   const canDeactivate = Boolean(
-    userId &&
-    status === "active" &&
-    capabilities["user:deactivate"] &&
-    !isOwnProfile
+    target && status === "active" && can("user", "deactivate", target)
   );
 
   const canActivate = Boolean(
-    userId && status === "inactive" && capabilities["user:activate"]
+    userId && status === "inactive" && can("user", "activate")
   );
 
   const canUnlock = Boolean(
-    userId && status === "locked" && capabilities["user:unlock"]
+    userId && status === "locked" && can("user", "unlock")
   );
 
   const handleActivate = () => {
@@ -73,8 +65,6 @@ export const useUserDetailActions = ({
     canUnlock,
     handleActivate,
     handleUnlock,
-    hasAdminRole,
-    isOwnProfile,
     setShowDeactivateDialog,
     setShowEditDialog,
     setShowRolesDialog,

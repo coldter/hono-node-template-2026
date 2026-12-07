@@ -1,114 +1,92 @@
 # @repo/authorization
 
-Deny-by-default authorization engine for TypeScript. It combines roles (RBAC), principal attributes (ABAC), ownership, organization roles, and tenant scoping. Policies live in code.
+Tiny, synchronous, deny-first authorization engine for TypeScript with a typed Hono adapter. Policies live in code, compile down to O(1) lookups, and run identically on both server and client.
 
 ## Quick example
 
 ```ts
-import {
-  createAuthSchema,
-  principalNotActive,
-  type Principal,
-} from "@repo/authorization";
+import { createAuthorizer, hasRole } from "@repo/authorization";
 
-export const auth = createAuthSchema({
-  roles: ["admin", "user"],
-  systemAdminRoles: ["admin"],
-  globalPolicies: (p) => [
-    p.deny("*").to("*").whereCondition(principalNotActive()),
-  ],
+interface AppActor {
+  readonly id: string;
+  readonly roles: readonly ("admin" | "user")[];
+  readonly status: "active" | "inactive" | "deleted" | "locked";
+}
+
+interface UserTarget {
+  readonly id: string;
+}
+
+const isAdmin = (actor: AppActor) => hasRole(actor, "admin");
+const isSelf = (actor: AppActor, target: UserTarget) => target.id === actor.id;
+
+export const authorization = createAuthorizer<AppActor>()({
+  globalDeny: (actor) => actor.status !== "active",
+  policies: (p) => ({
+    user: {
+      list: p.roles("admin"),
+      create: p.roles("admin"),
+      view: p.target<UserTarget>({
+        roles: ["admin", "user"],
+        allow: (actor, target) => isAdmin(actor) || isSelf(actor, target),
+      }),
+      deactivate: p.target<UserTarget>({
+        roles: "admin",
+        deny: isSelf,
+      }),
+    },
+    notification: {
+      read: p.authenticated(),
+    },
+  }),
 });
-
-export type AppPrincipal = Principal<
-  "admin" | "user",
-  { status: "active" | "inactive" | "deleted" | "locked" }
->;
-
-type UserRecord = { id: string };
-
-export const users = auth.createResource<UserRecord>()("user", {
-  actions: ["list", "view", "create", "update", "delete"],
-  policies: (p) => [
-    p.allow("admin").to("*"),
-    p.allow("user").to("view", "update").whereOwner(),
-    p.deny("*").to("delete").whereTargetIsSelf(),
-  ],
-  resolveOwner: (resource) => resource.id,
-});
-
-export const authorization = auth.buildRegistry({ user: users });
 ```
 
 ## Core API
 
-- createAuthSchema({ roles, systemAdminRoles, organizationRoles?, globalPolicies }) creates the schema. Global policies are deny-only.
-- schema.createResource<T>()(name, config) defines a resource; actions are inferred as a literal union.
-- schema.buildRegistry(resources) validates the registry and returns it.
-- principalNotActive() is a prebuilt condition for inactive principals.
-- AuthorizationError is thrown by assertCan and carries reason and matchedPolicy.
+- `createAuthorizer<TActor>()({ globalDeny?, policies })` builds a typed, synchronous authorizer.
+  - `p.authenticated()` — allows any authenticated actor who passes `globalDeny`.
+  - `p.roles(role | roles[])` — allows actors holding at least one matching role.
+  - `p.rule({ roles?, allow?, deny? })` — untargeted ABAC rule (deny-first). Bare `(actor) => boolean` functions are also accepted directly.
+  - `p.target<TTarget>({ roles?, precheck?, allow?, deny? })` — target-scoped rule. TypeScript requires `target` on `can`/`evaluate`/`assertCan` and `{ load }` on Hono `authorize(...)`.
+- `can(actor, resource, action, target?)` — synchronous boolean check.
+- `evaluate(actor, resource, action, target?)` — returns `{ allowed: true }` or `{ allowed: false, reason, cause? }`.
+- `canAttempt(actor, resource, action)` — actor-only pre-check (`globalDeny`, `roles`, `precheck`) used to reject unauthorized requests before loading a target.
+- `canPermission(actor, "resource:action")` — O(1) lookup for untargeted permission keys.
+- `forActor(actor)` — binds an actor once (evaluating `globalDeny` once) and returns `{ can, canAttempt, canPermission, evaluate, assertCan }`.
+- `assertCan(actor, resource, action, target?)` — throws `AuthorizationError` when denied.
+- Role helpers: `hasRole`, `hasAnyRole`, `hasAllRoles`.
 
-The registry exposes can, assertCan, evaluateCapabilities, and resources.
+## Evaluation order (fail-closed)
 
-## Hono adapter
+1. Missing actor → `UNAUTHENTICATED`
+2. `globalDeny` returns `true` → `GLOBAL_DENY`
+3. Missing rule or missing required target → `DENIED`
+4. `roles` or `precheck` fails → `DENIED`
+5. `deny` returns `true` → `EXPLICIT_DENY`
+6. `allow` returns `false` → `DENIED`
+7. Any thrown predicate → `EVALUATION_ERROR`
+
+## Hono adapter (`@repo/authorization/hono`)
 
 ```ts
-import {
-  createAuthorize,
-  getAuthorizedResource,
-} from "@repo/authorization/hono";
+import { createAuthorize, getAuthorizedTarget } from "@repo/authorization/hono";
 
-const authorize = createAuthorize<
-  typeof authorization.resources,
-  { Variables: { principal: AppPrincipal | null } }
->(authorization, { resolvePrincipal: (c) => c.get("principal") ?? null });
+const authorize = createAuthorize(authorization, {
+  resolveActor: (c) => c.get("actor"),
+});
 
 app.get("/users", authorize("user", "list"), listUsers);
-app.get(
-  "/users/:userId",
-  authorize("user", "view", {
-    loadResource: (c) => findUserById(c.req.param("userId") ?? ""),
+app.post(
+  "/users/:userId/deactivate",
+  authorize("user", "deactivate", {
+    load: (c) => ({ id: c.req.param("userId") }),
   }),
-  (c) => c.json(getAuthorizedResource<UserRecord>(c))
+  deactivateUser
 );
 ```
 
-- authorize(resource, action, { loadResource? }) narrows resource/action to the registry vocabulary.
-- getAuthorizedResource(c) returns the loaded record.
-- isAuthorizationGuard(middleware) detects authorize middleware for route-coverage tests.
-- Denials map to 401 (no principal), 404 (missing resource), 403 (policy), and 500 (evaluation error).
-
-## Evaluation
-
-1. No principal: deny (UNAUTHENTICATED).
-2. Global deny: deny (GLOBAL_DENY).
-3. Resource deny: deny (EXPLICIT_DENY).
-4. Resource allow: allow.
-5. No match: deny (NO_MATCHING_POLICY).
-
-Resource-dependent conditions run only when a resource is supplied. whereOwner, whereTargetIsSelf, and where with the default effect are resource-dependent; where(predicate, { effect: "principal_only" }) is not.
-
-If a resource defines resolveOrganization, tenant checks run before resource policies: missing principal organization gives ORG_CONTEXT_MISSING, an unresolved resource organization gives ORG_RESOLUTION_FAILED, and a different organization gives TENANT_MISMATCH. System admins bypass tenancy for matching roles, but explicit denies still apply. Thrown conditions are logged and denied with EVALUATION_ERROR.
-
-## Conditions
-
-| Builder | Checks |
-| --- | --- |
-| whereOwner() | resolveOwner(resource) equals principal.id |
-| whereTargetIsSelf() | resource.id equals principal.id |
-| where(predicate, opts?) | custom predicate; defaults to requires_resource |
-| withOrgRole(...) | principal.organization.role is in the listed org roles |
-| whereCondition(condition) | attaches a prebuilt condition |
-
-to(...) is required before conditions. allow() and deny() expose only to(...).
-
-## Capabilities
-
-evaluateCapabilities(principal) returns a typed map keyed by resource:action. It is optimistic: resource-dependent conditions are treated as satisfied and resource-dependent denies are skipped; principal-only conditions run normally. Use it for navigation and broad action visibility, never for access enforcement.
-
-## Validation
-
-buildRegistry throws when systemAdminRoles is not a subset of roles, a policy references an unknown role, action, or org role, a policy has no roles or actions, a global policy is not a deny or uses a resource-dependent condition, a registry key does not match the resource name, or a resource uses withOrgRole without resolveOrganization. The builder also rejects empty actions, mixing "*" with explicit actions, whereOwner without resolveOwner, and withOrgRole without roles.
-
-## In this repo
-
-buildAuthorizationPrincipal lives in packages/shared/src/authorization.ts with the app registry. No app resource uses org scoping yet.
+- Checks authentication and `canAttempt` **before** calling `load(c)` (zero DB queries on unauthenticated or role-rejected requests).
+- Supports both synchronous and asynchronous `load(c)`; `null`/`undefined` responds with `404`.
+- Attaches the loaded target to context for reuse via `getAuthorizedTarget<T>(c)`.
+- Brands middleware with `AUTHORIZATION_GUARD` for compile-time route guards and `isAuthorizationGuard()` coverage tests.

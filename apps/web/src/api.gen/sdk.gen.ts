@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ActivateUserData, ActivateUserErrors, ActivateUserResponses, CreateUserData, CreateUserErrors, CreateUserResponses, DeactivateUserData, DeactivateUserErrors, DeactivateUserResponses, DeletePushTokenData, DeletePushTokenErrors, DeletePushTokenResponses, GetAuthorizationCapabilitiesData, GetAuthorizationCapabilitiesErrors, GetAuthorizationCapabilitiesResponses, GetMyAccountData, GetMyAccountErrors, GetMyAccountResponses, GetNotificationData, GetNotificationErrors, GetNotificationPreferencesData, GetNotificationPreferencesErrors, GetNotificationPreferencesResponses, GetNotificationResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetStatusData, GetStatusResponses, GetUnreadNotificationCountData, GetUnreadNotificationCountErrors, GetUnreadNotificationCountResponses, GetUserData, GetUserErrors, GetUserResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListNotificationsData, ListNotificationsErrors, ListNotificationsResponses, ListPushTokensData, ListPushTokensErrors, ListPushTokensResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, MarkAllNotificationsAsReadData, MarkAllNotificationsAsReadErrors, MarkAllNotificationsAsReadResponses, MarkNotificationAsReadData, MarkNotificationAsReadErrors, MarkNotificationAsReadResponses, RegisterPushTokenData, RegisterPushTokenErrors, RegisterPushTokenResponses, UnlockUserData, UnlockUserErrors, UnlockUserResponses, UpdateNotificationPreferencesData, UpdateNotificationPreferencesErrors, UpdateNotificationPreferencesResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses, UpdateUserRolesData, UpdateUserRolesErrors, UpdateUserRolesResponses } from './types.gen';
+import type { ActivateUserData, ActivateUserErrors, ActivateUserResponses, CreateUserData, CreateUserErrors, CreateUserResponses, DeactivateUserData, DeactivateUserErrors, DeactivateUserResponses, DeletePushTokenData, DeletePushTokenErrors, DeletePushTokenResponses, GetMyAccountData, GetMyAccountErrors, GetMyAccountResponses, GetNotificationData, GetNotificationErrors, GetNotificationPreferencesData, GetNotificationPreferencesErrors, GetNotificationPreferencesResponses, GetNotificationResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetStatusData, GetStatusResponses, GetUnreadNotificationCountData, GetUnreadNotificationCountErrors, GetUnreadNotificationCountResponses, GetUserData, GetUserErrors, GetUserResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListNotificationsData, ListNotificationsErrors, ListNotificationsResponses, ListPushTokensData, ListPushTokensErrors, ListPushTokensResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, MarkAllNotificationsAsReadData, MarkAllNotificationsAsReadErrors, MarkAllNotificationsAsReadResponses, MarkNotificationAsReadData, MarkNotificationAsReadErrors, MarkNotificationAsReadResponses, RegisterPushTokenData, RegisterPushTokenErrors, RegisterPushTokenResponses, UnlockUserData, UnlockUserErrors, UnlockUserResponses, UpdateNotificationPreferencesData, UpdateNotificationPreferencesErrors, UpdateNotificationPreferencesResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses, UpdateUserRolesData, UpdateUserRolesErrors, UpdateUserRolesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -17,15 +17,6 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
    */
   meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
-
-/**
- * Get current user authorization capabilities
- */
-export const getAuthorizationCapabilities = <ThrowOnError extends boolean = true>(options?: Options<GetAuthorizationCapabilitiesData, ThrowOnError>): RequestResult<GetAuthorizationCapabilitiesResponses, GetAuthorizationCapabilitiesErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<GetAuthorizationCapabilitiesResponses, GetAuthorizationCapabilitiesErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/authorization/capabilities',
-  ...options
-});
 
 /**
  * List audit logs

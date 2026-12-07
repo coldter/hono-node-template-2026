@@ -20,7 +20,7 @@ export const UsersPage = () => {
           </p>
         </div>
 
-        <Authorized capability="user:create">
+        <Authorized action="create" resource="user">
           <Button onClick={() => setShowCreateDialog(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Add User

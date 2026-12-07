@@ -4,40 +4,6 @@ export type ClientOptions = {
   baseUrl: 'http://localhost:3000' | (string & {});
 };
 
-export type GetAuthorizationCapabilitiesData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/api/authorization/capabilities';
-};
-
-export type GetAuthorizationCapabilitiesErrors = {
-  /**
-   * Unauthorized
-   */
-  401: {
-    error: {
-      code: string;
-      message: string;
-    };
-  };
-};
-
-export type GetAuthorizationCapabilitiesError = GetAuthorizationCapabilitiesErrors[keyof GetAuthorizationCapabilitiesErrors];
-
-export type GetAuthorizationCapabilitiesResponses = {
-  /**
-   * User capabilities
-   */
-  200: {
-    capabilities: {
-      [key: string]: boolean;
-    };
-  };
-};
-
-export type GetAuthorizationCapabilitiesResponse = GetAuthorizationCapabilitiesResponses[keyof GetAuthorizationCapabilitiesResponses];
-
 export type ListAuditLogsData = {
   body?: never;
   path?: never;

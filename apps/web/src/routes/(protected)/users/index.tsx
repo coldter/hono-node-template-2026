@@ -3,7 +3,7 @@ import * as z from "zod/mini";
 import { catch as catchSchema } from "zod/mini";
 
 import { Authorized } from "@/components/authorized";
-import { capabilitiesQueryOptions } from "@/hooks/use-authorization";
+import { authorizerForUser } from "@/hooks/use-authorization";
 import { PermissionDenied } from "@/modules/permissions";
 import { UsersPage } from "@/modules/users/pages/users-page";
 import { usersListQueryOptions } from "@/modules/users/query";
@@ -34,22 +34,17 @@ const usersListParams = (search: UsersSearch) => ({
 export const Route = createFileRoute("/(protected)/users/")({
   component: () => (
     <Authorized
-      capability="user:list"
+      action="list"
       fallback={<PermissionDenied requiredPermission="user:list" />}
+      resource="user"
     >
       <UsersPage />
     </Authorized>
   ),
   loader: async ({ context, deps }) => {
-    const { queryClient } = context;
+    const { queryClient, session } = context;
 
-    await queryClient.prefetchQuery(capabilitiesQueryOptions);
-
-    const capabilities = queryClient.getQueryData(
-      capabilitiesQueryOptions.queryKey
-    );
-
-    if (capabilities?.["user:list"]) {
+    if (authorizerForUser(session?.user).can("user", "list")) {
       await queryClient.prefetchQuery(
         usersListQueryOptions(usersListParams(deps))
       );

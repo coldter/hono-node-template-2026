@@ -1,32 +1,21 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { authorization, buildActor } from "@repo/shared/authorization";
+import type { ActorInput } from "@repo/shared/authorization";
 import { useMemo } from "react";
 
-import { getAuthorizationCapabilities } from "@/api.gen/sdk.gen";
+import { useUserStore } from "@/store/user";
 
-const EMPTY_CAPABILITIES: Record<string, boolean> = {};
-
-export const capabilitiesQueryOptions = queryOptions({
-  queryFn: async () => {
-    const response = await getAuthorizationCapabilities();
-
-    return response.capabilities;
-  },
-  queryKey: ["authorization", "capabilities"],
-  retry: 1,
-  staleTime: 60 * 1000,
-});
+export const authorizerForUser = (user: ActorInput | null | undefined) =>
+  authorization.forActor(user ? buildActor(user) : null);
 
 export const useAuthorization = () => {
-  const query = useQuery(capabilitiesQueryOptions);
+  const user = useUserStore((state) => state.user);
 
-  const capabilities = useMemo(
-    () => query.data ?? EMPTY_CAPABILITIES,
-    [query.data]
-  );
+  return useMemo(() => {
+    const actor = user ? buildActor(user) : null;
 
-  return {
-    capabilities,
-    isLoading: query.isLoading,
-    refetch: query.refetch,
-  };
+    return {
+      actor,
+      ...authorization.forActor(actor),
+    };
+  }, [user]);
 };

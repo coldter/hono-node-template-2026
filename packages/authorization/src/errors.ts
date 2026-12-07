@@ -1,13 +1,24 @@
 import type { DenyReason } from "./types";
 
-export class AuthorizationError extends Error {
-  readonly reason: DenyReason;
-  readonly matchedPolicy?: string;
+export interface AuthorizationErrorContext {
+  readonly action: string;
+  readonly cause?: unknown;
+  readonly resource: string;
+}
 
-  constructor(reason: DenyReason, matchedPolicy?: string) {
-    super(`Authorization denied: ${reason}`);
+export class AuthorizationError extends Error {
+  readonly action: string;
+  readonly reason: DenyReason;
+  readonly resource: string;
+
+  constructor(reason: DenyReason, context: AuthorizationErrorContext) {
+    super(
+      `Authorization denied (${reason}) for ${context.resource}:${context.action}`,
+      context.cause === undefined ? undefined : { cause: context.cause }
+    );
     this.name = "AuthorizationError";
     this.reason = reason;
-    this.matchedPolicy = matchedPolicy;
+    this.resource = context.resource;
+    this.action = context.action;
   }
 }

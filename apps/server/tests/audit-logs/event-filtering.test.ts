@@ -1,6 +1,6 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import type { AuditLogRow } from "@repo/db/queries/audit-logs";
-import { buildAuthorizationPrincipal } from "@repo/shared/authorization";
+import { buildActor } from "@repo/shared/authorization";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -10,7 +10,7 @@ import type { auditLogService } from "@/modules/audit-logs/service";
 
 const findMock = vi.fn<typeof auditLogService.find>();
 
-const adminPrincipal = buildAuthorizationPrincipal({
+const adminActor = buildActor({
   id: "usr_admin",
   roleSlugs: ["admin"],
   status: "active",
@@ -20,7 +20,7 @@ const createApp = () => {
   const app = new OpenAPIHono<Env>();
 
   app.use((c, next) => {
-    c.set("principal", adminPrincipal);
+    c.set("actor", adminActor);
 
     return next();
   });

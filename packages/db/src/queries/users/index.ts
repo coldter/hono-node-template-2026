@@ -8,8 +8,6 @@ export { default as createUser } from "./create_user.sql";
 
 export { default as deactivateUser } from "./deactivate_user.sql";
 
-export { default as existsUserById } from "./exists_user_by_id.sql";
-
 export { default as getAccountSummaryById } from "./get_account_summary_by_id.sql";
 
 export { default as getUserById } from "./get_user_by_id.sql";

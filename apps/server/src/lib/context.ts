@@ -1,5 +1,5 @@
 import type { HttpBindings } from "@hono/node-server";
-import type { Principal } from "@repo/authorization";
+import type { AppActor } from "@repo/shared/authorization";
 import type { RequestIdVariables } from "hono/request-id";
 
 import type { AuditContext } from "@/lib/audit-context";
@@ -9,7 +9,7 @@ export interface Env {
   Variables: RequestIdVariables & {
     user: typeof auth.$Infer.Session.user | null;
     session: typeof auth.$Infer.Session.session | null;
-    principal: Principal | null;
+    actor: AppActor | null;
     otel: { traceId: string | null; spanId: string | null } | null;
     auditContext: AuditContext;
   };

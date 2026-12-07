@@ -3,7 +3,7 @@ import * as z from "zod/mini";
 import { catch as catchSchema } from "zod/mini";
 
 import { Authorized } from "@/components/authorized";
-import { capabilitiesQueryOptions } from "@/hooks/use-authorization";
+import { authorizerForUser } from "@/hooks/use-authorization";
 import { AuditLogs } from "@/modules/audit-logs";
 import { auditLogsListQueryOptions } from "@/modules/audit-logs/query";
 import { PermissionDenied } from "@/modules/permissions";
@@ -34,22 +34,17 @@ const auditLogsListParams = (search: AuditLogsSearch) => ({
 export const Route = createFileRoute("/(protected)/audit-logs/")({
   component: () => (
     <Authorized
-      capability="audit-log:list"
+      action="list"
       fallback={<PermissionDenied requiredPermission="audit-log:list" />}
+      resource="audit-log"
     >
       <AuditLogs />
     </Authorized>
   ),
   loader: async ({ context, deps }) => {
-    const { queryClient } = context;
+    const { queryClient, session } = context;
 
-    await queryClient.prefetchQuery(capabilitiesQueryOptions);
-
-    const capabilities = queryClient.getQueryData(
-      capabilitiesQueryOptions.queryKey
-    );
-
-    if (capabilities?.["audit-log:list"]) {
+    if (authorizerForUser(session?.user).can("audit-log", "list")) {
       await queryClient.prefetchQuery(
         auditLogsListQueryOptions(auditLogsListParams(deps))
       );

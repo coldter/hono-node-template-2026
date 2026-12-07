@@ -1,3 +1,4 @@
+import type { AppPermission } from "@repo/shared/authorization";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, Home, LogOut, ShieldX } from "lucide-react";
 
@@ -10,7 +11,7 @@ import { sessionQueryOptions } from "@/query/session-query";
 interface PermissionDeniedProps {
   children?: React.ReactNode;
   message?: string;
-  requiredPermission?: string;
+  requiredPermission?: AppPermission;
   showBackButton?: boolean;
   showHomeButton?: boolean;
   showLogoutButton?: boolean;

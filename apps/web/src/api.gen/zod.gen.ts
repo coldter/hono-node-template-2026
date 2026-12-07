@@ -2,13 +2,6 @@
 
 import * as z from 'zod';
 
-/**
- * User capabilities
- */
-export const zGetAuthorizationCapabilitiesResponse = z.object({
-  capabilities: z.record(z.string(), z.boolean())
-});
-
 export const zListAuditLogsQuery = z.object({
   actorId: z.string().optional(),
   endDate: z.iso.datetime().optional(),

@@ -1,7 +1,39 @@
-export { principalNotActive } from "./conditions";
+export {
+  createAuthorizer,
+  hasAllRoles,
+  hasAnyRole,
+  hasRole,
+} from "./authorizer";
 
 export { AuthorizationError } from "./errors";
 
-export { createAuthSchema } from "./schema";
+export type { AuthorizationErrorContext } from "./errors";
 
-export type { DenyReason, PolicyDecision, Principal } from "./types";
+export type {
+  ActionName,
+  Actor,
+  ActorPredicate,
+  ActorRuleConfig,
+  AllowedDecision,
+  AnyPolicyMap,
+  Authorizer,
+  AuthorizerConfig,
+  BoundAuthorizer,
+  CanArgs,
+  DeniedDecision,
+  DenyReason,
+  PermissionKey,
+  PolicyDecision,
+  PolicyEntry,
+  PolicyHelpers,
+  PolicyMap,
+  PolicyRule,
+  ResourceName,
+  RoleOf,
+  RoleRequirement,
+  TargetOf,
+  TargetPredicate,
+  TargetRuleConfig,
+  UntargetedActionName,
+  UntargetedPermissionKey,
+} from "./types";

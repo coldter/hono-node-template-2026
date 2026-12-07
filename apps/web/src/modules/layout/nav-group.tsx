@@ -1,3 +1,4 @@
+import type { AppUntargetedPermission } from "@repo/shared/authorization";
 import { Link, useLocation } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useMemo } from "react";
@@ -163,15 +164,17 @@ const SidebarMenuCollapsedDropdown = ({
 );
 
 const useFilteredItems = (items: NavItem[]): NavItem[] => {
-  const { capabilities } = useAuthorization();
+  const { canPermission } = useAuthorization();
 
   return useMemo(() => {
-    const hasAccess = (permission: string | null | undefined): boolean => {
+    const hasAccess = (
+      permission: AppUntargetedPermission | null | undefined
+    ): boolean => {
       if (permission === null || permission === undefined) {
         return true;
       }
 
-      return capabilities[permission] === true;
+      return canPermission(permission);
     };
 
     const filterItems = (itemList: NavItem[]): NavItem[] =>
@@ -196,7 +199,7 @@ const useFilteredItems = (items: NavItem[]): NavItem[] => {
       });
 
     return filterItems(items);
-  }, [items, capabilities]);
+  }, [items, canPermission]);
 };
 
 export const NavGroup = ({ title, items }: NavGroupProps) => {

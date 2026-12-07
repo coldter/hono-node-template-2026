@@ -1,5 +1,5 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { auth, isAuthorizationRole } from "@repo/shared/authorization";
+import { isSystemRole, SYSTEM_ROLE_SLUG_VALUES } from "@repo/shared/roles";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 
@@ -9,7 +9,6 @@ import { notificationService } from "@/modules/notifications/service";
 import { defaultHook } from "@/utils/default-hook";
 import { createPaginatedResponse } from "@/utils/pagination";
 
-import { requireAuthorizedUserId } from "./auth-loader";
 import {
   toMyAccountResponse,
   toUserDetailResponse,
@@ -86,7 +85,7 @@ const usersHandler = app
   })
 
   .openapi(usersRoutes.getUser, async (c) => {
-    const userId = requireAuthorizedUserId(c);
+    const { userId } = c.req.valid("param");
     const user = await userService.findDetailById(userId);
 
     if (!user) {
@@ -100,11 +99,11 @@ const usersHandler = app
     const body = c.req.valid("json");
     const currentUser = requireCurrentUser(c);
 
-    const invalidRoles = body.roleSlugs.filter((r) => !isAuthorizationRole(r));
+    const invalidRoles = body.roleSlugs.filter((r) => !isSystemRole(r));
 
     if (invalidRoles.length > 0) {
       throw new HTTPException(400, {
-        message: `Invalid roles: ${invalidRoles.join(", ")}. Valid: ${auth.roleValues.join(", ")}`,
+        message: `Invalid roles: ${invalidRoles.join(", ")}. Valid: ${SYSTEM_ROLE_SLUG_VALUES.join(", ")}`,
       });
     }
 
@@ -143,11 +142,11 @@ const usersHandler = app
     const body = c.req.valid("json");
     const currentUser = requireCurrentUser(c);
 
-    const invalidRoles = body.roleSlugs.filter((r) => !isAuthorizationRole(r));
+    const invalidRoles = body.roleSlugs.filter((r) => !isSystemRole(r));
 
     if (invalidRoles.length > 0) {
       throw new HTTPException(400, {
-        message: `Invalid roles: ${invalidRoles.join(", ")}. Valid: ${auth.roleValues.join(", ")}`,
+        message: `Invalid roles: ${invalidRoles.join(", ")}. Valid: ${SYSTEM_ROLE_SLUG_VALUES.join(", ")}`,
       });
     }
 
