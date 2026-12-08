@@ -75,7 +75,7 @@ Versioning uses Changesets. Add a changeset with `bunx changeset`; merging to `m
 - Database: PostgreSQL + Reylo (`pg` driver)
 - Auth: Better Auth (custom `pg.Pool` adapter)
 - Authorization: `@repo/authorization` (deny-by-default RBAC)
-- Background jobs: Hatchet
+- Background jobs: BullMQ (Redis)
 - Rate limiting: Redis
 - Email: React Email + Nodemailer
 - Web: React, TanStack Router, TanStack Query, Zustand, Tailwind CSS

@@ -2,8 +2,7 @@ import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
 import { createNotification } from "@repo/db/queries/notifications";
 
 import { db } from "@/db";
-import { EVENTS, pushEvent } from "@/lib/events";
-import { isHatchetEnabled } from "@/lib/hatchet";
+import { EVENTS, isJobsEnabled, pushEvent } from "@/lib/events";
 import { logger } from "@/lib/logger";
 
 import { NOTIFICATION_TYPE_CONFIG } from "./constants";
@@ -64,7 +63,7 @@ export const notificationDeliveryService = {
               user_id: input.userId,
             });
 
-            if (isHatchetEnabled()) {
+            if (isJobsEnabled()) {
               const eventName =
                 channel === "email"
                   ? EVENTS.NOTIFICATION_EMAIL_SEND
@@ -82,7 +81,7 @@ export const notificationDeliveryService = {
               }
             } else {
               logger.info(
-                `Hatchet disabled, skipping ${channel} delivery for notification ${notification.id}`
+                `Background jobs disabled, skipping ${channel} delivery for notification ${notification.id}`
               );
             }
 

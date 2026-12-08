@@ -11,7 +11,7 @@ import { logger } from "@/lib/logger";
 import { shutdownOpenTelemetry } from "@/lib/otel-sdk";
 import { closeRedis, getRedis, isRedisEnabled } from "@/lib/redis";
 import { app } from "@/routers/main";
-import { startWorker, stopWorker } from "@/worker";
+import { registerJobs, startWorker, stopWorker } from "@/worker";
 
 process.on("uncaughtException", (error) => {
   logger.error("Uncaught exception", {
@@ -46,6 +46,8 @@ if (isRedisEnabled()) {
     "REDIS_URL is not set: rate-limit counters are per-process and not shared across instances"
   );
 }
+
+registerJobs();
 
 const server = serve(
   {
@@ -103,7 +105,7 @@ const shutdown = async (signal: string): Promise<void> => {
   forceExitTimer.unref();
 
   await runShutdownPhase("http server", closeHttpServer);
-  await runShutdownPhase("hatchet worker", stopWorker);
+  await runShutdownPhase("job worker", stopWorker);
   await runShutdownPhase("redis", closeRedis);
   await runShutdownPhase("pg pool", closeDb);
 

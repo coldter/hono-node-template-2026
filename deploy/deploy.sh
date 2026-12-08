@@ -22,7 +22,6 @@ COMPOSE_CMD=(docker compose --env-file .env.production -f compose.prod.yaml)
 API_DOMAIN=$(grep -E '^API_DOMAIN=' .env.production | cut -d= -f2- || true)
 APP_DOMAIN=$(grep -E '^APP_DOMAIN=' .env.production | cut -d= -f2- || true)
 MAIL_DOMAIN=$(grep -E '^MAIL_DOMAIN=' .env.production | cut -d= -f2- || true)
-HATCHET_DASHBOARD_DOMAIN=$(grep -E '^HATCHET_DASHBOARD_DOMAIN=' .env.production | cut -d= -f2- || true)
 
 BUILD_ARGS=(--build --remove-orphans)
 if [[ "${1:-}" == "--no-cache" ]] || [[ "${2:-}" == "--no-cache" ]]; then
@@ -40,4 +39,3 @@ echo "Endpoints (configure in .env.production):"
 echo "  API:       https://${API_DOMAIN:-your-api.example.com}"
 echo "  App:       https://${APP_DOMAIN:-your-app.example.com}"
 echo "  Mail:      https://${MAIL_DOMAIN:-your-mail.example.com}"
-echo "  Hatchet:   https://${HATCHET_DASHBOARD_DOMAIN:-your-hatchet.example.com}"

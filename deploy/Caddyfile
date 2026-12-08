@@ -32,15 +32,6 @@
 	reverse_proxy mailpit:8025
 }
 
-{$HATCHET_DASHBOARD_DOMAIN} {
-	log {
-		output stdout
-		format json
-	}
-	encode zstd gzip
-	reverse_proxy hatchet-dashboard:80
-}
-
 {$APP_DOMAIN} {
 	log {
 		output stdout

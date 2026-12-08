@@ -17,7 +17,6 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@hatchet-dev/typescript-sdk": "1.49.3",
     "@hono/node-server": "^2.1.11",
     "@hono/otel": "^1.4.1",
     "@hono/zod-openapi": "^1.6.4",
@@ -39,6 +38,8 @@
     "@repo/shared": "workspace:*",
     "@scalar/hono-api-reference": "^0.12.30",
     "better-auth": "^1.7.30",
+    "bullmq": "^6.7.13",
+    "bullmq-otel": "^2.0.1",
     "chalk": "^6.0.1",
     "dotenv": "^18.0.10",
     "firebase-admin": "^14.5.1",

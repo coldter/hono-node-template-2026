@@ -6,7 +6,7 @@ import { SERVICE_NAME } from "./otel-config";
 interface Instruments {
   httpRequestDuration: ReturnType<Meter["createHistogram"]>;
   rateLimitRejections: ReturnType<Meter["createCounter"]>;
-  hatchetEventPushes: ReturnType<Meter["createCounter"]>;
+  jobEventPushes: ReturnType<Meter["createCounter"]>;
 }
 
 interface PoolStats {
@@ -61,14 +61,14 @@ export const initializeMetrics = (): void => {
 
   const meter = metrics.getMeter(SERVICE_NAME);
   instruments = {
-    hatchetEventPushes: meter.createCounter("hatchet.events.pushed", {
-      description: "Hatchet event push attempts",
-    }),
     httpRequestDuration: meter.createHistogram("http.server.request.duration", {
       advice: { explicitBucketBoundaries: HTTP_DURATION_BUCKETS_SECONDS },
       description: "Duration of HTTP server requests",
       unit: "s",
       valueType: ValueType.DOUBLE,
+    }),
+    jobEventPushes: meter.createCounter("jobs.events.pushed", {
+      description: "Background job event dispatch attempts",
     }),
     rateLimitRejections: meter.createCounter("rate_limit.rejections", {
       description: "Requests rejected by the global rate limiter",
@@ -110,7 +110,7 @@ export const recordRateLimitRejection = (
   instruments.rateLimitRejections.add(1, { reason });
 };
 
-export const recordHatchetEventPush = (
+export const recordEventPush = (
   eventName: string,
   outcome: "success" | "failure"
 ): void => {
@@ -118,7 +118,7 @@ export const recordHatchetEventPush = (
     return;
   }
 
-  instruments.hatchetEventPushes.add(1, { "event.name": eventName, outcome });
+  instruments.jobEventPushes.add(1, { "event.name": eventName, outcome });
 };
 
 export const registerDbPoolGauges = (pool: PoolStats): void => {

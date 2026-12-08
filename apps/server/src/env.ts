@@ -89,23 +89,16 @@ const envSchema = z
 
     FCM_PROVIDER: z.enum(["firebase", "console"]).default("console"),
     FIREBASE_SERVICE_ACCOUNT_KEY_BASE64: z.string().optional(),
-    HATCHET_CLIENT_API_URL: z.string().optional(),
-    HATCHET_CLIENT_HOST_PORT: z.string().optional(),
-    HATCHET_CLIENT_NAMESPACE: z.string().optional(),
-    HATCHET_CLIENT_TLS_STRATEGY: z
-      .enum(["none", "tls", "mtls"])
-      .default("none"),
-    HATCHET_CLIENT_TOKEN: z.string().optional(),
-
-    HATCHET_ENABLED: z
+    JOBS_ENABLED: z
       .string()
       .default("false")
       .transform((val) => val === "true" || val === "1"),
-    HATCHET_THROW_ON_ERROR: z
+    JOBS_QUEUE_PREFIX: z.string().min(1).default("jobs"),
+    JOBS_THROW_ON_ERROR: z
       .string()
       .default("false")
       .transform((val) => val === "true" || val === "1"),
-    HATCHET_WORKER_SLOTS: z.coerce.number().default(10),
+    JOBS_WORKER_CONCURRENCY: z.coerce.number().int().positive().default(10),
 
     LOG_LEVEL: z
       .enum(["error", "warn", "info", "http", "verbose", "debug", "silly"])
@@ -172,13 +165,10 @@ const envSchema = z
       .string()
       .default("true")
       .transform((val) => val === "true" || val === "1"),
-    WORK_FLOWS_LOG_LEVEL: z
-      .enum(["error", "warn", "info", "http", "verbose", "debug", "silly"])
-      .default("warn"),
   })
-  .refine((data) => !data.HATCHET_ENABLED || data.HATCHET_CLIENT_TOKEN, {
-    message: "HATCHET_CLIENT_TOKEN is required when HATCHET_ENABLED=true",
-    path: ["HATCHET_CLIENT_TOKEN"],
+  .refine((data) => !data.JOBS_ENABLED || Boolean(data.REDIS_URL), {
+    message: "REDIS_URL is required when JOBS_ENABLED=true",
+    path: ["REDIS_URL"],
   })
   .refine(
     (data) =>

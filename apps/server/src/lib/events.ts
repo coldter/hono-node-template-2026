@@ -1,11 +1,6 @@
-import type { PushEventOptions } from "@hatchet-dev/typescript-sdk/clients/event/event-client";
-
 import { env } from "@/env";
-import { getHatchet } from "@/lib/hatchet";
-import { logger } from "@/lib/logger";
-import { recordHatchetEventPush } from "@/lib/metrics";
-import { redactSensitiveFields } from "@/lib/otel-config";
-import { addSpanEvent } from "@/lib/otel-utils";
+import { createJobEngine } from "@/lib/jobs";
+import type { DispatchEventResult, JobDispatchOptions } from "@/lib/jobs";
 
 export const EVENTS = {
   NOTIFICATION_EMAIL_SEND: "notification.email.send",
@@ -27,51 +22,19 @@ export interface EventPayloads {
   };
 }
 
-export interface PushEventResult {
-  success: boolean;
-  error?: Error;
-}
+export const jobs = createJobEngine<EventPayloads>({
+  concurrency: env.JOBS_WORKER_CONCURRENCY,
+  enabled: env.JOBS_ENABLED === true,
+  prefix: env.JOBS_QUEUE_PREFIX,
+  redisUrl: env.REDIS_URL,
+  throwOnError: env.JOBS_THROW_ON_ERROR === true,
+});
 
-export const pushEvent = async <K extends keyof EventPayloads>(
+export const { defineEventJob, isEnabled: isJobsEnabled } = jobs;
+
+export const pushEvent = <K extends keyof EventPayloads>(
   eventName: K,
   payload: EventPayloads[K],
-  options?: PushEventOptions
-): Promise<PushEventResult> => {
-  const hatchet = getHatchet();
-
-  if (!hatchet) {
-    logger.debug(`Hatchet disabled, skipping event: ${eventName}`);
-
-    return { success: true };
-  }
-
-  try {
-    addSpanEvent("hatchet.event.push", { eventName });
-    await hatchet.events.push(eventName, payload, options);
-    recordHatchetEventPush(eventName, "success");
-    logger.debug(`Event pushed: ${eventName}`, { payload });
-
-    return { success: true };
-  } catch (error) {
-    recordHatchetEventPush(eventName, "failure");
-    const err = error instanceof Error ? error : new Error(String(error));
-
-    if (env.NODE_ENV === "development") {
-      logger.error(`[HATCHET] Failed to push event: ${eventName}`, {
-        error: err.message,
-        payload: redactSensitiveFields(payload),
-        stack: err.stack,
-      });
-    } else {
-      logger.error(`Failed to push event: ${eventName}`, {
-        error: err.message,
-      });
-    }
-
-    if (env.NODE_ENV === "test" && env.HATCHET_THROW_ON_ERROR) {
-      throw err;
-    }
-
-    return { error: err, success: false };
-  }
-};
+  options?: JobDispatchOptions
+): Promise<DispatchEventResult> =>
+  jobs.dispatchEvent(eventName, payload, options);

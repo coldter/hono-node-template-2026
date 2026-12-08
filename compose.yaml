@@ -3,7 +3,6 @@ name: Repo
 volumes:
   pg_data:
   redis_data:
-  hatchet_lite_config:
 
 services:
   db:
@@ -21,7 +20,6 @@ services:
     restart: always
     volumes:
       - pg_data:/var/lib/postgresql/data
-      - ./docker/db/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -d postgres -U postgres"]
       interval: 10s
