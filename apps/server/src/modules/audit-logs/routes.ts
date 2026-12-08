@@ -10,7 +10,7 @@ import {
 const auditLogsRoutes = {
   listAuditLogs: createRouteConfig({
     description: "Returns a paginated list of audit logs with optional filters",
-    guard: authorize("audit-log", "list"),
+    guard: authorize("audit-log:list"),
     method: "get",
     operationId: "listAuditLogs",
     path: "/",

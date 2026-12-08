@@ -22,15 +22,14 @@ const resolveActor = (c: Context<Env>): AppActor | null => {
 };
 
 export const authorize = createAuthorize(authorization, {
-  onError: ({ action, cause, path, resource }) => {
+  onError: ({ cause, path, permission }) => {
     logger.error("Authorization policy evaluation failed", {
-      action,
       cause:
         cause instanceof Error
           ? { message: cause.message, name: cause.name }
           : String(cause ?? "unknown"),
       path,
-      resource,
+      permission,
     });
   },
   resolveActor,

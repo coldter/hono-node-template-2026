@@ -34,9 +34,8 @@ const usersListParams = (search: UsersSearch) => ({
 export const Route = createFileRoute("/(protected)/users/")({
   component: () => (
     <Authorized
-      action="list"
       fallback={<PermissionDenied requiredPermission="user:list" />}
-      resource="user"
+      permission="user:list"
     >
       <UsersPage />
     </Authorized>
@@ -44,7 +43,7 @@ export const Route = createFileRoute("/(protected)/users/")({
   loader: async ({ context, deps }) => {
     const { queryClient, session } = context;
 
-    if (authorizerForUser(session?.user).can("user", "list")) {
+    if (authorizerForUser(session?.user).can("user:list")) {
       await queryClient.prefetchQuery(
         usersListQueryOptions(usersListParams(deps))
       );

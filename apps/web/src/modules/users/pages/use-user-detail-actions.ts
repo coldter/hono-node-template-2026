@@ -25,19 +25,19 @@ export const useUserDetailActions = ({
 
   const target = userId ? { id: userId } : undefined;
 
-  const canEditProfile = Boolean(target && can("user", "update", target));
-  const canManageRoles = Boolean(target && can("user", "assign-roles", target));
+  const canEditProfile = Boolean(target && can("user:update", target));
+  const canManageRoles = Boolean(target && can("user:assign-roles", target));
 
   const canDeactivate = Boolean(
-    target && status === "active" && can("user", "deactivate", target)
+    target && status === "active" && can("user:deactivate", target)
   );
 
   const canActivate = Boolean(
-    userId && status === "inactive" && can("user", "activate")
+    userId && status === "inactive" && can("user:activate")
   );
 
   const canUnlock = Boolean(
-    userId && status === "locked" && can("user", "unlock")
+    userId && status === "locked" && can("user:unlock")
   );
 
   const handleActivate = () => {

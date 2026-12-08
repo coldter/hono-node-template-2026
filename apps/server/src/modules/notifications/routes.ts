@@ -22,7 +22,7 @@ import {
 const notificationsRoutes = {
   deletePushToken: createRouteConfig({
     description: "Deactivates a push token for the authenticated user",
-    guard: authorize("notification", "manage"),
+    guard: authorize("notification:manage"),
     method: "delete",
     operationId: "deletePushToken",
     path: "/push-tokens/{tokenId}",
@@ -44,7 +44,7 @@ const notificationsRoutes = {
 
   getNotification: createRouteConfig({
     description: "Returns details of a specific notification",
-    guard: authorize("notification", "read"),
+    guard: authorize("notification:read"),
     method: "get",
     operationId: "getNotification",
     path: "/{notificationId}",
@@ -66,7 +66,7 @@ const notificationsRoutes = {
 
   getPreferences: createRouteConfig({
     description: "Returns notification preferences for the authenticated user",
-    guard: authorize("notification", "read"),
+    guard: authorize("notification:read"),
     method: "get",
     operationId: "getNotificationPreferences",
     path: "/preferences",
@@ -85,7 +85,7 @@ const notificationsRoutes = {
 
   getUnreadCount: createRouteConfig({
     description: "Returns the number of unread notifications for the user",
-    guard: authorize("notification", "read"),
+    guard: authorize("notification:read"),
     method: "get",
     operationId: "getUnreadNotificationCount",
     path: "/unread/count",
@@ -104,7 +104,7 @@ const notificationsRoutes = {
   listNotifications: createRouteConfig({
     description:
       "Returns a paginated list of notifications for the authenticated user",
-    guard: authorize("notification", "read"),
+    guard: authorize("notification:read"),
     method: "get",
     operationId: "listNotifications",
     path: "/",
@@ -127,7 +127,7 @@ const notificationsRoutes = {
   listPushTokens: createRouteConfig({
     description:
       "Returns all registered push tokens for the authenticated user",
-    guard: authorize("notification", "read"),
+    guard: authorize("notification:read"),
     method: "get",
     operationId: "listPushTokens",
     path: "/push-tokens",
@@ -146,7 +146,7 @@ const notificationsRoutes = {
 
   markAllAsRead: createRouteConfig({
     description: "Marks all notifications as read for the authenticated user",
-    guard: authorize("notification", "manage"),
+    guard: authorize("notification:manage"),
     method: "post",
     operationId: "markAllNotificationsAsRead",
     path: "/read-all",
@@ -165,7 +165,7 @@ const notificationsRoutes = {
 
   markAsRead: createRouteConfig({
     description: "Marks a specific notification as read",
-    guard: authorize("notification", "manage"),
+    guard: authorize("notification:manage"),
     method: "post",
     operationId: "markNotificationAsRead",
     path: "/{notificationId}/read",
@@ -188,7 +188,7 @@ const notificationsRoutes = {
   registerPushToken: createRouteConfig({
     description:
       "Registers a new push token for the authenticated user's device",
-    guard: authorize("notification", "manage"),
+    guard: authorize("notification:manage"),
     method: "post",
     operationId: "registerPushToken",
     path: "/push-tokens",
@@ -214,7 +214,7 @@ const notificationsRoutes = {
 
   updatePreferences: createRouteConfig({
     description: "Updates notification preferences for the authenticated user",
-    guard: authorize("notification", "manage"),
+    guard: authorize("notification:manage"),
     method: "patch",
     operationId: "updateNotificationPreferences",
     path: "/preferences",

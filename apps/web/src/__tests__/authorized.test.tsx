@@ -39,13 +39,12 @@ describe(Authorized, () => {
 
     render(
       <>
-        <Authorized action="list" resource="role">
+        <Authorized permission="role:list">
           <div>Roles allowed</div>
         </Authorized>
         <Authorized
-          action="create"
           fallback={<div>Create denied</div>}
-          resource="user"
+          permission="user:create"
         >
           <div>Should not render</div>
         </Authorized>
@@ -64,17 +63,12 @@ describe(Authorized, () => {
 
     render(
       <>
-        <Authorized
-          action="deactivate"
-          resource="user"
-          target={{ id: "usr_other" }}
-        >
+        <Authorized permission="user:deactivate" target={{ id: "usr_other" }}>
           <div>Deactivate other</div>
         </Authorized>
         <Authorized
-          action="deactivate"
           fallback={<div>Self deactivate blocked</div>}
-          resource="user"
+          permission="user:deactivate"
           target={{ id: "usr_admin" }}
         >
           <div>Should not render self</div>
@@ -99,11 +93,7 @@ describe(Authorized, () => {
     });
 
     render(
-      <Authorized
-        action="list"
-        fallback={<div>Inactive denied</div>}
-        resource="user"
-      >
+      <Authorized fallback={<div>Inactive denied</div>} permission="user:list">
         <div>Hidden</div>
       </Authorized>
     );

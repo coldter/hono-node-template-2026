@@ -21,7 +21,7 @@ import {
 const usersRoutes = {
   activateUser: createRouteConfig({
     description: "Reactivates a deactivated user",
-    guard: authorize("user", "activate"),
+    guard: authorize("user:activate"),
     method: "post",
     operationId: "activateUser",
     path: "/{userId}/activate",
@@ -39,7 +39,7 @@ const usersRoutes = {
 
   createUser: createRouteConfig({
     description: "Creates a new user with the specified details",
-    guard: authorize("user", "create"),
+    guard: authorize("user:create"),
     method: "post",
     operationId: "createUser",
     path: "/",
@@ -61,7 +61,7 @@ const usersRoutes = {
 
   deactivateUser: createRouteConfig({
     description: "Deactivates a user and revokes all sessions",
-    guard: authorize("user", "deactivate", { load: loadUserTarget }),
+    guard: authorize("user:deactivate", loadUserTarget),
     method: "post",
     operationId: "deactivateUser",
     path: "/{userId}/deactivate",
@@ -84,7 +84,7 @@ const usersRoutes = {
 
   getMyAccount: createRouteConfig({
     description: "Returns user-facing profile info and notification summary",
-    guard: authorize("user", "view", { load: loadCurrentUserTarget }),
+    guard: authorize("user:view", loadCurrentUserTarget),
     method: "get",
     operationId: "getMyAccount",
     path: "/me",
@@ -101,7 +101,7 @@ const usersRoutes = {
 
   getUser: createRouteConfig({
     description: "Returns detailed user information",
-    guard: authorize("user", "view", { load: loadUserTarget }),
+    guard: authorize("user:view", loadUserTarget),
     method: "get",
     operationId: "getUser",
     path: "/{userId}",
@@ -118,7 +118,7 @@ const usersRoutes = {
   }),
   listUsers: createRouteConfig({
     description: "Returns a paginated list of users with optional filters",
-    guard: authorize("user", "list"),
+    guard: authorize("user:list"),
     method: "get",
     operationId: "listUsers",
     path: "/",
@@ -136,7 +136,7 @@ const usersRoutes = {
 
   unlockUser: createRouteConfig({
     description: "Unlocks a locked user and resets failed login attempts",
-    guard: authorize("user", "unlock"),
+    guard: authorize("user:unlock"),
     method: "post",
     operationId: "unlockUser",
     path: "/{userId}/unlock",
@@ -154,7 +154,7 @@ const usersRoutes = {
 
   updateUser: createRouteConfig({
     description: "Updates user profile information",
-    guard: authorize("user", "update", { load: loadUserTarget }),
+    guard: authorize("user:update", loadUserTarget),
     method: "patch",
     operationId: "updateUser",
     path: "/{userId}",
@@ -177,7 +177,7 @@ const usersRoutes = {
 
   updateUserRoles: createRouteConfig({
     description: "Updates user role assignments",
-    guard: authorize("user", "assign-roles", { load: loadUserTarget }),
+    guard: authorize("user:assign-roles", loadUserTarget),
     method: "patch",
     operationId: "updateUserRoles",
     path: "/{userId}/roles",

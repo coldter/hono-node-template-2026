@@ -9,9 +9,8 @@ const UserDetailRoute = () => {
 
   return (
     <Authorized
-      action="view"
       fallback={<PermissionDenied requiredPermission="user:view" />}
-      resource="user"
+      permission="user:view"
       target={{ id: userId }}
     >
       <UserDetailPage />

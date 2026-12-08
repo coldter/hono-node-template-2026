@@ -74,62 +74,56 @@ const createRouteApp = (
 
 describe("user authorization", () => {
   it("grants admins collection and cross-user actions", () => {
-    expect(authorization.canPermission(admin, "audit-log:list")).toBeTruthy();
+    expect(authorization.can(admin, "audit-log:list")).toBeTruthy();
+    expect(authorization.can(admin, "notification:read")).toBeTruthy();
+    expect(authorization.can(admin, "role:list")).toBeTruthy();
+    expect(authorization.can(admin, "user:list")).toBeTruthy();
     expect(
-      authorization.canPermission(admin, "notification:read")
-    ).toBeTruthy();
-    expect(authorization.canPermission(admin, "role:list")).toBeTruthy();
-    expect(authorization.can(admin, "user", "list")).toBeTruthy();
-    expect(
-      authorization.can(admin, "user", "view", { id: "usr_user" })
+      authorization.can(admin, "user:view", { id: "usr_user" })
     ).toBeTruthy();
   });
 
   it("scopes plain users to their own record and non-admin permissions", () => {
+    expect(authorization.can(plainUser, "audit-log:list")).toBeFalsy();
+    expect(authorization.can(plainUser, "notification:manage")).toBeTruthy();
+    expect(authorization.can(plainUser, "role:list")).toBeTruthy();
     expect(
-      authorization.canPermission(plainUser, "audit-log:list")
-    ).toBeFalsy();
-    expect(
-      authorization.canPermission(plainUser, "notification:manage")
-    ).toBeTruthy();
-    expect(authorization.canPermission(plainUser, "role:list")).toBeTruthy();
-    expect(
-      authorization.can(plainUser, "user", "view", { id: "usr_user" })
+      authorization.can(plainUser, "user:view", { id: "usr_user" })
     ).toBeTruthy();
     expect(
-      authorization.can(plainUser, "user", "update", { id: "usr_user" })
+      authorization.can(plainUser, "user:update", { id: "usr_user" })
     ).toBeTruthy();
   });
 
   it("denies plain users admin actions and foreign user records", () => {
-    expect(authorization.evaluate(plainUser, "user", "list")).toStrictEqual({
+    expect(authorization.evaluate(plainUser, "user:list")).toStrictEqual({
       allowed: false,
-      reason: "DENIED",
+      reason: "FORBIDDEN",
     });
-    expect(authorization.evaluate(plainUser, "user", "create")).toStrictEqual({
+    expect(authorization.evaluate(plainUser, "user:create")).toStrictEqual({
       allowed: false,
-      reason: "DENIED",
+      reason: "FORBIDDEN",
     });
     expect(
-      authorization.evaluate(plainUser, "user", "view", { id: "usr_other" })
-    ).toStrictEqual({ allowed: false, reason: "DENIED" });
+      authorization.evaluate(plainUser, "user:view", { id: "usr_other" })
+    ).toStrictEqual({ allowed: false, reason: "FORBIDDEN" });
     expect(
-      authorization.evaluate(plainUser, "user", "update", { id: "usr_other" })
-    ).toStrictEqual({ allowed: false, reason: "DENIED" });
+      authorization.evaluate(plainUser, "user:update", { id: "usr_other" })
+    ).toStrictEqual({ allowed: false, reason: "FORBIDDEN" });
   });
 
   it("denies self-targeting on deactivate and assign-roles while allowing other targets", () => {
     expect(
-      authorization.evaluate(admin, "user", "deactivate", { id: "usr_admin" })
-    ).toStrictEqual({ allowed: false, reason: "EXPLICIT_DENY" });
+      authorization.evaluate(admin, "user:deactivate", { id: "usr_admin" })
+    ).toStrictEqual({ allowed: false, reason: "FORBIDDEN" });
     expect(
-      authorization.evaluate(admin, "user", "assign-roles", { id: "usr_admin" })
-    ).toStrictEqual({ allowed: false, reason: "EXPLICIT_DENY" });
+      authorization.evaluate(admin, "user:assign-roles", { id: "usr_admin" })
+    ).toStrictEqual({ allowed: false, reason: "FORBIDDEN" });
     expect(
-      authorization.evaluate(admin, "user", "deactivate", { id: "usr_other" })
+      authorization.evaluate(admin, "user:deactivate", { id: "usr_other" })
     ).toStrictEqual({ allowed: true });
     expect(
-      authorization.evaluate(admin, "user", "assign-roles", { id: "usr_other" })
+      authorization.evaluate(admin, "user:assign-roles", { id: "usr_other" })
     ).toStrictEqual({ allowed: true });
   });
 
@@ -140,9 +134,9 @@ describe("user authorization", () => {
       status: "inactive",
     });
 
-    expect(authorization.evaluate(inactive, "user", "unlock")).toStrictEqual({
+    expect(authorization.evaluate(inactive, "user:unlock")).toStrictEqual({
       allowed: false,
-      reason: "GLOBAL_DENY",
+      reason: "INACTIVE",
     });
 
     const corrupt = buildActor({
@@ -152,9 +146,9 @@ describe("user authorization", () => {
     });
 
     expect(corrupt.status).toBe("deleted");
-    expect(authorization.evaluate(corrupt, "user", "list")).toStrictEqual({
+    expect(authorization.evaluate(corrupt, "user:list")).toStrictEqual({
       allowed: false,
-      reason: "GLOBAL_DENY",
+      reason: "INACTIVE",
     });
 
     const roleless = buildActor({
@@ -164,7 +158,7 @@ describe("user authorization", () => {
     });
 
     expect(
-      authorization.can(roleless, "user", "view", { id: "usr_roleless" })
+      authorization.can(roleless, "user:view", { id: "usr_roleless" })
     ).toBeFalsy();
   });
 

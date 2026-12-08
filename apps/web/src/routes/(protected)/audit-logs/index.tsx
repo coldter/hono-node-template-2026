@@ -34,9 +34,8 @@ const auditLogsListParams = (search: AuditLogsSearch) => ({
 export const Route = createFileRoute("/(protected)/audit-logs/")({
   component: () => (
     <Authorized
-      action="list"
       fallback={<PermissionDenied requiredPermission="audit-log:list" />}
-      resource="audit-log"
+      permission="audit-log:list"
     >
       <AuditLogs />
     </Authorized>
@@ -44,7 +43,7 @@ export const Route = createFileRoute("/(protected)/audit-logs/")({
   loader: async ({ context, deps }) => {
     const { queryClient, session } = context;
 
-    if (authorizerForUser(session?.user).can("audit-log", "list")) {
+    if (authorizerForUser(session?.user).can("audit-log:list")) {
       await queryClient.prefetchQuery(
         auditLogsListQueryOptions(auditLogsListParams(deps))
       );

@@ -1,41 +1,29 @@
-import type {
-  AppAction,
-  AppResource,
-  AppTarget,
-} from "@repo/shared/authorization";
+import type { AppPermission, AppTarget } from "@repo/shared/authorization";
 import type { ReactNode } from "react";
 
 import { useAuthorization } from "@/hooks/use-authorization";
 
-export type AuthorizedProps<R extends AppResource, A extends AppAction<R>> = {
-  action: A;
+export type AuthorizedProps<P extends AppPermission> = {
   children: ReactNode;
   fallback?: ReactNode;
-  resource: R;
-} & ([AppTarget<R, A>] extends [never]
+  permission: P;
+} & ([AppTarget<P>] extends [never]
   ? { target?: never }
-  : { target: AppTarget<R, A> });
+  : { target: AppTarget<P> });
 
-export const Authorized = <R extends AppResource, A extends AppAction<R>>({
-  action,
+export const Authorized = <P extends AppPermission>({
   children,
   fallback = null,
-  resource,
+  permission,
   target,
-}: AuthorizedProps<R, A>) => {
+}: AuthorizedProps<P>) => {
   const { can } = useAuthorization();
 
-  // SAFETY: AuthorizedProps guarantees `target` matches AppTarget<R, A>; widening avoids TS2556 on unresolved conditional tuple spreads.
-  const check = can as (
-    res: AppResource,
-    act: AppAction<R>,
-    item?: AppTarget<R, A>
-  ) => boolean;
+  // SAFETY: AuthorizedProps guarantees `target` matches AppTarget<P>; widening avoids TS2556 on unresolved conditional tuple spreads.
+  const check = can as (perm: AppPermission, item?: AppTarget<P>) => boolean;
 
   const allowed =
-    target === undefined
-      ? check(resource, action)
-      : check(resource, action, target);
+    target === undefined ? check(permission) : check(permission, target);
 
   if (!allowed) {
     return fallback;

@@ -164,7 +164,7 @@ const SidebarMenuCollapsedDropdown = ({
 );
 
 const useFilteredItems = (items: NavItem[]): NavItem[] => {
-  const { canPermission } = useAuthorization();
+  const { can } = useAuthorization();
 
   return useMemo(() => {
     const hasAccess = (
@@ -174,7 +174,7 @@ const useFilteredItems = (items: NavItem[]): NavItem[] => {
         return true;
       }
 
-      return canPermission(permission);
+      return can(permission);
     };
 
     const filterItems = (itemList: NavItem[]): NavItem[] =>
@@ -199,7 +199,7 @@ const useFilteredItems = (items: NavItem[]): NavItem[] => {
       });
 
     return filterItems(items);
-  }, [items, canPermission]);
+  }, [items, can]);
 };
 
 export const NavGroup = ({ title, items }: NavGroupProps) => {

@@ -2,17 +2,15 @@ import type { Context, Env, MiddlewareHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 
 import type {
-  ActionName,
-  Actor,
-  AnyPolicyMap,
+  AnyPolicyRecord,
   Authorizer,
-  CanArgs,
+  CheckArgs,
   DeniedDecision,
   DenyReason,
-  PolicyMap,
-  ResourceName,
+  PermissionName,
+  PolicyRecord,
   TargetOf,
-} from "./types";
+} from "./index";
 
 const AUTHORIZED_TARGET_KEY = "authorizedTarget";
 
@@ -30,51 +28,44 @@ export const isAuthorizationGuard = (
   Object.hasOwn(middleware, AUTHORIZATION_GUARD);
 
 export interface AuthorizationErrorEvent {
-  readonly action: string;
   readonly cause: unknown;
   readonly path: string;
-  readonly resource: string;
+  readonly permission: string;
 }
 
-export interface CreateAuthorizeOptions<
-  TActor extends Actor,
-  TEnv extends Env = Env,
-> {
-  readonly onDeny?: (
-    decision: DeniedDecision,
-    c: Context<TEnv>
-  ) => HTTPException | Response | undefined;
+export interface CreateAuthorizeOptions<TActor, TEnv extends Env = Env> {
   readonly onError?: (event: AuthorizationErrorEvent) => void;
   readonly resolveActor: (c: Context<TEnv>) => TActor | null | undefined;
 }
 
-export interface TargetLoadOptions<TTarget, TEnv extends Env = Env> {
-  readonly load: (
-    c: Context<TEnv>
-  ) => TTarget | null | undefined | Promise<TTarget | null | undefined>;
+export type TargetLoader<TTarget, TEnv extends Env = Env> = (
+  c: Context<TEnv>
+) => TTarget | null | undefined | Promise<TTarget | null | undefined>;
+
+export interface TargetLoadOptions<TActor, TTarget, TEnv extends Env = Env> {
+  readonly load: TargetLoader<TTarget, TEnv>;
+  readonly precheck?: (actor: TActor) => boolean;
 }
 
+export type TargetInput<TActor, TTarget, TEnv extends Env = Env> =
+  | TargetLoader<TTarget, TEnv>
+  | TargetLoadOptions<TActor, TTarget, TEnv>;
+
 export type AuthorizeArgs<
-  TPolicies extends AnyPolicyMap,
-  TResource extends ResourceName<TPolicies>,
-  TAction extends ActionName<TPolicies, TResource>,
+  TActor,
+  TPolicies extends AnyPolicyRecord,
+  P extends PermissionName<TPolicies>,
   TEnv extends Env = Env,
-> = [TargetOf<TPolicies[TResource][TAction]>] extends [never]
-  ? [resource: TResource, action: TAction]
-  : [
-      resource: TResource,
-      action: TAction,
-      options: TargetLoadOptions<TargetOf<TPolicies[TResource][TAction]>, TEnv>,
-    ];
+> = [TargetOf<TPolicies[P]>] extends [never]
+  ? [permission: P]
+  : [permission: P, target: TargetInput<TActor, TargetOf<TPolicies[P]>, TEnv>];
 
 export type AuthorizeFunction<
-  TPolicies extends AnyPolicyMap,
+  TActor,
+  TPolicies extends AnyPolicyRecord,
   TEnv extends Env = Env,
-> = <
-  TResource extends ResourceName<TPolicies>,
-  TAction extends ActionName<TPolicies, TResource>,
->(
-  ...args: AuthorizeArgs<TPolicies, TResource, TAction, TEnv>
+> = <P extends PermissionName<TPolicies>>(
+  ...args: AuthorizeArgs<TActor, TPolicies, P, TEnv>
 ) => AuthorizationGuard<TEnv>;
 
 const HTTP_BY_REASON: Readonly<
@@ -83,15 +74,14 @@ const HTTP_BY_REASON: Readonly<
     { code: string; message: string; status: 401 | 403 | 404 | 500 }
   >
 > = {
-  DENIED: { code: "FORBIDDEN", message: "Forbidden", status: 403 },
   EVALUATION_ERROR: {
     code: "INTERNAL_SERVER_ERROR",
     message: "Internal Server Error",
     status: 500,
   },
-  EXPLICIT_DENY: { code: "FORBIDDEN", message: "Forbidden", status: 403 },
-  GLOBAL_DENY: { code: "FORBIDDEN", message: "Forbidden", status: 403 },
-  RESOURCE_NOT_FOUND: { code: "NOT_FOUND", message: "Not Found", status: 404 },
+  FORBIDDEN: { code: "FORBIDDEN", message: "Forbidden", status: 403 },
+  INACTIVE: { code: "FORBIDDEN", message: "Forbidden", status: 403 },
+  NOT_FOUND: { code: "NOT_FOUND", message: "Not Found", status: 404 },
   UNAUTHENTICATED: {
     code: "UNAUTHORIZED",
     message: "Unauthorized",
@@ -99,13 +89,31 @@ const HTTP_BY_REASON: Readonly<
   },
 };
 
-const NOT_FOUND_DECISION: DeniedDecision = Object.freeze({
+const DENY_NOT_FOUND: DeniedDecision = Object.freeze({
   allowed: false,
-  reason: "RESOURCE_NOT_FOUND",
+  reason: "NOT_FOUND",
 });
 
-const defaultDenyException = (reason: DenyReason): HTTPException => {
-  const { code, message, status } = HTTP_BY_REASON[reason];
+const DENY_FORBIDDEN: DeniedDecision = Object.freeze({
+  allowed: false,
+  reason: "FORBIDDEN",
+});
+
+const isLoadOptions = <TActor, TTarget, TEnv extends Env>(
+  input: TargetInput<TActor, TTarget, TEnv>
+): input is TargetLoadOptions<TActor, TTarget, TEnv> => "load" in input;
+
+const toHttpException = (
+  decision: DeniedDecision,
+  permission: string,
+  path: string,
+  onError?: (event: AuthorizationErrorEvent) => void
+): HTTPException => {
+  if (decision.reason === "EVALUATION_ERROR") {
+    onError?.({ cause: decision.cause, path, permission });
+  }
+
+  const { code, message, status } = HTTP_BY_REASON[decision.reason];
 
   return new HTTPException(status, {
     cause: { code },
@@ -114,87 +122,77 @@ const defaultDenyException = (reason: DenyReason): HTTPException => {
   });
 };
 
-const toDenyThrow = <TActor extends Actor, TEnv extends Env>(
-  decision: DeniedDecision,
-  c: Context<TEnv>,
-  meta: { action: string; resource: string },
-  options: Pick<CreateAuthorizeOptions<TActor, TEnv>, "onDeny" | "onError">
-): HTTPException => {
-  if (decision.reason === "EVALUATION_ERROR") {
-    options.onError?.({
-      action: meta.action,
-      cause: decision.cause,
-      path: c.req.path,
-      resource: meta.resource,
-    });
-  }
-
-  const custom = options.onDeny?.(decision, c);
-
-  if (custom instanceof HTTPException) {
-    return custom;
-  }
-
-  if (custom instanceof Response) {
-    const { status } = HTTP_BY_REASON[decision.reason];
-
-    return new HTTPException(status, { res: custom });
-  }
-
-  return defaultDenyException(decision.reason);
-};
-
 export const createAuthorize = <
-  TActor extends Actor,
-  TPolicies extends PolicyMap<TActor>,
+  TActor,
+  TPolicies extends PolicyRecord<TActor>,
   TEnv extends Env = Env,
 >(
   authorizer: Authorizer<TActor, TPolicies>,
   options: CreateAuthorizeOptions<TActor, TEnv>
-): AuthorizeFunction<TPolicies, TEnv> => {
-  const authorize = <
-    TResource extends ResourceName<TPolicies>,
-    TAction extends ActionName<TPolicies, TResource>,
-  >(
-    ...args: AuthorizeArgs<TPolicies, TResource, TAction, TEnv>
+): AuthorizeFunction<TActor, TPolicies, TEnv> => {
+  const authorize = <P extends PermissionName<TPolicies>>(
+    ...args: AuthorizeArgs<TActor, TPolicies, P, TEnv>
   ): AuthorizationGuard<TEnv> => {
-    const [resource, action] = args;
-    const meta = { action, resource };
+    const [permission] = args;
 
-    // SAFETY: AuthorizeArgs supplies the 3rd tuple slot iff TargetOf<TPolicies[TResource][TAction]> is not never.
-    const targetOptions = args[2] as
-      | TargetLoadOptions<TargetOf<TPolicies[TResource][TAction]>, TEnv>
+    // SAFETY: AuthorizeArgs supplies index 1 iff TargetOf<TPolicies[P]> is not never.
+    const targetInput = args[1] as
+      | TargetInput<TActor, TargetOf<TPolicies[P]>, TEnv>
       | undefined;
 
-    const middleware: MiddlewareHandler<TEnv> = targetOptions
+    const middleware: MiddlewareHandler<TEnv> = targetInput
       ? async (c, next) => {
           const actor = options.resolveActor(c);
-          const precheck = authorizer.canAttempt(actor, resource, action);
+          const actorDecision = authorizer.checkActor(actor);
 
-          if (!precheck.allowed) {
-            throw toDenyThrow(precheck, c, meta, options);
+          if (!actorDecision.allowed) {
+            throw toHttpException(
+              actorDecision,
+              permission,
+              c.req.path,
+              options.onError
+            );
           }
 
-          const target = await targetOptions.load(c);
+          const { load, precheck } = isLoadOptions(targetInput)
+            ? targetInput
+            : { load: targetInput, precheck: undefined };
+
+          // SAFETY: checkActor already verified actor is defined.
+          if (precheck && !precheck(actor as TActor)) {
+            throw toHttpException(
+              DENY_FORBIDDEN,
+              permission,
+              c.req.path,
+              options.onError
+            );
+          }
+
+          const target = await load(c);
 
           if (target === null || target === undefined) {
-            throw toDenyThrow(NOT_FOUND_DECISION, c, meta, options);
+            throw toHttpException(
+              DENY_NOT_FOUND,
+              permission,
+              c.req.path,
+              options.onError
+            );
           }
 
-          // SAFETY: targetOptions.load returns TargetOf<TPolicies[TResource][TAction]>, matching CanArgs.
-          const evalArgs = [resource, action, target] as CanArgs<
-            TPolicies,
-            TResource,
-            TAction
-          >;
-
+          // SAFETY: load returns TargetOf<TPolicies[P]>, matching CheckArgs<TPolicies, P>.
+          const evalArgs = [permission, target] as CheckArgs<TPolicies, P>;
           const decision = authorizer.evaluate(actor, ...evalArgs);
 
           if (!decision.allowed) {
-            throw toDenyThrow(decision, c, meta, options);
+            throw toHttpException(
+              decision,
+              permission,
+              c.req.path,
+              options.onError
+            );
           }
 
-          // SAFETY: Hono's typed Context.set only knows declared Env keys; AUTHORIZED_TARGET_KEY is an internal private slot read via getAuthorizedTarget.
+          // SAFETY: Hono's typed Context.set only knows declared Env keys; AUTHORIZED_TARGET_KEY is read via getAuthorizedTarget.
           (c as Context).set(AUTHORIZED_TARGET_KEY, target);
 
           return next();
@@ -202,17 +200,17 @@ export const createAuthorize = <
       : (c, next) => {
           const actor = options.resolveActor(c);
 
-          // SAFETY: absence of targetOptions implies TargetOf<TPolicies[TResource][TAction]> is never.
-          const evalArgs = [resource, action] as CanArgs<
-            TPolicies,
-            TResource,
-            TAction
-          >;
-
+          // SAFETY: absence of targetInput implies TargetOf<TPolicies[P]> is never.
+          const evalArgs = [permission] as CheckArgs<TPolicies, P>;
           const decision = authorizer.evaluate(actor, ...evalArgs);
 
           if (!decision.allowed) {
-            throw toDenyThrow(decision, c, meta, options);
+            throw toHttpException(
+              decision,
+              permission,
+              c.req.path,
+              options.onError
+            );
           }
 
           return next();
@@ -232,10 +230,10 @@ export const getAuthorizedTarget = <TTarget>(c: Context): TTarget => {
 
   if (value === undefined || value === null) {
     throw new Error(
-      "getAuthorizedTarget() called without a loaded target. Pass `{ load }` to authorize(...)."
+      "getAuthorizedTarget() called without a loaded target. Pass a loader to authorize(...)."
     );
   }
 
-  // SAFETY: caller requests the target stored by the route's authorize(..., { load }) middleware.
+  // SAFETY: caller requests the target stored by the route's authorize(permission, load) middleware.
   return value as TTarget;
 };

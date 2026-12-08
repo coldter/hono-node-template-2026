@@ -1,14 +1,11 @@
-import { createAuthorizer, hasRole } from "@repo/authorization";
+import { createAuthorizer } from "@repo/authorization";
 import type {
-  ActionName,
-  Actor,
-  PermissionKey,
-  ResourceName,
+  PermissionName,
   TargetOf,
-  UntargetedPermissionKey,
+  UntargetedPermission,
 } from "@repo/authorization";
 
-import { isSystemRole, SYSTEM_ROLE_SLUG_VALUES, SYSTEM_ROLES } from "./roles";
+import { isSystemRole, SYSTEM_ROLES } from "./roles";
 import type { SystemRoleSlug } from "./roles";
 import { isUserStatus } from "./users";
 import type { UserStatus } from "./users";
@@ -17,7 +14,9 @@ export { isSystemRole, SYSTEM_ROLE_SLUG_VALUES, SYSTEM_ROLES } from "./roles";
 
 export type { SystemRoleSlug } from "./roles";
 
-export interface AppActor extends Actor<SystemRoleSlug> {
+export interface AppActor {
+  readonly id: string;
+  readonly roles: readonly SystemRoleSlug[];
   readonly status: UserStatus;
 }
 
@@ -48,57 +47,38 @@ export interface UserTarget {
   readonly id: string;
 }
 
-const isAdmin = (actor: AppActor) => hasRole(actor, SYSTEM_ROLES.ADMIN.slug);
+const isAdmin = (actor: AppActor) =>
+  actor.roles.includes(SYSTEM_ROLES.ADMIN.slug);
+
+const hasAnyRole = (actor: AppActor) => actor.roles.length > 0;
 const isSelf = (actor: AppActor, target: UserTarget) => target.id === actor.id;
 
-export const authorization = createAuthorizer<AppActor>()({
-  globalDeny: (actor) => actor.status !== "active",
-  policies: (p) => ({
-    "audit-log": {
-      list: p.roles(SYSTEM_ROLES.ADMIN.slug),
-    },
-    notification: {
-      manage: p.authenticated(),
-      read: p.authenticated(),
-    },
-    role: {
-      list: p.roles(SYSTEM_ROLE_SLUG_VALUES),
-    },
-    user: {
-      activate: p.roles(SYSTEM_ROLES.ADMIN.slug),
-      "assign-roles": p.target<UserTarget>({
-        deny: isSelf,
-        roles: SYSTEM_ROLES.ADMIN.slug,
-      }),
-      create: p.roles(SYSTEM_ROLES.ADMIN.slug),
-      deactivate: p.target<UserTarget>({
-        deny: isSelf,
-        roles: SYSTEM_ROLES.ADMIN.slug,
-      }),
-      list: p.roles(SYSTEM_ROLES.ADMIN.slug),
-      unlock: p.roles(SYSTEM_ROLES.ADMIN.slug),
-      update: p.target<UserTarget>({
-        allow: (actor, target) => isAdmin(actor) || isSelf(actor, target),
-        roles: SYSTEM_ROLE_SLUG_VALUES,
-      }),
-      view: p.target<UserTarget>({
-        allow: (actor, target) => isAdmin(actor) || isSelf(actor, target),
-        roles: SYSTEM_ROLE_SLUG_VALUES,
-      }),
-    },
-  }),
+export const authorization = createAuthorizer({
+  isActive: (actor: AppActor) => actor.status === "active",
+  policies: {
+    "audit-log:list": isAdmin,
+    "notification:manage": () => true,
+    "notification:read": () => true,
+    "role:list": hasAnyRole,
+    "user:activate": isAdmin,
+    "user:assign-roles": (actor: AppActor, target: UserTarget) =>
+      isAdmin(actor) && !isSelf(actor, target),
+    "user:create": isAdmin,
+    "user:deactivate": (actor: AppActor, target: UserTarget) =>
+      isAdmin(actor) && !isSelf(actor, target),
+    "user:list": isAdmin,
+    "user:unlock": isAdmin,
+    "user:update": (actor: AppActor, target: UserTarget) =>
+      hasAnyRole(actor) && (isAdmin(actor) || isSelf(actor, target)),
+    "user:view": (actor: AppActor, target: UserTarget) =>
+      hasAnyRole(actor) && (isAdmin(actor) || isSelf(actor, target)),
+  },
 });
 
 export type AppPolicies = typeof authorization.policies;
 
-export type AppResource = ResourceName<AppPolicies>;
+export type AppPermission = PermissionName<AppPolicies>;
 
-export type AppAction<R extends AppResource> = ActionName<AppPolicies, R>;
+export type AppUntargetedPermission = UntargetedPermission<AppPolicies>;
 
-export type AppTarget<R extends AppResource, A extends AppAction<R>> = TargetOf<
-  AppPolicies[R][A]
->;
-
-export type AppPermission = PermissionKey<AppPolicies>;
-
-export type AppUntargetedPermission = UntargetedPermissionKey<AppPolicies>;
+export type AppTarget<P extends AppPermission> = TargetOf<AppPolicies[P]>;

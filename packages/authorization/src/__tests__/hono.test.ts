@@ -8,7 +8,7 @@ import {
   getAuthorizedTarget,
   isAuthorizationGuard,
 } from "../hono";
-import { createAuthorizer, hasRole } from "../index";
+import { createAuthorizer } from "../index";
 
 interface TestActor {
   readonly id: string;
@@ -27,28 +27,18 @@ interface TestEnv {
   };
 }
 
-const authz = createAuthorizer<TestActor>()({
-  globalDeny: (actor) => actor.status !== "active",
-  policies: (p) => ({
-    user: {
-      deactivate: p.target<UserTarget>({
-        deny: (actor, target) => target.id === actor.id,
-        roles: "admin",
-      }),
-      explode: p.target<UserTarget>({
-        allow: () => {
-          throw new Error("db rule error");
-        },
-        roles: "admin",
-      }),
-      list: p.roles("admin"),
-      view: p.target<UserTarget>({
-        allow: (actor, target) =>
-          hasRole(actor, "admin") || target.id === actor.id,
-        roles: ["admin", "user"],
-      }),
+const isAdmin = (actor: TestActor) => actor.roles.includes("admin");
+
+const authz = createAuthorizer({
+  isActive: (actor: TestActor) => actor.status === "active",
+  policies: {
+    "user:deactivate": (actor: TestActor, target: UserTarget) =>
+      isAdmin(actor) && target.id !== actor.id,
+    "user:explode": (_actor: TestActor, _target: UserTarget) => {
+      throw new Error("db rule error");
     },
-  }),
+    "user:list": isAdmin,
+  },
 });
 
 const admin: TestActor = {
@@ -75,7 +65,7 @@ describe("Hono authorize middleware", () => {
       resolveActor: (c: Context<TestEnv>) => c.get("actor"),
     });
 
-    const guard = authorize("user", "list");
+    const guard = authorize("user:list");
 
     expect(isAuthorizationGuard(guard)).toBeTruthy();
     expect(isAuthorizationGuard(() => {})).toBeFalsy();
@@ -95,7 +85,7 @@ describe("Hono authorize middleware", () => {
 
         return next();
       });
-      app.get("/users", authorize("user", "list"), (c) => c.json({ ok: true }));
+      app.get("/users", authorize("user:list"), (c) => c.json({ ok: true }));
 
       return app;
     };
@@ -111,7 +101,7 @@ describe("Hono authorize middleware", () => {
     expect(adminRes.status).toBe(200);
   });
 
-  it("short-circuits load() before DB access when unauthenticated or precheck fails", async () => {
+  it("short-circuits loader before DB access when unauthenticated, inactive, or precheck fails", async () => {
     const loadSpy = vi.fn<() => Promise<UserTarget | null>>(() =>
       Promise.resolve({ id: "usr_target" })
     );
@@ -130,7 +120,7 @@ describe("Hono authorize middleware", () => {
       });
       app.post(
         "/users/:id/deactivate",
-        authorize("user", "deactivate", { load: loadSpy }),
+        authorize("user:deactivate", { load: loadSpy, precheck: isAdmin }),
         (c) => c.json({ ok: true })
       );
 
@@ -158,7 +148,7 @@ describe("Hono authorize middleware", () => {
     expect(loadSpy).not.toHaveBeenCalled();
   });
 
-  it("loads target, enforces target rules, handles 404, and exposes target via getAuthorizedTarget", async () => {
+  it("loads target directly via loader function, handles 404/403/200, and exposes getAuthorizedTarget", async () => {
     const records = new Map<string, UserTarget>([
       ["usr_admin", { id: "usr_admin", label: "Admin" }],
       ["usr_plain", { id: "usr_plain", label: "Plain" }],
@@ -178,9 +168,10 @@ describe("Hono authorize middleware", () => {
       });
       app.post(
         "/users/:id/deactivate",
-        authorize("user", "deactivate", {
-          load: (c) => records.get(c.req.param("id") ?? "") ?? null,
-        }),
+        authorize(
+          "user:deactivate",
+          (c) => records.get(c.req.param("id") ?? "") ?? null
+        ),
         (c) => {
           const target = getAuthorizedTarget<UserTarget>(c);
 
@@ -232,7 +223,7 @@ describe("Hono authorize middleware", () => {
     });
     app.get(
       "/explode",
-      authorize("user", "explode", { load: () => ({ id: "1" }) }),
+      authorize("user:explode", () => ({ id: "1" })),
       (c) => c.json({ ok: true })
     );
 
@@ -241,14 +232,13 @@ describe("Hono authorize middleware", () => {
     expect(response.status).toBe(500);
     expect(onError).toHaveBeenCalledWith(
       expect.objectContaining({
-        action: "explode",
         path: "/explode",
-        resource: "user",
+        permission: "user:explode",
       })
     );
   });
 
-  it("throws a clear error if getAuthorizedTarget is called without load", async () => {
+  it("throws a clear error if getAuthorizedTarget is called without a loader", async () => {
     const app = new Hono<TestEnv>();
 
     app.get("/missing-target", (c) => {
