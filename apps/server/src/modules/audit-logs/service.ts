@@ -1,3 +1,4 @@
+import { toMysqlUtcDatetime } from "@repo/db/client";
 import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
 import {
   countAuditLogs,
@@ -84,11 +85,11 @@ export const auditLogService = {
     }
 
     if (startDate) {
-      filterBase.startDate = startDate;
+      filterBase.startDate = toMysqlUtcDatetime(startDate);
     }
 
     if (endDate) {
-      filterBase.endDate = endDate;
+      filterBase.endDate = toMysqlUtcDatetime(endDate);
     }
 
     const listFilters: ListFilters = {

@@ -143,7 +143,8 @@ export const initializeOpenTelemetry = async (): Promise<void> => {
       getNodeAutoInstrumentations({
         "@opentelemetry/instrumentation-dns": { enabled: true },
         "@opentelemetry/instrumentation-fs": { enabled: false },
-        "@opentelemetry/instrumentation-pg": { enabled: false },
+        "@opentelemetry/instrumentation-mysql": { enabled: false },
+        "@opentelemetry/instrumentation-mysql2": { enabled: false },
         "@opentelemetry/instrumentation-winston": {
           disableLogSending: true,
           enabled: true,

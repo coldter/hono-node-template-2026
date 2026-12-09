@@ -1,6 +1,6 @@
+import { MYSQL_ER_DUP_ENTRY } from "@repo/db/client";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { DatabaseError } from "pg";
 import { z } from "zod";
 
 import { env } from "@/env";
@@ -8,9 +8,36 @@ import type { Env } from "@/lib/context";
 import { logger } from "@/lib/logger";
 import { getTraceIdFromContext } from "@/lib/otel-utils";
 
-const PG_UNIQUE_VIOLATION = "23505";
-
 const errorCauseSchema = z.object({ code: z.string() });
+
+const mysqlErrorSchema = z
+  .object({
+    code: z.string().optional(),
+    errno: z.number().optional(),
+    sqlMessage: z.string().optional(),
+    sqlState: z.string().optional(),
+  })
+  .refine((val) => val.errno !== undefined || val.sqlState !== undefined);
+
+type MysqlErrorInfo = z.infer<typeof mysqlErrorSchema>;
+
+const extractMysqlError = (err: Error): MysqlErrorInfo | null => {
+  const direct = mysqlErrorSchema.safeParse(err);
+
+  if (direct.success) {
+    return direct.data;
+  }
+
+  if (err.cause !== undefined) {
+    const fromCause = mysqlErrorSchema.safeParse(err.cause);
+
+    if (fromCause.success) {
+      return fromCause.data;
+    }
+  }
+
+  return null;
+};
 
 const defaultCodeByStatus = new Map([
   [400, "BAD_REQUEST"],
@@ -63,29 +90,17 @@ const handleHttpException = (err: HTTPException, c: Context<Env>): Response => {
   });
 };
 
-const extractDatabaseError = (err: Error): DatabaseError | null => {
-  if (err instanceof DatabaseError) {
-    return err;
-  }
-
-  if (err.cause instanceof DatabaseError) {
-    return err.cause;
-  }
-
-  return null;
-};
-
 const handleDatabaseError = (
-  dbError: DatabaseError,
+  dbError: MysqlErrorInfo,
   c: Context<Env>
 ): Response | null => {
   logger.error("DatabaseError", { error: dbError, ...requestCorrelation(c) });
 
-  if (dbError.code === PG_UNIQUE_VIOLATION) {
+  if (dbError.errno === MYSQL_ER_DUP_ENTRY || dbError.code === "ER_DUP_ENTRY") {
     const message =
       env.NODE_ENV === "production"
         ? "Duplicate value exists"
-        : dbError.detail || "Duplicate value exists";
+        : dbError.sqlMessage || "Duplicate value exists";
 
     return c.json(errorResponse("UNIQUE_VIOLATION", message), {
       status: 409,
@@ -100,7 +115,7 @@ export const handleError = (err: Error, c: Context<Env>): Response => {
     return handleHttpException(err, c);
   }
 
-  const dbError = extractDatabaseError(err);
+  const dbError = extractMysqlError(err);
 
   if (dbError) {
     const response = handleDatabaseError(dbError, c);

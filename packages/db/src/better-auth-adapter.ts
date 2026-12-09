@@ -7,6 +7,7 @@ import type {
   CustomAdapter,
   DBAdapterInstance,
 } from "better-auth/adapters";
+import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 
 import { withTransaction } from "./client";
 import type { Executor } from "./client";
@@ -17,11 +18,12 @@ export const camelToSnake = (value: string): string =>
   value.replaceAll(CAMEL_BOUNDARY, "$<prev>_$<next>").toLowerCase();
 
 const quoteIdent = (ident: string): string =>
-  `"${ident.replaceAll('"', '""')}"`;
+  `\`${ident.replaceAll("`", "``")}\``;
 
 interface ResolvedModel {
   readonly dbTable: string;
   readonly fieldToColumn: ReadonlyMap<string, string>;
+  readonly jsonColumns: ReadonlySet<string>;
   readonly allSelectSql: string;
 }
 
@@ -32,10 +34,14 @@ type SchemaLike = Record<
       string,
       {
         readonly fieldName?: string;
+        readonly type?: unknown;
       }
     >;
   }
 >;
+
+const isJsonFieldType = (type: unknown): boolean =>
+  type === "json" || type === "string[]" || type === "number[]";
 
 const buildModelRegistry = (
   schema: SchemaLike,
@@ -47,26 +53,37 @@ const buildModelRegistry = (
     const pluralOrMappedName = getModelName(modelKey);
     const dbTable = quoteIdent(camelToSnake(pluralOrMappedName));
     const fieldToColumn = new Map<string, string>();
+    const jsonColumns = new Set<string>();
     const selectParts: string[] = [];
 
-    const addField = (logicalField: string, mappedField: string) => {
+    const addField = (
+      logicalField: string,
+      mappedField: string,
+      isJson: boolean
+    ) => {
       const dbCol = quoteIdent(camelToSnake(mappedField));
       fieldToColumn.set(logicalField, dbCol);
       fieldToColumn.set(mappedField, dbCol);
+
+      if (isJson) {
+        jsonColumns.add(dbCol);
+      }
+
       selectParts.push(`${dbCol} as ${quoteIdent(mappedField)}`);
     };
 
-    addField("id", "id");
+    addField("id", "id", false);
 
     for (const [fieldKey, fieldAttr] of Object.entries(tableDef.fields)) {
       const mapped = fieldAttr.fieldName || fieldKey;
-      addField(fieldKey, mapped);
+      addField(fieldKey, mapped, isJsonFieldType(fieldAttr.type));
     }
 
     const resolved: ResolvedModel = {
       allSelectSql: selectParts.join(", "),
       dbTable,
       fieldToColumn,
+      jsonColumns,
     };
 
     registry.set(modelKey, resolved);
@@ -101,6 +118,33 @@ const resolveColumn = (resolved: ResolvedModel, field: string): string => {
   }
 
   return column;
+};
+
+const pushWriteParam = (
+  resolved: ResolvedModel,
+  column: string,
+  val: unknown,
+  params: unknown[]
+): void => {
+  if (val === null || val === undefined) {
+    params.push(val);
+
+    return;
+  }
+
+  if (resolved.jsonColumns.has(column)) {
+    params.push(typeof val === "string" ? val : JSON.stringify(val));
+
+    return;
+  }
+
+  if (Array.isArray(val)) {
+    params.push(JSON.stringify(val));
+
+    return;
+  }
+
+  params.push(val);
 };
 
 const buildSelectSql = (
@@ -178,9 +222,11 @@ const compilePatternCondition = (
     pattern = `%${strValue}`;
   }
 
-  const op = isInsensitive ? "ilike" : "like";
+  if (isInsensitive) {
+    return `lower(${column}) like ${pushParam(pattern.toLowerCase())}`;
+  }
 
-  return `${column} ${op} ${pushParam(pattern)}`;
+  return `${column} like ${pushParam(pattern)}`;
 };
 
 const compileEqualityCondition = (
@@ -270,7 +316,7 @@ const compileWhereClause = (
   const pushParam = (val: unknown): string => {
     params.push(val);
 
-    return `$${params.length}`;
+    return "?";
   };
 
   const andParts: string[] = [];
@@ -309,13 +355,27 @@ const normalizeRecord = (value: unknown): Record<string, unknown> => {
   return {};
 };
 
-const runQuery = <R extends Record<string, unknown>>(
+const runSelect = async (
   executor: Executor,
   text: string,
   values: unknown[]
-) => executor.query<R>(text, values);
+): Promise<Record<string, unknown>[]> => {
+  const [rows] = await executor.query<RowDataPacket[]>(text, values);
 
-const createPgCustomAdapter =
+  return rows;
+};
+
+const runExec = async (
+  executor: Executor,
+  text: string,
+  values: unknown[]
+): Promise<ResultSetHeader> => {
+  const [result] = await executor.query<ResultSetHeader>(text, values);
+
+  return result;
+};
+
+const createMysqlCustomAdapter =
   (executor: Executor) =>
   ({
     schema,
@@ -327,7 +387,7 @@ const createPgCustomAdapter =
     const registry = buildModelRegistry(schema, getModelName);
 
     return {
-      async consumeOne<T>({
+      consumeOne<T>({
         model,
         modelKey,
         where,
@@ -337,23 +397,36 @@ const createPgCustomAdapter =
         where: CleanedWhere[];
       }): Promise<T | null> {
         if (where.length === 0) {
-          return null;
+          return Promise.resolve(null);
         }
 
         const resolved = resolveModel(registry, model, modelKey);
-        const params: unknown[] = [];
-        const whereSql = compileWhereClause(resolved, where, params);
 
-        const result = await runQuery(
-          executor,
-          `delete from ${resolved.dbTable} where ctid in (select ctid from ${resolved.dbTable}${whereSql} limit 1) returning ${resolved.allSelectSql}`,
-          params
-        );
+        return withTransaction(executor, async (tx) => {
+          const params: unknown[] = [];
+          const whereSql = compileWhereClause(resolved, where, params);
 
-        const [row] = result.rows;
+          const rows = await runSelect(
+            tx,
+            `select ${resolved.allSelectSql} from ${resolved.dbTable}${whereSql} limit 1 for update`,
+            params
+          );
 
-        // SAFETY: SELECT/RETURNING columns are projected directly from the Better Auth model schema.
-        return (row as T | undefined) ?? null;
+          const [row] = rows;
+
+          if (!row) {
+            return null;
+          }
+
+          await runExec(
+            tx,
+            `delete from ${resolved.dbTable} where \`id\` = ?`,
+            [row.id]
+          );
+
+          // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
+          return row as T;
+        });
       },
 
       async count({ model, modelKey, where }) {
@@ -361,16 +434,16 @@ const createPgCustomAdapter =
         const params: unknown[] = [];
         const whereSql = compileWhereClause(resolved, where, params);
 
-        const result = await runQuery<{ total: number }>(
+        const rows = await runSelect(
           executor,
-          `select count(*)::int as total from ${resolved.dbTable}${whereSql}`,
+          `select count(*) as total from ${resolved.dbTable}${whereSql}`,
           params
         );
 
-        return result.rows[0]?.total ?? 0;
+        return Number(rows[0]?.total ?? 0);
       },
 
-      async create<T extends Record<string, unknown>>({
+      create<T extends Record<string, unknown>>({
         data,
         model,
         modelKey,
@@ -392,27 +465,38 @@ const createPgCustomAdapter =
         const params: unknown[] = [];
 
         for (const [field, val] of entries) {
-          columns.push(resolveColumn(resolved, field));
-          params.push(val);
-          placeholders.push(`$${params.length}`);
+          const column = resolveColumn(resolved, field);
+          columns.push(column);
+          pushWriteParam(resolved, column, val, params);
+          placeholders.push("?");
         }
 
-        const returningSql = buildSelectSql(resolved, select);
+        const selectSql = buildSelectSql(resolved, select);
 
         const insertSql =
           columns.length > 0
-            ? `insert into ${resolved.dbTable} (${columns.join(", ")}) values (${placeholders.join(", ")}) returning ${returningSql}`
-            : `insert into ${resolved.dbTable} default values returning ${returningSql}`;
+            ? `insert into ${resolved.dbTable} (${columns.join(", ")}) values (${placeholders.join(", ")})`
+            : `insert into ${resolved.dbTable} () values ()`;
 
-        const result = await runQuery(executor, insertSql, params);
-        const [row] = result.rows;
+        return withTransaction(executor, async (tx) => {
+          const header = await runExec(tx, insertSql, params);
+          const lookupId = data.id ?? header.insertId;
 
-        if (!row) {
-          throw new Error(`Insert into ${resolved.dbTable} returned no row`);
-        }
+          const rows = await runSelect(
+            tx,
+            `select ${selectSql} from ${resolved.dbTable} where \`id\` = ? limit 1`,
+            [lookupId]
+          );
 
-        // SAFETY: RETURNING projects columns matching the requested Better Auth model shape.
-        return row as T;
+          const [row] = rows;
+
+          if (!row) {
+            throw new Error(`Insert into ${resolved.dbTable} returned no row`);
+          }
+
+          // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
+          return row as T;
+        });
       },
 
       async delete({ model, modelKey, where }) {
@@ -424,9 +508,9 @@ const createPgCustomAdapter =
         const params: unknown[] = [];
         const whereSql = compileWhereClause(resolved, where, params);
 
-        await runQuery(
+        await runExec(
           executor,
-          `delete from ${resolved.dbTable} where ctid in (select ctid from ${resolved.dbTable}${whereSql} limit 1)`,
+          `delete from ${resolved.dbTable}${whereSql} limit 1`,
           params
         );
       },
@@ -436,13 +520,13 @@ const createPgCustomAdapter =
         const params: unknown[] = [];
         const whereSql = compileWhereClause(resolved, where, params);
 
-        const result = await runQuery(
+        const result = await runExec(
           executor,
           `delete from ${resolved.dbTable}${whereSql}`,
           params
         );
 
-        return result.rowCount ?? 0;
+        return result.affectedRows;
       },
 
       async findMany<T>({
@@ -476,21 +560,21 @@ const createPgCustomAdapter =
         }
 
         params.push(limit);
-        let pagingSql = ` limit $${params.length}`;
+        let pagingSql = " limit ?";
 
         if (offset !== undefined) {
           params.push(offset);
-          pagingSql += ` offset $${params.length}`;
+          pagingSql += " offset ?";
         }
 
-        const result = await runQuery(
+        const rows = await runSelect(
           executor,
           `select ${selectSql} from ${resolved.dbTable}${whereSql}${orderSql}${pagingSql}`,
           params
         );
 
         // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
-        return result.rows as T[];
+        return rows as T[];
       },
 
       async findOne<T>({
@@ -509,19 +593,19 @@ const createPgCustomAdapter =
         const selectSql = buildSelectSql(resolved, select);
         const whereSql = compileWhereClause(resolved, where, params);
 
-        const result = await runQuery(
+        const rows = await runSelect(
           executor,
           `select ${selectSql} from ${resolved.dbTable}${whereSql} limit 1`,
           params
         );
 
-        const [row] = result.rows;
+        const [row] = rows;
 
         // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
         return (row as T | undefined) ?? null;
       },
 
-      async incrementOne<T>({
+      incrementOne<T>({
         model,
         modelKey,
         where,
@@ -535,17 +619,17 @@ const createPgCustomAdapter =
         set?: Record<string, unknown>;
       }): Promise<T | null> {
         if (where.length === 0) {
-          return null;
+          return Promise.resolve(null);
         }
 
         const resolved = resolveModel(registry, model, modelKey);
-        const params: unknown[] = [];
         const assignments: string[] = [];
+        const updateParams: unknown[] = [];
 
         for (const [field, delta] of Object.entries(increment)) {
           const column = resolveColumn(resolved, field);
-          params.push(delta);
-          assignments.push(`${column} = ${column} + $${params.length}`);
+          updateParams.push(delta);
+          assignments.push(`${column} = ${column} + ?`);
         }
 
         if (set) {
@@ -555,27 +639,48 @@ const createPgCustomAdapter =
             }
 
             const column = resolveColumn(resolved, field);
-            params.push(val);
-            assignments.push(`${column} = $${params.length}`);
+            pushWriteParam(resolved, column, val, updateParams);
+            assignments.push(`${column} = ?`);
           }
         }
 
         if (assignments.length === 0) {
-          return null;
+          return Promise.resolve(null);
         }
 
-        const whereSql = compileWhereClause(resolved, where, params);
+        return withTransaction(executor, async (tx) => {
+          const whereParams: unknown[] = [];
+          const whereSql = compileWhereClause(resolved, where, whereParams);
 
-        const result = await runQuery(
-          executor,
-          `update ${resolved.dbTable} set ${assignments.join(", ")} where ctid in (select ctid from ${resolved.dbTable}${whereSql} limit 1) returning ${resolved.allSelectSql}`,
-          params
-        );
+          const targets = await runSelect(
+            tx,
+            `select \`id\` from ${resolved.dbTable}${whereSql} limit 1 for update`,
+            whereParams
+          );
 
-        const [row] = result.rows;
+          const [target] = targets;
 
-        // SAFETY: RETURNING projects columns matching the requested Better Auth model shape.
-        return (row as T | undefined) ?? null;
+          if (!target) {
+            return null;
+          }
+
+          await runExec(
+            tx,
+            `update ${resolved.dbTable} set ${assignments.join(", ")} where \`id\` = ?`,
+            [...updateParams, target.id]
+          );
+
+          const rows = await runSelect(
+            tx,
+            `select ${resolved.allSelectSql} from ${resolved.dbTable} where \`id\` = ? limit 1`,
+            [target.id]
+          );
+
+          const [row] = rows;
+
+          // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
+          return (row as T | undefined) ?? null;
+        });
       },
 
       async update<T>({
@@ -603,39 +708,58 @@ const createPgCustomAdapter =
           const params: unknown[] = [];
           const whereSql = compileWhereClause(resolved, where, params);
 
-          const existing = await runQuery(
+          const [row] = await runSelect(
             executor,
             `select ${resolved.allSelectSql} from ${resolved.dbTable}${whereSql} limit 1`,
             params
           );
 
-          const [row] = existing.rows;
-
           // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
           return (row as T | undefined) ?? null;
         }
 
-        const params: unknown[] = [];
         const assignments: string[] = [];
+        const updateParams: unknown[] = [];
 
         for (const [field, val] of entries) {
           const column = resolveColumn(resolved, field);
-          params.push(val);
-          assignments.push(`${column} = $${params.length}`);
+          pushWriteParam(resolved, column, val, updateParams);
+          assignments.push(`${column} = ?`);
         }
 
-        const whereSql = compileWhereClause(resolved, where, params);
+        return withTransaction(executor, async (tx) => {
+          const whereParams: unknown[] = [];
+          const whereSql = compileWhereClause(resolved, where, whereParams);
 
-        const result = await runQuery(
-          executor,
-          `update ${resolved.dbTable} set ${assignments.join(", ")} where ctid in (select ctid from ${resolved.dbTable}${whereSql} limit 1) returning ${resolved.allSelectSql}`,
-          params
-        );
+          const targets = await runSelect(
+            tx,
+            `select \`id\` from ${resolved.dbTable}${whereSql} limit 1 for update`,
+            whereParams
+          );
 
-        const [row] = result.rows;
+          const [target] = targets;
 
-        // SAFETY: RETURNING projects columns matching the requested Better Auth model shape.
-        return (row as T | undefined) ?? null;
+          if (!target) {
+            return null;
+          }
+
+          await runExec(
+            tx,
+            `update ${resolved.dbTable} set ${assignments.join(", ")} where \`id\` = ?`,
+            [...updateParams, target.id]
+          );
+
+          const rows = await runSelect(
+            tx,
+            `select ${resolved.allSelectSql} from ${resolved.dbTable} where \`id\` = ? limit 1`,
+            [target.id]
+          );
+
+          const [row] = rows;
+
+          // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
+          return (row as T | undefined) ?? null;
+        });
       },
 
       async updateMany({ model, modelKey, where, update: updateData }) {
@@ -654,47 +778,47 @@ const createPgCustomAdapter =
 
         for (const [field, val] of entries) {
           const column = resolveColumn(resolved, field);
-          params.push(val);
-          assignments.push(`${column} = $${params.length}`);
+          pushWriteParam(resolved, column, val, params);
+          assignments.push(`${column} = ?`);
         }
 
         const whereSql = compileWhereClause(resolved, where, params);
 
-        const result = await runQuery(
+        const result = await runExec(
           executor,
           `update ${resolved.dbTable} set ${assignments.join(", ")}${whereSql}`,
           params
         );
 
-        return result.rowCount ?? 0;
+        return result.affectedRows;
       },
     };
   };
 
-export const createPgBetterAuthAdapter = (
+export const createMysqlBetterAuthAdapter = (
   executor: Executor
 ): DBAdapterInstance => {
   const baseConfig: AdapterFactoryConfig = {
-    adapterId: "pg",
-    adapterName: "PostgreSQL (pg) Adapter",
+    adapterId: "mysql2",
+    adapterName: "MySQL (mysql2) Adapter",
     supportsArrays: true,
-    supportsBooleans: true,
+    supportsBooleans: false,
     supportsDates: true,
     supportsJSON: true,
     supportsNumericIds: true,
-    supportsUUIDs: true,
+    supportsUUIDs: false,
     usePlural: true,
   };
 
   return (options: BetterAuthOptions) =>
     createAdapterFactory({
-      adapter: createPgCustomAdapter(executor),
+      adapter: createMysqlCustomAdapter(executor),
       config: {
         ...baseConfig,
         transaction: (runInTx) =>
           withTransaction(executor, (tx) => {
             const txAdapter = createAdapterFactory({
-              adapter: createPgCustomAdapter(tx),
+              adapter: createMysqlCustomAdapter(tx),
               config: {
                 ...baseConfig,
                 transaction: false,

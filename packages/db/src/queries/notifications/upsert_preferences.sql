@@ -1,5 +1,12 @@
+insert into notification_preferences (
+  id,
+  user_id,
+  type_pattern,
+  email_enabled,
+  push_enabled
+)
 with input as (
-  select :rows::jsonb('{
+  select :rows::json('{
     "type": "array",
     "items": {
       "type": "object",
@@ -13,29 +20,21 @@ with input as (
       "required": ["id", "userId", "typePattern", "emailEnabled", "pushEnabled"],
       "additionalProperties": false
     }
-  }') as rows
-)
-insert into notification_preferences (
-  id,
-  user_id,
-  type_pattern,
-  email_enabled,
-  push_enabled
+  }') as payload
 )
 select
   r.id,
-  r."userId",
-  r."typePattern",
-  r."emailEnabled",
-  r."pushEnabled"
-from input, jsonb_to_recordset(input.rows) as r(
-  id varchar(255),
-  "userId" varchar(255),
-  "typePattern" varchar(100),
-  "emailEnabled" boolean,
-  "pushEnabled" boolean
-)
-on conflict (user_id, type_pattern)
-do update set
-  email_enabled = excluded.email_enabled,
-  push_enabled = excluded.push_enabled
+  r.userId,
+  r.typePattern,
+  r.emailEnabled,
+  r.pushEnabled
+from input, json_table(input.payload, '$[*]' columns (
+  id varchar(255) collate utf8mb4_0900_ai_ci path '$.id',
+  userId varchar(255) collate utf8mb4_0900_ai_ci path '$.userId',
+  typePattern varchar(100) collate utf8mb4_0900_ai_ci path '$.typePattern',
+  emailEnabled tinyint(1) path '$.emailEnabled',
+  pushEnabled tinyint(1) path '$.pushEnabled'
+)) as r
+on duplicate key update
+  email_enabled = r.emailEnabled,
+  push_enabled = r.pushEnabled

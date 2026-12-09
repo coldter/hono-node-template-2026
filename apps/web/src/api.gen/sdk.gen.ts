@@ -172,7 +172,7 @@ export const getStatus = <ThrowOnError extends boolean = true>(options?: Options
 /**
  * Dependency readiness check
  *
- * Probes Postgres (and Redis when configured) with short timeouts; returns 503 when any dependency is unreachable
+ * Probes MySQL (and Redis when configured) with short timeouts; returns 503 when any dependency is unreachable
  */
 export const getReadiness = <ThrowOnError extends boolean = true>(options?: Options<GetReadinessData, ThrowOnError>): RequestResult<GetReadinessResponses, GetReadinessErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<GetReadinessResponses, GetReadinessErrors, ThrowOnError, 'data'>({
   responseStyle: 'data',

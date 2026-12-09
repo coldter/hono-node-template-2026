@@ -1,12 +1,15 @@
-import { createPgPool } from "@repo/db/client";
+import { createMysqlPool, getPoolStats } from "@repo/db/client";
 import type { DbPool } from "@repo/db/client";
 
 import { env } from "@/env";
-import { logger } from "@/lib/logger";
 import { registerDbPoolGauges } from "@/lib/metrics";
 import { registerReyloObservability } from "@/lib/reylo-observability";
 
-export { type Executor, withTransaction } from "@repo/db/client";
+export {
+  type Executor,
+  getAffectedRows,
+  withTransaction,
+} from "@repo/db/client";
 
 type DB = DbPool;
 
@@ -22,30 +25,21 @@ const initializeDb = (): DB => {
     return {} as DB;
   }
 
-  const connectionString =
+  const uri =
     env.NODE_ENV === "test" && env.DATABASE_TEST_URL
       ? env.DATABASE_TEST_URL
       : env.DATABASE_URL;
 
-  const pool = createPgPool({
-    connectionString,
-    connectionTimeoutMillis: 10_000,
-    idle_in_transaction_session_timeout: 30_000,
-    idleTimeoutMillis: 30_000,
-    max: env.DB_POOL_MAX,
-    min: 0,
-    statement_timeout: 30_000,
-  });
-
-  pool.on("error", (error) => {
-    logger.error("Postgres pool idle client error", {
-      message: error.message,
-      stack: error.stack,
-    });
+  const pool = createMysqlPool({
+    connectTimeout: 10_000,
+    connectionLimit: env.DB_POOL_MAX,
+    idleTimeout: 30_000,
+    maxIdle: env.DB_POOL_MAX,
+    uri,
   });
 
   registerReyloObservability();
-  registerDbPoolGauges(pool);
+  registerDbPoolGauges(getPoolStats(pool));
 
   return pool;
 };

@@ -2,8 +2,12 @@
 
 # Pinned base images (exact versions + immutable multi-arch digests)
 ARG BUN_IMAGE=oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b
+ARG BUN_SLIM_IMAGE=oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643
+ARG MYSQL_IMAGE=mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
 ARG NODE_IMAGE=node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 ARG CADDY_IMAGE=caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+
+FROM ${BUN_SLIM_IMAGE} AS bun-glibc
 
 # =============================================================================
 # Server production dependencies (runs in parallel with server-build)
@@ -65,13 +69,13 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 # =============================================================================
 # Server build stage (compiles TS, @repo/* workspaces & Reylo .sql via tsdown)
 # =============================================================================
-FROM ${BUN_IMAGE} AS server-build
+# Ephemeral MySQL 8.4 inside the build stage lets Reylo analyze .sql queries
+# against packages/db/reylo/schema.sql with zero external DB or secrets.
+FROM ${MYSQL_IMAGE} AS server-build
 WORKDIR /app
 
-# Ephemeral Postgres 18 lets Reylo analyze .sql queries against
-# packages/db/reylo/schema.sql at build time with zero external DB or secrets.
-# Installed before source COPY so code edits hit the layer cache.
-RUN apk add --no-cache postgresql18 su-exec
+COPY --from=bun-glibc /usr/local/bin/bun /usr/local/bin/bun
+RUN ln -sf /usr/local/bin/bun /usr/local/bin/bunx
 
 COPY package.json bun.lock bunfig.toml ./
 COPY apps/server/package.json ./apps/server/
@@ -91,20 +95,34 @@ COPY packages/email ./packages/email
 COPY packages/shared ./packages/shared
 COPY apps/server ./apps/server
 
-RUN mkdir -p /tmp/pgdata /run/postgresql && \
-    chown postgres:postgres /tmp/pgdata /run/postgresql && \
-    su-exec postgres initdb -D /tmp/pgdata -U postgres --auth=trust --no-sync >/dev/null && \
-    su-exec postgres pg_ctl -D /tmp/pgdata \
-      -o "-h 127.0.0.1 -k /run/postgresql -c fsync=off -c synchronous_commit=off -c full_page_writes=off" \
-      -l /tmp/pg.log start >/dev/null && \
+RUN mkdir -p /tmp/mysqldata /tmp/mysqlrun && \
+    chown mysql:mysql /tmp/mysqldata /tmp/mysqlrun && \
+    mysqld --initialize-insecure --user=mysql --datadir=/tmp/mysqldata >/dev/null 2>&1 && \
+    mysqld --user=mysql --datadir=/tmp/mysqldata \
+      --socket=/tmp/mysqlrun/mysqld.sock \
+      --pid-file=/tmp/mysqlrun/mysqld.pid \
+      --bind-address=127.0.0.1 --port=3306 \
+      --default-time-zone=+00:00 \
+      --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci \
+      --skip-log-bin --innodb-flush-log-at-trx-commit=0 \
+      --innodb-doublewrite=0 --skip-name-resolve \
+      >/tmp/mysql.log 2>&1 & \
+    MYSQL_PID=$!; \
+    for i in $(seq 1 80); do \
+      mysqladmin --socket=/tmp/mysqlrun/mysqld.sock ping --silent >/dev/null 2>&1 && break; \
+      sleep 0.25; \
+    done; \
     ( \
-      export DATABASE_URL="postgres://postgres@127.0.0.1:5432/postgres"; \
-      psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f packages/db/reylo/schema.sql >/dev/null && \
+      export DATABASE_URL="mysql://root@127.0.0.1:3306/app"; \
+      mysql --socket=/tmp/mysqlrun/mysqld.sock -u root -e \
+        "CREATE USER IF NOT EXISTS 'root'@'127.0.0.1'; GRANT ALL PRIVILEGES ON *.* TO 'root'@'127.0.0.1' WITH GRANT OPTION; CREATE DATABASE app CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" && \
+      mysql --socket=/tmp/mysqlrun/mysqld.sock -u root app < packages/db/reylo/schema.sql && \
       (cd apps/server && bun run build) \
     ); \
     status=$?; \
-    su-exec postgres pg_ctl -D /tmp/pgdata -m immediate stop >/dev/null 2>&1 || true; \
-    rm -rf /tmp/pgdata /tmp/pg.log; \
+    mysqladmin --socket=/tmp/mysqlrun/mysqld.sock -u root shutdown >/dev/null 2>&1 || kill "$MYSQL_PID" 2>/dev/null || true; \
+    wait "$MYSQL_PID" 2>/dev/null || true; \
+    rm -rf /tmp/mysqldata /tmp/mysqlrun /tmp/mysql.log; \
     exit $status
 
 # =============================================================================

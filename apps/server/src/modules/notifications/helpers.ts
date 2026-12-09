@@ -1,3 +1,4 @@
+import { toNullableUtcIso, toUtcIso } from "@repo/db/client";
 import { getNotificationById } from "@repo/db/queries/notifications";
 import type { NotificationChannel } from "@repo/shared/notifications";
 import type { Context } from "hono";
@@ -25,14 +26,14 @@ export const formatNotificationSummary = (
   return {
     body: notification.body,
     channel: notification.channel,
-    createdAt: notification.createdAt,
-    deliveredAt: notification.deliveredAt,
+    createdAt: toUtcIso(notification.createdAt),
+    deliveredAt: toNullableUtcIso(notification.deliveredAt),
     id: notification.id,
     isRead: isReadTrackable ? notification.readAt !== null : null,
     priority: notification.priority,
     props: notification.props,
-    readAt: isReadTrackable ? notification.readAt : null,
-    sentAt: notification.sentAt,
+    readAt: isReadTrackable ? toNullableUtcIso(notification.readAt) : null,
+    sentAt: toNullableUtcIso(notification.sentAt),
     status: notification.status,
     subject: notification.subject,
     type: notification.type,
@@ -42,12 +43,12 @@ export const formatNotificationSummary = (
 export const formatPushTokenSummary = (
   token: PushTokenRecord
 ): PushTokenSummary => ({
-  createdAt: token.createdAt,
+  createdAt: toUtcIso(token.createdAt),
   deviceId: token.deviceId,
   deviceName: token.deviceName,
   id: token.id,
   isActive: token.isActive,
-  lastUsedAt: token.lastUsedAt,
+  lastUsedAt: toNullableUtcIso(token.lastUsedAt),
   platform: token.platform,
   sessionId: token.sessionId,
 });

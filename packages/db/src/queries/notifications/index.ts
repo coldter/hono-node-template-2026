@@ -14,6 +14,8 @@ export { default as getNotificationById } from "./get_notification_by_id.sql";
 
 export { default as getNotificationByIdAndUser } from "./get_notification_by_id_and_user.sql";
 
+export { default as getPushTokenById } from "./get_push_token_by_id.sql";
+
 export { default as getPushTokenByToken } from "./get_push_token_by_token.sql";
 
 export { default as listActivePushTokens } from "./list_active_push_tokens.sql";

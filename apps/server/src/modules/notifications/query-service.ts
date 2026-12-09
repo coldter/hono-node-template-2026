@@ -1,3 +1,4 @@
+import { asJsonObjectOrNull } from "@repo/db/client";
 import {
   countNotificationsByUser,
   countUnreadPushNotifications,
@@ -11,7 +12,7 @@ import {
   getPaginationParams,
 } from "@repo/shared/pagination";
 
-import { db } from "@/db";
+import { db, getAffectedRows, withTransaction } from "@/db";
 
 import type { ListNotificationsQuery, NotificationRecord } from "./types";
 
@@ -85,28 +86,46 @@ export const notificationQueryService = {
       }),
     ]);
 
+    const normalized: NotificationRecord[] = notificationsList.map((row) => ({
+      ...row,
+      props: asJsonObjectOrNull(row.props),
+    }));
+
     return createPaginatedResponse({
-      data: notificationsList,
+      data: normalized,
       query,
       total: countResult.total,
     });
   },
 
-  async markAllAsRead(userId: string): Promise<number> {
-    const result = await markAllNotificationsRead.run(db, {
-      user_id: userId,
-    });
+  markAllAsRead(userId: string): Promise<number> {
+    return withTransaction(db, async (tx) => {
+      await markAllNotificationsRead.run(tx, {
+        user_id: userId,
+      });
 
-    return result.length;
+      return getAffectedRows(tx);
+    });
   },
 
   markAsRead(
     notificationId: string,
     userId: string
   ): Promise<NotificationRecord | null> {
-    return markNotificationRead.run(db, {
-      id: notificationId,
-      user_id: userId,
+    return withTransaction(db, async (tx) => {
+      await markNotificationRead.run(tx, {
+        id: notificationId,
+        user_id: userId,
+      });
+
+      if ((await getAffectedRows(tx)) === 0) {
+        return null;
+      }
+
+      return getNotificationByIdAndUser.run(tx, {
+        id: notificationId,
+        user_id: userId,
+      });
     });
   },
 };

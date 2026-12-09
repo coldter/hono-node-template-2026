@@ -4,8 +4,8 @@ import path from "node:path";
 import { betterAuth } from "better-auth";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
-import { createPgBetterAuthAdapter } from "../better-auth-adapter";
-import { createPgPool, withTransaction } from "../client";
+import { createMysqlBetterAuthAdapter } from "../better-auth-adapter";
+import { createMysqlPool, withTransaction } from "../client";
 import type { DbPool } from "../client";
 import { generateIdForModel, generatePrefixedCuid, ID_PREFIXES } from "../ids";
 import {
@@ -18,7 +18,12 @@ import {
   upsertPreferences,
 } from "../queries/notifications";
 import { healthCheck } from "../queries/status";
-import { countUsers, createUser, listUsers } from "../queries/users";
+import {
+  countUsers,
+  createUser,
+  getUserById,
+  listUsers,
+} from "../queries/users";
 
 const readEnvLocalDatabaseUrl = (): string | undefined => {
   const envLocalPath = path.resolve(import.meta.dirname, "../../.env.local");
@@ -45,11 +50,11 @@ const databaseUrl =
 
 const describeWithDb = databaseUrl ? describe : describe.skip;
 
-describeWithDb("pg client, reylo queries, and better auth adapter", () => {
+describeWithDb("mysql2 client, reylo queries, and better auth adapter", () => {
   let pool: DbPool;
 
   beforeAll(() => {
-    pool = createPgPool({ connectionString: databaseUrl });
+    pool = createMysqlPool({ uri: databaseUrl });
   });
 
   afterAll(async () => {
@@ -65,13 +70,15 @@ describeWithDb("pg client, reylo queries, and better auth adapter", () => {
 
     await expect(
       withTransaction(pool, async (tx) => {
-        const user = await createUser.run(tx, {
+        await createUser.run(tx, {
           email: uniqueEmail,
           email_verified: false,
           id: userId,
           name: "Reylo Test User",
           role_slugs: ["user", "admin"],
         });
+
+        const user = await getUserById.run(tx, { id: userId });
 
         expect(user).toMatchObject({
           id: userId,
@@ -119,6 +126,7 @@ describeWithDb("pg client, reylo queries, and better auth adapter", () => {
     const rollbackSentinel = new Error("intentional test rollback");
     const uniqueEmail = `reylo-audit-${Date.now()}@example.com`;
     const userId = generatePrefixedCuid(ID_PREFIXES.user);
+    const auditLogId = generatePrefixedCuid(ID_PREFIXES.auditLog);
 
     await expect(
       withTransaction(pool, async (tx) => {
@@ -145,11 +153,11 @@ describeWithDb("pg client, reylo queries, and better auth adapter", () => {
         const prefs = await listPreferencesByUser.run(tx, { user_id: userId });
         expect(prefs[0]?.pushEnabled).toBeFalsy();
 
-        const log = await createAuditLog.run(tx, {
+        await createAuditLog.run(tx, {
           actor_id: userId,
           actor_type: "user",
           event: "user.created",
-          id: generatePrefixedCuid(ID_PREFIXES.auditLog),
+          id: auditLogId,
           ip_address: "127.0.0.1",
           metadata: { source: "integration-test" },
           target_id: userId,
@@ -179,10 +187,10 @@ describeWithDb("pg client, reylo queries, and better auth adapter", () => {
         expect({
           count: logCount.total,
           id: logs[0]?.id,
-          metadata: log.metadata,
+          metadata: logs[0]?.metadata,
         }).toStrictEqual({
           count: 1,
-          id: log.id,
+          id: auditLogId,
           metadata: { source: "integration-test" },
         });
 
@@ -191,7 +199,7 @@ describeWithDb("pg client, reylo queries, and better auth adapter", () => {
     ).rejects.toThrow(rollbackSentinel);
   });
 
-  test("supports Better Auth signUpEmail and text[] role_slugs on pg.Pool", async () => {
+  test("supports Better Auth signUpEmail and json role_slugs on mysql2 Pool", async () => {
     const email = `ba-adapter-${Date.now()}@example.com`;
 
     const auth = betterAuth({
@@ -201,12 +209,12 @@ describeWithDb("pg client, reylo queries, and better auth adapter", () => {
         },
       },
       baseURL: "http://localhost:3000",
-      database: createPgBetterAuthAdapter(pool),
+      database: createMysqlBetterAuthAdapter(pool),
       emailAndPassword: {
         enabled: true,
         requireEmailVerification: false,
       },
-      secret: "test-secret-for-better-auth-pg-adapter-1234567890",
+      secret: "test-secret-for-better-auth-mysql-adapter-1234567890",
       user: {
         additionalFields: {
           roleSlugs: {
@@ -254,7 +262,7 @@ describeWithDb("pg client, reylo queries, and better auth adapter", () => {
       expect(signIn.user.id).toBe(createdUserId);
     } finally {
       if (createdUserId) {
-        await pool.query("delete from users where id = $1", [createdUserId]);
+        await pool.query("delete from users where id = ?", [createdUserId]);
       }
     }
   });

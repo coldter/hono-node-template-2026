@@ -3,13 +3,14 @@ import {
   createPushToken,
   deactivatePushToken,
   deletePushTokenByToken,
+  getPushTokenById,
   getPushTokenByToken,
   listActivePushTokens,
   updatePushToken,
 } from "@repo/db/queries/notifications";
 import { HTTPException } from "hono/http-exception";
 
-import { db } from "@/db";
+import { db, getAffectedRows, withTransaction } from "@/db";
 import type { Executor } from "@/db";
 
 import type { PushTokenRecord, RegisterPushTokenInput } from "./types";
@@ -30,11 +31,11 @@ export interface PushTokenStore {
   deactivate: (
     executor: Executor,
     params: { id: string; user_id: string }
-  ) => Promise<{ id: string } | null>;
+  ) => Promise<boolean>;
   deleteByToken: (
     executor: Executor,
     params: { token: string }
-  ) => Promise<{ id: string } | null>;
+  ) => Promise<boolean>;
   findByToken: (
     executor: Executor,
     params: { token: string }
@@ -57,38 +58,62 @@ export interface PushTokenStore {
 }
 
 const defaultStore: PushTokenStore = {
-  create: (executor, params) => createPushToken.run(executor, params),
-  deactivate: (executor, params) => deactivatePushToken.run(executor, params),
+  create: (executor, params) =>
+    withTransaction(executor, async (tx) => {
+      await createPushToken.run(tx, params);
+      const created = await getPushTokenById.run(tx, { id: params.id });
+
+      if (!created) {
+        throw new Error(`Push token ${params.id} was not found after insert`);
+      }
+
+      return created;
+    }),
+  deactivate: (executor, params) =>
+    withTransaction(executor, async (tx) => {
+      await deactivatePushToken.run(tx, params);
+
+      return (await getAffectedRows(tx)) > 0;
+    }),
   deleteByToken: (executor, params) =>
-    deletePushTokenByToken.run(executor, params),
+    withTransaction(executor, async (tx) => {
+      await deletePushTokenByToken.run(tx, params);
+
+      return (await getAffectedRows(tx)) > 0;
+    }),
   findByToken: (executor, params) => getPushTokenByToken.run(executor, params),
   listActive: (executor, params) => listActivePushTokens.run(executor, params),
-  update: (executor, params) => updatePushToken.run(executor, params),
+  update: (executor, params) =>
+    withTransaction(executor, async (tx) => {
+      await updatePushToken.run(tx, params);
+
+      if ((await getAffectedRows(tx)) === 0) {
+        return null;
+      }
+
+      return getPushTokenById.run(tx, { id: params.id });
+    }),
 };
 
 export const createNotificationPushTokenService = (
   store: PushTokenStore = defaultStore
 ) => ({
-  async deactivatePushToken(
+  deactivatePushToken(
     tokenId: string,
     userId: string,
     executor: Executor = db
   ): Promise<boolean> {
-    const result = await store.deactivate(executor, {
+    return store.deactivate(executor, {
       id: tokenId,
       user_id: userId,
     });
-
-    return result !== null;
   },
 
-  async deletePushTokenByToken(
+  deletePushTokenByToken(
     token: string,
     executor: Executor = db
   ): Promise<boolean> {
-    const result = await store.deleteByToken(executor, { token });
-
-    return result !== null;
+    return store.deleteByToken(executor, { token });
   },
 
   listPushTokens(

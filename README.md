@@ -55,16 +55,16 @@ Versioning uses Changesets. Add a changeset with `bunx changeset`; merging to `m
 
 - Node.js 26 (server runtime in development and production; Node 24+ minimum for Reylo)
 - Bun 1.4.5 (package manager and workspace tooling)
-- PostgreSQL 18 (live database required for Reylo query type-checking and builds)
+- MySQL 8.4 (live database required for Reylo query type-checking and builds)
 
 ## Structure
 
 | Path | Purpose |
 | --- | --- |
-| apps/server | Hono API on Node.js 26 with OpenAPI, Reylo, and Postgres |
+| apps/server | Hono API on Node.js 26 with OpenAPI, Reylo, and MySQL |
 | apps/web | React SPA (TanStack Router/Query, Zustand) |
 | packages/authorization | Policy/RBAC evaluation engine |
-| packages/db | Reylo schema, migrations, `.sql` queries, `pg` pool, & IDs |
+| packages/db | Reylo schema, migrations, `.sql` queries, `mysql2` pool, & IDs |
 | packages/shared | Shared constants, types, and helpers |
 | packages/email | React Email templates and transport |
 
@@ -72,8 +72,8 @@ Versioning uses Changesets. Add a changeset with `bunx changeset`; merging to `m
 
 - Runtime: Node.js 26 (production & server scripts), Bun (package manager & monorepo tooling)
 - API: Hono with OpenAPI
-- Database: PostgreSQL + Reylo (`pg` driver)
-- Auth: Better Auth (custom `pg.Pool` adapter)
+- Database: MySQL 8.4 + Reylo (`mysql2` driver)
+- Auth: Better Auth (custom `mysql2` Pool adapter)
 - Authorization: `@repo/authorization` (deny-by-default RBAC)
 - Background jobs: BullMQ (Redis)
 - Rate limiting: Redis

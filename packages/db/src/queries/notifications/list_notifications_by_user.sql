@@ -1,13 +1,13 @@
 with input as (
   select
-    f ->> 'type' as type,
-    f ->> 'status' as status,
-    f ->> 'channel' as channel,
-    coalesce((f ->> 'unreadOnly')::boolean, false) as unread_only,
-    coalesce(f ->> 'sort', 'createdAt') as sort,
-    coalesce(f ->> 'order', 'desc') as sort_order
+    f ->> '$.type' as type,
+    f ->> '$.status' as status,
+    f ->> '$.channel' as channel,
+    coalesce(json_extract(f, '$.unreadOnly') = cast('true' as json), false) as unread_only,
+    coalesce(f ->> '$.sort', 'createdAt') as sort,
+    coalesce(f ->> '$.order', 'desc') as sort_order
   from (
-    select :filters::jsonb('{
+    select :filters::json('{
       "type": "object",
       "properties": {
         "type": { "type": "string" },
@@ -23,21 +23,21 @@ with input as (
 )
 select
   n.id,
-  n.user_id as "userId",
+  n.user_id as userId,
   n.type,
   n.channel,
   n.status,
   n.priority,
   n.subject,
   n.body,
-  n.provider_message_id as "providerMessageId",
-  n.error_message as "errorMessage",
-  n.sent_at as "sentAt",
-  n.delivered_at as "deliveredAt",
-  n.read_at as "readAt",
+  n.provider_message_id as providerMessageId,
+  n.error_message as errorMessage,
+  n.sent_at as sentAt,
+  n.delivered_at as deliveredAt,
+  n.read_at as readAt,
   n.props,
-  n.created_at as "createdAt",
-  n.updated_at as "updatedAt"
+  n.created_at as createdAt,
+  n.updated_at as updatedAt
 from notifications n, input
 where n.user_id = :user_id
   and (input.type is null or n.type = input.type)

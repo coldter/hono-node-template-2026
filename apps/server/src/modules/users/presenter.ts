@@ -1,3 +1,4 @@
+import { toNullableUtcIso, toUtcIso } from "@repo/db/client";
 import { userStatusSchema } from "@repo/shared/users";
 
 interface UserSummaryRecord {
@@ -39,7 +40,7 @@ export const toUserSummaryResponse = (user: UserSummaryRecord) => {
   }
 
   return {
-    createdAt: user.createdAt,
+    createdAt: toUtcIso(user.createdAt),
     email: user.email,
     emailVerified: user.emailVerified,
     id: user.id,
@@ -47,7 +48,7 @@ export const toUserSummaryResponse = (user: UserSummaryRecord) => {
     name: user.name,
     roleSlugs: user.roleSlugs,
     status: parsedStatus.data,
-    updatedAt: user.updatedAt,
+    updatedAt: toUtcIso(user.updatedAt),
   };
 };
 
@@ -60,21 +61,21 @@ export const toUserDetailResponse = (user: UserDetailRecord) => {
 
   return {
     ...summary,
-    deactivatedAt: user.deactivatedAt,
+    deactivatedAt: toNullableUtcIso(user.deactivatedAt),
     deactivatedBy: user.deactivatedBy,
     deactivatedReason: user.deactivatedReason,
     failedLoginAttempts: user.failedLoginAttempts,
-    lockedUntil: user.lockedUntil,
+    lockedUntil: toNullableUtcIso(user.lockedUntil),
   };
 };
 
 export const toMyAccountResponse = (user: MyAccountRecord) => ({
-  createdAt: user.createdAt,
+  createdAt: toUtcIso(user.createdAt),
   email: user.email,
   emailVerified: user.emailVerified,
   id: user.id,
   image: user.image,
   name: user.name,
-  onboardingCompletedAt: user.onboardingCompletedAt,
-  updatedAt: user.updatedAt,
+  onboardingCompletedAt: toNullableUtcIso(user.onboardingCompletedAt),
+  updatedAt: toUtcIso(user.updatedAt),
 });

@@ -6,7 +6,7 @@ import { readinessResponseSchema, statusResponseSchema } from "./schema";
 const statusRoutes = {
   getReadiness: createRouteConfig({
     description:
-      "Probes Postgres (and Redis when configured) with short timeouts; returns 503 when any dependency is unreachable",
+      "Probes MySQL (and Redis when configured) with short timeouts; returns 503 when any dependency is unreachable",
     guard: isPublicAccess,
     method: "get",
     operationId: "getReadiness",

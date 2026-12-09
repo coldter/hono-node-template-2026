@@ -1,4 +1,5 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { asJsonObjectOrNull, toUtcIso } from "@repo/db/client";
 import { createPaginatedResponse } from "@repo/shared/pagination";
 
 import type { Env } from "@/lib/context";
@@ -28,7 +29,9 @@ export const createAuditLogsHandler = (
 
       return {
         ...log,
+        createdAt: toUtcIso(log.createdAt),
         event: parsedEvent.data,
+        metadata: asJsonObjectOrNull(log.metadata),
       };
     };
 

@@ -37,7 +37,7 @@ const KNOWN_HTTP_METHODS = new Set([
 const createPoolGauges = (meter: Meter, pool: PoolStats): void => {
   meter
     .createObservableGauge("db.client.connection.count", {
-      description: "Open connections in the pg pool, by state",
+      description: "Open connections in the MySQL pool, by state",
     })
     .addCallback((result) => {
       result.observe(pool.idleCount, { "db.client.connection.state": "idle" });
@@ -47,7 +47,7 @@ const createPoolGauges = (meter: Meter, pool: PoolStats): void => {
     });
   meter
     .createObservableGauge("db.client.connection.pending_requests", {
-      description: "Requests waiting for a pg pool connection",
+      description: "Requests waiting for a MySQL pool connection",
     })
     .addCallback((result) => {
       result.observe(pool.waitingCount);

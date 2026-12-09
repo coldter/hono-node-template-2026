@@ -96,7 +96,7 @@ export const registerReyloObservability = (): void => {
           attributes: {
             "db.query.summary": summary,
             "db.query.text": ctx.query.sql,
-            "db.system.name": "postgresql",
+            "db.system.name": "mysql",
           },
           kind: SpanKind.CLIENT,
         });

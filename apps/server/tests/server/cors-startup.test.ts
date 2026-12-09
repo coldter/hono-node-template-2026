@@ -6,7 +6,7 @@ const CORS_ORIGIN_REQUIRED_MESSAGE = /CORS_ORIGIN is required/iu;
 describe("server bootstrap CORS guard", () => {
   beforeEach(() => {
     vi.stubEnv("BETTER_AUTH_SECRET", "test-secret");
-    vi.stubEnv("DATABASE_URL", "postgres://localhost:5432/test");
+    vi.stubEnv("DATABASE_URL", "mysql://localhost:3306/test");
     vi.stubEnv("REDIS_URL", "");
     vi.resetModules();
   });

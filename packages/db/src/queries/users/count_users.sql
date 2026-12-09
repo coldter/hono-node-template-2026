@@ -1,10 +1,10 @@
 with input as (
   select
-    f ->> 'search' as search,
-    f ->> 'status' as status,
-    f ->> 'role' as role
+    f ->> '$.search' as search,
+    f ->> '$.status' as status,
+    f ->> '$.role' as role
   from (
-    select :filters::jsonb('{
+    select :filters::json('{
       "type": "object",
       "properties": {
         "search": { "type": "string" },
@@ -15,8 +15,8 @@ with input as (
     }') as f
   ) as params
 )
-select count(*)::int as total
+select coalesce(cast(count(*) as double), 0) as total
 from users u, input
-where (input.search is null or u.name ilike '%' || input.search || '%' or u.email ilike '%' || input.search || '%')
+where (input.search is null or u.name like concat('%', input.search, '%') or u.email like concat('%', input.search, '%'))
   and (input.status is null or u.status = input.status)
-  and (input.role is null or u.role_slugs @> array[input.role])
+  and (input.role is null or json_contains(u.role_slugs, json_quote(input.role)))

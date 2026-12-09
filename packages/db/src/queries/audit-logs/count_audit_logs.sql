@@ -1,14 +1,14 @@
 with input as (
   select
-    f ->> 'eventExact' as event_exact,
-    f ->> 'eventPrefix' as event_prefix,
-    f ->> 'actorId' as actor_id,
-    f ->> 'targetId' as target_id,
-    f ->> 'targetType' as target_type,
-    (f ->> 'startDate')::timestamptz as start_date,
-    (f ->> 'endDate')::timestamptz as end_date
+    f ->> '$.eventExact' as event_exact,
+    f ->> '$.eventPrefix' as event_prefix,
+    f ->> '$.actorId' as actor_id,
+    f ->> '$.targetId' as target_id,
+    f ->> '$.targetType' as target_type,
+    cast(f ->> '$.startDate' as datetime(6)) as start_date,
+    cast(f ->> '$.endDate' as datetime(6)) as end_date
   from (
-    select :filters::jsonb('{
+    select :filters::json('{
       "type": "object",
       "properties": {
         "eventExact": { "type": "string" },
@@ -23,10 +23,10 @@ with input as (
     }') as f
   ) as params
 )
-select count(*)::int as total
+select coalesce(cast(count(*) as double), 0) as total
 from audit_logs a, input
 where (input.event_exact is null or a.event = input.event_exact)
-  and (input.event_prefix is null or a.event like input.event_prefix || '%')
+  and (input.event_prefix is null or a.event like concat(input.event_prefix, '%'))
   and (input.actor_id is null or a.actor_id = input.actor_id)
   and (input.target_id is null or a.target_id = input.target_id)
   and (input.target_type is null or a.target_type = input.target_type)

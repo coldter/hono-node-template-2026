@@ -32,8 +32,8 @@ export const userSeed = async () => {
   const userId = generateIdForModel("user");
   const hashedPassword = await hashPassword(defaultAdminUser.password);
 
-  const user = await withTransaction(db, async (tx) => {
-    const created = await createUser.run(tx, {
+  await withTransaction(db, async (tx) => {
+    await createUser.run(tx, {
       email: defaultAdminUser.email,
       email_verified: true,
       id: userId,
@@ -47,12 +47,10 @@ export const userSeed = async () => {
       password: hashedPassword,
       user_id: userId,
     });
-
-    return created;
   });
 
   console.info(
-    `\nCreated admin user with email ${styleText(["greenBright", "bold"], user.email)} and password ${styleText(["greenBright", "bold"], defaultAdminUser.password)}.\n`
+    `\nCreated admin user with email ${styleText(["greenBright", "bold"], defaultAdminUser.email)} and password ${styleText(["greenBright", "bold"], defaultAdminUser.password)}.\n`
   );
   console.info(`  Role: ${styleText("cyan", SYSTEM_ROLES.ADMIN.slug)}`);
   console.info(`  Status: ${styleText("green", "active")}\n`);

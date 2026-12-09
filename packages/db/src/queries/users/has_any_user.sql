@@ -1,1 +1,1 @@
-select exists(select 1 from users) as "hasAny"
+select exists(select 1 from users) as hasAny

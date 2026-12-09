@@ -8,16 +8,18 @@ import { describe, expect, it } from "vitest";
 import { auth } from "@/modules/auth/instance";
 
 const CREATE_TABLE_BLOCK =
-  /create\s+table\s+(?:"(?<quoted>[^"]+)"|(?<bare>[a-z_][a-z0-9_]*))\s*\((?<body>[\s\S]*?)\n\);/giu;
+  /create\s+table\s+(?:["`](?<quoted>[^"`]+)["`]|(?<bare>[a-z_][a-z0-9_]*))\s*\((?<body>[\s\S]*?)\n\);/giu;
 
 const COLUMN_DEFINITION =
-  /^\s*(?:"(?<quoted>[^"]+)"|(?<bare>[a-z_][a-z0-9_]*))\s+/iu;
+  /^\s*(?:["`](?<quoted>[^"`]+)["`]|(?<bare>[a-z_][a-z0-9_]*))\s+/iu;
 
 const CONSTRAINT_KEYWORDS = new Set([
   "check",
   "constraint",
   "exclude",
   "foreign",
+  "index",
+  "key",
   "primary",
   "unique",
 ]);

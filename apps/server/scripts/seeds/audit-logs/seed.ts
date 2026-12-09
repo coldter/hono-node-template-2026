@@ -1,6 +1,7 @@
 import { styleText } from "node:util";
 
 import { faker } from "@faker-js/faker";
+import { toMysqlUtcDatetime } from "@repo/db/client";
 import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
 import {
   bulkCreateAuditLogs,
@@ -111,7 +112,7 @@ export const auditLogsSeed = async () => {
           ? faker.helpers.arrayElement(userIds)
           : null,
       actorType,
-      createdAt: faker.date.recent({ days: 30 }).toISOString(),
+      createdAt: toMysqlUtcDatetime(faker.date.recent({ days: 30 })),
       event,
       id: generatePrefixedCuid(ID_PREFIXES.auditLog),
       ipAddress: faker.internet.ipv4(),

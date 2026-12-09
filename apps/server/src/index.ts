@@ -107,7 +107,7 @@ const shutdown = async (signal: string): Promise<void> => {
   await runShutdownPhase("http server", closeHttpServer);
   await runShutdownPhase("job worker", stopWorker);
   await runShutdownPhase("redis", closeRedis);
-  await runShutdownPhase("pg pool", closeDb);
+  await runShutdownPhase("mysql pool", closeDb);
 
   await runShutdownPhase("opentelemetry", shutdownOpenTelemetry);
 

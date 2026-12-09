@@ -1,3 +1,4 @@
+import { parseUtcTimestamp, toMysqlUtcDatetime } from "@repo/db/client";
 import {
   getUserIdByEmail,
   getUserSecurityByEmail,
@@ -95,7 +96,7 @@ export const loginSecurityPlugin = () =>
               failed_login_attempts: newFailedAttempts,
               id: user.id,
               locked_until: shouldLock
-                ? calculateLockoutExpiry().toISOString()
+                ? toMysqlUtcDatetime(calculateLockoutExpiry())
                 : null,
               status: shouldLock ? "locked" : null,
             });
@@ -183,7 +184,8 @@ export const loginSecurityPlugin = () =>
               if (!isLockoutExpired(user.lockedUntil)) {
                 const remainingMinutes = user.lockedUntil
                   ? Math.ceil(
-                      (Date.parse(user.lockedUntil) - Date.now()) / 60_000
+                      (parseUtcTimestamp(user.lockedUntil) - Date.now()) /
+                        60_000
                     )
                   : LOCKOUT_CONFIG.lockoutDurationMinutes;
 

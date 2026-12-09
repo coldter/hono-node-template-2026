@@ -1,5 +1,17 @@
+insert into audit_logs (
+  id,
+  event,
+  actor_id,
+  actor_type,
+  target_id,
+  target_type,
+  ip_address,
+  user_agent,
+  metadata,
+  created_at
+)
 with input as (
-  select :rows::jsonb('{
+  select :rows::json('{
     "type": "array",
     "items": {
       "type": "object",
@@ -18,40 +30,28 @@ with input as (
       "required": ["id", "event", "actorType", "createdAt"],
       "additionalProperties": false
     }
-  }') as rows
-)
-insert into audit_logs (
-  id,
-  event,
-  actor_id,
-  actor_type,
-  target_id,
-  target_type,
-  ip_address,
-  user_agent,
-  metadata,
-  created_at
+  }') as payload
 )
 select
   r.id,
   r.event,
-  r."actorId",
-  r."actorType",
-  r."targetId",
-  r."targetType",
-  r."ipAddress",
-  r."userAgent",
+  r.actorId,
+  r.actorType,
+  r.targetId,
+  r.targetType,
+  r.ipAddress,
+  r.userAgent,
   r.metadata,
-  r."createdAt"
-from input, jsonb_to_recordset(input.rows) as r(
-  id varchar(255),
-  event text,
-  "actorId" varchar(255),
-  "actorType" text,
-  "targetId" varchar(255),
-  "targetType" text,
-  "ipAddress" text,
-  "userAgent" text,
-  metadata jsonb,
-  "createdAt" timestamptz
-)
+  r.createdAt
+from input, json_table(input.payload, '$[*]' columns (
+  id varchar(255) collate utf8mb4_0900_ai_ci path '$.id',
+  event varchar(255) collate utf8mb4_0900_ai_ci path '$.event',
+  actorId varchar(255) collate utf8mb4_0900_ai_ci path '$.actorId',
+  actorType enum('user', 'system', 'api') collate utf8mb4_0900_ai_ci path '$.actorType',
+  targetId varchar(255) collate utf8mb4_0900_ai_ci path '$.targetId',
+  targetType enum('user', 'role', 'session') collate utf8mb4_0900_ai_ci path '$.targetType',
+  ipAddress varchar(255) collate utf8mb4_0900_ai_ci path '$.ipAddress',
+  userAgent text collate utf8mb4_0900_ai_ci path '$.userAgent',
+  metadata json path '$.metadata',
+  createdAt datetime(6) path '$.createdAt'
+)) as r

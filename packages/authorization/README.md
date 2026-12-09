@@ -71,7 +71,7 @@ app.post(
   deactivateUser
 );
 
-// Expensive DB loader — short-circuit ineligible roles before hitting Postgres
+// Expensive DB loader — short-circuit ineligible roles before hitting MySQL
 app.patch(
   "/orders/:orderId/refund",
   authorize("order:refund", {
@@ -238,7 +238,7 @@ export const channelAuthz = createAuthorizer({
 
 #### Loading `assignedToActor` cleanly in one SQL query
 
-Pair `precheck` (reject ineligible roles before querying Postgres) with a single indexed query that loads the target and checks assignment in one round-trip:
+Pair `precheck` (reject ineligible roles before querying MySQL) with a single indexed query that loads the target and checks assignment in one round-trip:
 
 ```sql
 -- packages/db/src/queries/accounts/get_account_for_actor.sql

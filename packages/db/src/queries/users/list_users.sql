@@ -1,12 +1,12 @@
 with input as (
   select
-    f ->> 'search' as search,
-    f ->> 'status' as status,
-    f ->> 'role' as role,
-    coalesce(f ->> 'sort', 'createdAt') as sort,
-    coalesce(f ->> 'order', 'desc') as sort_order
+    f ->> '$.search' as search,
+    f ->> '$.status' as status,
+    f ->> '$.role' as role,
+    coalesce(f ->> '$.sort', 'createdAt') as sort,
+    coalesce(f ->> '$.order', 'desc') as sort_order
   from (
-    select :filters::jsonb('{
+    select :filters::json('{
       "type": "object",
       "properties": {
         "search": { "type": "string" },
@@ -23,16 +23,16 @@ select
   u.id,
   u.name,
   u.email,
-  u.email_verified as "emailVerified",
+  u.email_verified as emailVerified,
   u.image,
   u.status,
-  u.role_slugs as "roleSlugs",
-  u.created_at as "createdAt",
-  u.updated_at as "updatedAt"
+  u.role_slugs as roleSlugs,
+  u.created_at as createdAt,
+  u.updated_at as updatedAt
 from users u, input
-where (input.search is null or u.name ilike '%' || input.search || '%' or u.email ilike '%' || input.search || '%')
+where (input.search is null or u.name like concat('%', input.search, '%') or u.email like concat('%', input.search, '%'))
   and (input.status is null or u.status = input.status)
-  and (input.role is null or u.role_slugs @> array[input.role])
+  and (input.role is null or json_contains(u.role_slugs, json_quote(input.role)))
 order by
   case when input.sort = 'name' and input.sort_order = 'asc' then u.name end asc,
   case when input.sort = 'name' and input.sort_order = 'desc' then u.name end desc,

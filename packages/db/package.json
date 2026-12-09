@@ -28,11 +28,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "pg": "^8.23.1",
+    "mysql2": "^3.26.4",
     "reylo": "^0.10.0"
   },
   "devDependencies": {
-    "@types/pg": "^8.23.1",
     "better-auth": "^1.7.30",
     "typescript": "^7.1.1-rc",
     "vitest": "^5.1.2"

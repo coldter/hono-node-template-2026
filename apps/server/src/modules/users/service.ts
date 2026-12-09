@@ -1,3 +1,4 @@
+import { asStringArray } from "@repo/db/client";
 import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
 import { deleteSessionsByUser } from "@repo/db/queries/auth";
 import {
@@ -22,7 +23,7 @@ import {
 } from "@repo/shared/pagination";
 import { HTTPException } from "hono/http-exception";
 
-import { db, withTransaction } from "@/db";
+import { db, getAffectedRows, withTransaction } from "@/db";
 import type { Executor } from "@/db";
 import type { AuditContext } from "@/lib/audit-context";
 import { auditLogService } from "@/modules/audit-logs/service";
@@ -54,9 +55,9 @@ export const userService = {
     executor: Executor = db
   ): Promise<void> {
     await withTransaction(executor, async (tx) => {
-      const updated = await activateUser.run(tx, { id });
+      await activateUser.run(tx, { id });
 
-      if (!updated) {
+      if ((await getAffectedRows(tx)) === 0) {
         throw new UserNotFoundError(id);
       }
 
@@ -85,19 +86,21 @@ export const userService = {
     const email = input.email.trim().toLowerCase();
 
     return withTransaction(executor, async (tx) => {
-      const user = await createUser.run(tx, {
+      const id = generatePrefixedCuid(ID_PREFIXES.user);
+
+      await createUser.run(tx, {
         email,
         email_verified: false,
-        id: generatePrefixedCuid(ID_PREFIXES.user),
+        id,
         name: input.name,
         role_slugs: input.roleSlugs,
       });
 
       await createCredentialAccount.run(tx, {
-        account_id: user.id,
+        account_id: id,
         id: generatePrefixedCuid(ID_PREFIXES.account),
         password: hashedPassword,
-        user_id: user.id,
+        user_id: id,
       });
 
       await auditLogService.create(
@@ -111,12 +114,18 @@ export const userService = {
             name: input.name,
             roleSlugs: input.roleSlugs,
           },
-          targetId: user.id,
+          targetId: id,
           targetType: TARGET_TYPES.USER,
           userAgent: auditContext.userAgent,
         },
         tx
       );
+
+      const user = await getUserById.run(tx, { id });
+
+      if (!user) {
+        throw new UserNotFoundError(id);
+      }
 
       return user;
     });
@@ -130,13 +139,13 @@ export const userService = {
     executor: Executor = db
   ): Promise<void> {
     await withTransaction(executor, async (tx) => {
-      const updated = await deactivateUser.run(tx, {
+      await deactivateUser.run(tx, {
         actor_id: actorId,
         id,
         reason,
       });
 
-      if (!updated) {
+      if ((await getAffectedRows(tx)) === 0) {
         throw new UserNotFoundError(id);
       }
 
@@ -201,7 +210,10 @@ export const userService = {
     ]);
 
     return createPaginatedResponse({
-      data,
+      data: data.map((row) => ({
+        ...row,
+        roleSlugs: asStringArray(row.roleSlugs),
+      })),
       query,
       total: countResult.total,
     });
@@ -222,9 +234,9 @@ export const userService = {
     executor: Executor = db
   ): Promise<void> {
     await withTransaction(executor, async (tx) => {
-      const updated = await unlockUser.run(tx, { id });
+      await unlockUser.run(tx, { id });
 
-      if (!updated) {
+      if ((await getAffectedRows(tx)) === 0) {
         throw new UserNotFoundError(id);
       }
 
@@ -257,10 +269,12 @@ export const userService = {
         throw new UserNotFoundError(id);
       }
 
-      const updatedUser = await updateUserName.run(tx, {
+      await updateUserName.run(tx, {
         id,
         name: input.name ?? null,
       });
+
+      const updatedUser = await getUserById.run(tx, { id });
 
       if (!updatedUser) {
         throw new UserNotFoundError(id);
@@ -308,10 +322,12 @@ export const userService = {
         throw new UserNotFoundError(id);
       }
 
-      const updatedUser = await updateUserRoles.run(tx, {
+      await updateUserRoles.run(tx, {
         id,
         role_slugs: input.roleSlugs,
       });
+
+      const updatedUser = await getUserById.run(tx, { id });
 
       if (!updatedUser) {
         throw new UserNotFoundError(id);

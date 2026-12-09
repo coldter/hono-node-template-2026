@@ -1,11 +1,11 @@
 with input as (
   select
-    f ->> 'type' as type,
-    f ->> 'status' as status,
-    f ->> 'channel' as channel,
-    coalesce((f ->> 'unreadOnly')::boolean, false) as unread_only
+    f ->> '$.type' as type,
+    f ->> '$.status' as status,
+    f ->> '$.channel' as channel,
+    coalesce(json_extract(f, '$.unreadOnly') = cast('true' as json), false) as unread_only
   from (
-    select :filters::jsonb('{
+    select :filters::json('{
       "type": "object",
       "properties": {
         "type": { "type": "string" },
@@ -17,7 +17,7 @@ with input as (
     }') as f
   ) as params
 )
-select count(*)::int as total
+select coalesce(cast(count(*) as double), 0) as total
 from notifications n, input
 where n.user_id = :user_id
   and (input.type is null or n.type = input.type)

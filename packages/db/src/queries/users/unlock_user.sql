@@ -4,4 +4,3 @@ set
   locked_until = null,
   status = 'active'
 where id = :id
-returning id

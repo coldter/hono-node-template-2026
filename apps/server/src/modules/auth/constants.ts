@@ -1,3 +1,5 @@
+import { parseUtcTimestamp } from "@repo/db/client";
+
 export const LOCKOUT_CONFIG = {
   lockoutDurationMinutes: 15,
   maxFailedAttempts: 3,
@@ -22,7 +24,7 @@ export const isLockoutExpired = (lockedUntil: string | null): boolean => {
     return true;
   }
 
-  return Date.parse(lockedUntil) <= Date.now();
+  return parseUtcTimestamp(lockedUntil) <= Date.now();
 };
 
 export const TWO_FACTOR_CONFIG = {

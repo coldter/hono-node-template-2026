@@ -18,7 +18,7 @@ const createResults: PushTokenRow[] = [];
 const updatePayloads: UpdateCall[] = [];
 const createPayloads: CreateCall[] = [];
 
-// SAFETY: test store ignores the executor argument; passing an empty placeholder avoids connecting to Postgres.
+// SAFETY: test store ignores the executor argument; passing an empty placeholder avoids connecting to MySQL.
 const dummyExecutor = {} as Executor;
 
 const store: PushTokenStore = {
@@ -32,8 +32,8 @@ const store: PushTokenStore = {
 
     return Promise.resolve(next);
   },
-  deactivate: () => Promise.resolve(null),
-  deleteByToken: () => Promise.resolve(null),
+  deactivate: () => Promise.resolve(false),
+  deleteByToken: () => Promise.resolve(false),
   findByToken: () => {
     if (findResults.length === 0) {
       throw new Error("findResults exhausted");

@@ -1,4 +1,4 @@
-import { createPgBetterAuthAdapter } from "@repo/db/auth-adapter";
+import { createMysqlBetterAuthAdapter } from "@repo/db/auth-adapter";
 import { generateIdForModel } from "@repo/db/ids";
 import {
   deleteSessionsByUser,
@@ -18,7 +18,7 @@ import { openAPI } from "better-auth/plugins/open-api";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { z } from "zod";
 
-import { db } from "@/db";
+import { db, withTransaction } from "@/db";
 import { env } from "@/env";
 import { resolveClientIpFromHeaders } from "@/lib/ip";
 import { logger } from "@/lib/logger";
@@ -169,7 +169,7 @@ const authConfig = {
   },
   appName: env.APP_NAME,
   baseURL: env.BETTER_AUTH_URL,
-  database: createPgBetterAuthAdapter(db),
+  database: createMysqlBetterAuthAdapter(db),
   databaseHooks: {
     session: {
       create: {
@@ -184,30 +184,21 @@ const authConfig = {
           const platform = detectPlatform(userAgent);
           const config = SESSION_CONFIG[platform];
 
-          let previousSession: {
-            createdAt: string;
-            ipAddress: string | null;
-            userAgent: string | null;
-          } | null = null;
+          const previousSession = env.AUTH_SINGLE_SESSION
+            ? await withTransaction(db, async (tx) => {
+                const latest = await getLatestSessionByUser.run(tx, {
+                  user_id: session.userId,
+                });
 
-          if (env.AUTH_SINGLE_SESSION) {
-            const revokedSessions = await deleteSessionsByUser.run(db, {
-              user_id: session.userId,
-            });
+                await deleteSessionsByUser.run(tx, {
+                  user_id: session.userId,
+                });
 
-            for (const revokedSession of revokedSessions) {
-              if (
-                previousSession === null ||
-                revokedSession.createdAt > previousSession.createdAt
-              ) {
-                previousSession = revokedSession;
-              }
-            }
-          } else {
-            previousSession = await getLatestSessionByUser.run(db, {
-              user_id: session.userId,
-            });
-          }
+                return latest;
+              })
+            : await getLatestSessionByUser.run(db, {
+                user_id: session.userId,
+              });
 
           if (previousSession) {
             const isNewDevice =

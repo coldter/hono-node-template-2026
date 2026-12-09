@@ -52,10 +52,14 @@ export const notificationDeliveryService = {
           notificationId?: string;
         }> => {
           try {
-            const notification = await createNotification.run(db, {
+            const notificationId = generatePrefixedCuid(
+              ID_PREFIXES.notification
+            );
+
+            await createNotification.run(db, {
               body: input.body,
               channel,
-              id: generatePrefixedCuid(ID_PREFIXES.notification),
+              id: notificationId,
               priority,
               props: input.props ?? null,
               subject: input.subject,
@@ -70,22 +74,22 @@ export const notificationDeliveryService = {
                   : EVENTS.NOTIFICATION_PUSH_SEND;
 
               const pushResult = await pushEvent(eventName, {
-                notificationId: notification.id,
+                notificationId,
               });
 
               if (!pushResult.success) {
                 logger.warn(
-                  `Failed to dispatch ${channel} delivery event for notification ${notification.id}`,
+                  `Failed to dispatch ${channel} delivery event for notification ${notificationId}`,
                   { error: pushResult.error?.message }
                 );
               }
             } else {
               logger.info(
-                `Background jobs disabled, skipping ${channel} delivery for notification ${notification.id}`
+                `Background jobs disabled, skipping ${channel} delivery for notification ${notificationId}`
               );
             }
 
-            return { channel, notificationId: notification.id };
+            return { channel, notificationId };
           } catch (error) {
             return {
               channel,

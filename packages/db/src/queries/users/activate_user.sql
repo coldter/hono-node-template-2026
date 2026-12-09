@@ -5,4 +5,3 @@ set
   deactivated_reason = null,
   status = 'active'
 where id = :id
-returning id
