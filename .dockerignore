@@ -1,11 +1,44 @@
+# Version control & editor / agent state
+.git
+.github
+.changeset
+.vscode
+.claude
+.agents
+.local-docs
+.DS_Store
+
+# Dependencies & build/test caches
 node_modules
 **/node_modules
-.git
-dist
-coverage
 .turbo
+**/.turbo
+dist
+**/dist
+coverage
+**/coverage
+storybook-static
+**/storybook-static
+**/*.tsbuildinfo
+packages/db/reylo/.cache
+apps/server/openapi.cache.json
+
+# Secrets & environment files (match at every depth; never ship .env* into images)
 .env*
-!.env.example
-!.env.production.example
+**/.env*
+
+# Non-runtime docs, tests, stories, dev scripts & local compose files
 *.md
-.claude
+**/*.md
+*.db
+*.log
+docker
+scripts
+compose*.yaml
+deploy/deploy.sh
+apps/web/.storybook
+apps/server/tests
+apps/server/scripts
+**/__tests__
+**/*.test.*
+**/*.stories.*

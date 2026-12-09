@@ -55,14 +55,16 @@ export const docs = async (
 
   app.doc31("/openapi.json", openApiConfig);
 
-  const openApiDoc = app.getOpenAPI31Document(openApiConfig);
-  await fs.writeFile(
-    "./openapi.cache.json",
-    JSON.stringify(openApiDoc, null, 2)
-  );
-  logger.info(
-    `${styleText(["greenBright", "bold"], "\u2714")} OpenAPI document written to ./openapi.cache.json`
-  );
+  if (!isProduction || skipScalar) {
+    const openApiDoc = app.getOpenAPI31Document(openApiConfig);
+    await fs.writeFile(
+      "./openapi.cache.json",
+      JSON.stringify(openApiDoc, null, 2)
+    );
+    logger.info(
+      `${styleText(["greenBright", "bold"], "\u2714")} OpenAPI document written to ./openapi.cache.json`
+    );
+  }
 
   if (skipScalar) {
     return;

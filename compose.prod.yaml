@@ -3,6 +3,12 @@
 
 name: app-prod
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 volumes:
   pg_data:
   redis_data:
@@ -20,9 +26,12 @@ services:
   # ---------------------------------------------------------------------------
 
   db:
-    image: postgis/postgis:18-3.7
+    image: postgres:18.7-alpine3.25@sha256:28d7b78a525431923d3d0131e6c35b0daea76c6f05d764fecfadc72f6203e607
     restart: always
-    command: ["-c", "wal_level=logical"]
+    shm_size: 256m
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
     environment:
       PGDATA: /var/lib/postgresql/data/pgdata
       POSTGRES_DB: ${POSTGRES_DB}
@@ -31,32 +40,54 @@ services:
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -d ${POSTGRES_DB} -U ${POSTGRES_USER}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -d $$POSTGRES_DB -U $$POSTGRES_USER"]
       interval: 10s
-      timeout: 10s
+      timeout: 5s
       retries: 5
       start_period: 10s
+    logging: *default-logging
     networks:
       - app-network
 
   redis:
-    image: redis:8.8-alpine
+    image: redis:8.8.6-alpine@sha256:f2a81bb5cd94f961ba0975cad64f47f2c0bf4efc2b360ce77b5422092b728a73
     restart: always
     command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     volumes:
       - redis_data:/data
+    tmpfs:
+      - /tmp
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 5s
+    logging: *default-logging
     networks:
       - app-network
 
+  # Bundled SMTP catch-all for staging/demo; swap for external SMTP and drop
+  # or protect MAIL_DOMAIN once real email delivery is configured.
   mailpit:
-    image: axllent/mailpit:v1.33.1
+    image: axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
     restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
       MP_DATABASE: /data/mailpit.db
       MP_MAX_MESSAGES: 5000
@@ -64,6 +95,15 @@ services:
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
     volumes:
       - mailpit_data:/data
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging: *default-logging
     networks:
       - app-network
 
@@ -75,15 +115,21 @@ services:
     build:
       context: .
       dockerfile: deploy/Dockerfile
-      target: server
-    command: ["./node_modules/.bin/reylo", "migrate", "deploy"]
-    working_dir: /app/packages/db
+      target: migrator
     restart: "no"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
     environment:
       DATABASE_URL: ${DATABASE_URL}
     depends_on:
       db:
         condition: service_healthy
+    logging: *default-logging
     networks:
       - app-network
 
@@ -97,6 +143,15 @@ services:
       dockerfile: deploy/Dockerfile
       target: server
     restart: always
+    init: true
+    stop_grace_period: 15s
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
     expose:
       - "3000"
     environment:
@@ -142,7 +197,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "wget -qO- http://localhost:3000/api/status/ready || exit 1",
+          "wget -q --spider http://127.0.0.1:3000/api/status/ready || exit 1",
         ]
       interval: 30s
       timeout: 10s
@@ -153,6 +208,7 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+    logging: *default-logging
     networks:
       - app-network
 
@@ -176,21 +232,32 @@ services:
       APP_DOMAIN: ${APP_DOMAIN}
       MAIL_DOMAIN: ${MAIL_DOMAIN}
     restart: always
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
     ports:
       - "80:80"
       - "443:443"
     volumes:
       - caddy_data:/data
       - caddy_config:/config
+    tmpfs:
+      - /tmp
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:2019/config/"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"]
       interval: 30s
       timeout: 5s
       retries: 3
+      start_period: 10s
     depends_on:
       server:
         condition: service_healthy
       mailpit:
-        condition: service_started
+        condition: service_healthy
+    logging: *default-logging
     networks:
       - app-network

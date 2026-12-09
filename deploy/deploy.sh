@@ -23,17 +23,22 @@ API_DOMAIN=$(grep -E '^API_DOMAIN=' .env.production | cut -d= -f2- || true)
 APP_DOMAIN=$(grep -E '^APP_DOMAIN=' .env.production | cut -d= -f2- || true)
 MAIL_DOMAIN=$(grep -E '^MAIL_DOMAIN=' .env.production | cut -d= -f2- || true)
 
-BUILD_ARGS=(--build --remove-orphans)
+NO_CACHE=false
 if [[ "${1:-}" == "--no-cache" ]] || [[ "${2:-}" == "--no-cache" ]]; then
-  BUILD_ARGS=(--build --no-cache --remove-orphans)
+  NO_CACHE=true
 fi
 
 echo "Building and starting services..."
-"${COMPOSE_CMD[@]}" up -d "${BUILD_ARGS[@]}"
+if [[ "$NO_CACHE" == "true" ]]; then
+  "${COMPOSE_CMD[@]}" build --no-cache
+  "${COMPOSE_CMD[@]}" up -d --remove-orphans
+else
+  "${COMPOSE_CMD[@]}" up -d --build --remove-orphans
+fi
 
 echo ""
 echo "Services starting. Check logs with:"
-echo "  docker compose -f compose.prod.yaml logs -f"
+echo "  docker compose --env-file .env.production -f compose.prod.yaml logs -f"
 echo ""
 echo "Endpoints (configure in .env.production):"
 echo "  API:       https://${API_DOMAIN:-your-api.example.com}"

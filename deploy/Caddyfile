@@ -9,7 +9,6 @@
 	}
 	reverse_proxy server:3000 {
 		header_up X-Real-IP {remote_host}
-		header_up X-Forwarded-Proto {scheme}
 		transport http {
 			dial_timeout 10s
 			response_header_timeout 60s

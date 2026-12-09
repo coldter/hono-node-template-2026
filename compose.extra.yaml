@@ -1,23 +1,35 @@
 # Optional development services
 # Usage: docker compose -f compose.extra.yaml up -d
 
-name: Repo-Extra
+name: repo-extra
 
 volumes:
   mailpit_data:
 
 services:
   mailpit:
-    container_name: mailpit
-    image: axllent/mailpit:v1.33.1
+    image: axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
     restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
-      - "8026:8025" # Web UI (8025 is taken, using 8026)
-      - "1025:1025" # SMTP
+      - "127.0.0.1:8026:8025" # Web UI (8025 is taken, using 8026)
+      - "127.0.0.1:1025:1025" # SMTP
     volumes:
       - mailpit_data:/data
+    tmpfs:
+      - /tmp
     environment:
       MP_DATABASE: /data/mailpit.db
       MP_MAX_MESSAGES: 5000
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
