@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { createContext, useContext } from "react";
 
-export interface SearchContextType {
+interface SearchContextType {
   open: boolean;
   setOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }

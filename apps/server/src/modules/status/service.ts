@@ -8,7 +8,7 @@ export interface ReadinessChecks {
   redis: boolean | null;
 }
 
-export interface ReadinessRedis {
+interface ReadinessRedis {
   getClient: () => Promise<{ ping: () => Promise<string> }>;
   isEnabled: () => boolean;
 }

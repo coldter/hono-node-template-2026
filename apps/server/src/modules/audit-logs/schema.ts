@@ -1,15 +1,13 @@
 import { z } from "@hono/zod-openapi";
-
-import {
-  createPaginatedResponseSchema,
-  paginationQuerySchema,
-} from "@/utils/pagination";
-
 import {
   ACTOR_TYPE_VALUES,
   AUDIT_EVENT_KEYS,
   TARGET_TYPE_VALUES,
-} from "./constants";
+} from "@repo/shared/audit";
+import {
+  createPaginatedResponseSchema,
+  paginationQuerySchema,
+} from "@repo/shared/pagination";
 
 export const listAuditLogsQuerySchema = z
   .object({
@@ -42,7 +40,7 @@ export const listAuditLogsQuerySchema = z
 
 export const auditEventKeySchema = z.enum(AUDIT_EVENT_KEYS);
 
-export const auditLogSchema = z.object({
+const auditLogSchema = z.object({
   actorId: z.string().nullable(),
   actorType: z.enum(ACTOR_TYPE_VALUES),
   createdAt: z.string().datetime(),

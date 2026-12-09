@@ -1,4 +1,6 @@
 import { Cross2Icon } from "@radix-ui/react-icons";
+import { AUDIT_EVENT_KEYS, TARGET_TYPE_VALUES } from "@repo/shared/audit";
+import type { TargetType } from "@repo/shared/audit";
 
 import type { NavigateFn } from "@/hooks/use-table-url-state";
 import { cn } from "@/lib/utils";
@@ -17,8 +19,6 @@ import { Separator } from "@/modules/ui/separator";
 import type { AuditLogsSearch } from "@/routes/(protected)/audit-logs/index";
 
 import {
-  ALL_EVENT_TYPES,
-  ALL_TARGET_TYPES,
   getEventBadgeDotClassName,
   getEventBadgeStyle,
   getEventDisplayName,
@@ -30,24 +30,22 @@ interface AuditLogsFiltersProps {
   navigate: NavigateFn;
 }
 
-const VALID_TARGET_TYPES = ["user", "role", "session"] as const;
+const VALID_TARGET_TYPE_SET: ReadonlySet<string> = new Set(TARGET_TYPE_VALUES);
 
-type ValidTargetType = (typeof VALID_TARGET_TYPES)[number];
-
-const isValidTargetType = (value: string): value is ValidTargetType =>
-  value === "user" || value === "role" || value === "session";
+const isValidTargetType = (value: string): value is TargetType =>
+  VALID_TARGET_TYPE_SET.has(value);
 
 const eventCategories = [
   {
-    events: ALL_EVENT_TYPES.filter((e) => e.startsWith("auth.")),
+    events: AUDIT_EVENT_KEYS.filter((e) => e.startsWith("auth.")),
     label: "Authentication",
   },
   {
-    events: ALL_EVENT_TYPES.filter((e) => e.startsWith("user.")),
+    events: AUDIT_EVENT_KEYS.filter((e) => e.startsWith("user.")),
     label: "Users",
   },
   {
-    events: ALL_EVENT_TYPES.filter((e) => e.startsWith("role.")),
+    events: AUDIT_EVENT_KEYS.filter((e) => e.startsWith("role.")),
     label: "Roles",
   },
 ];
@@ -131,7 +129,7 @@ export const AuditLogsFilters = ({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="__all__">All targets</SelectItem>
-            {ALL_TARGET_TYPES.map((type) => (
+            {TARGET_TYPE_VALUES.map((type) => (
               <SelectItem key={type} value={type}>
                 {getTargetTypeLabel(type)}
               </SelectItem>

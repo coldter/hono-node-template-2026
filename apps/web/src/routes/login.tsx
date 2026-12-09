@@ -20,7 +20,7 @@ import { resetSessionQuery } from "@/modules/auth/helpers";
 import { LoginLeftPanel } from "@/modules/auth/login-left-panel";
 import { Skeleton } from "@/modules/ui/skeleton";
 import { sessionQueryOptions } from "@/query/session-query";
-import { useLastUserStore } from "@/store";
+import { useLastUserStore } from "@/store/last-user";
 
 type LoginStep = "welcome" | "password" | "fresh" | "verify-otp";
 

@@ -8,7 +8,7 @@ export const EVENTS = {
   USER_CREATED: "user.created",
 } as const;
 
-export interface EventPayloads {
+interface EventPayloads {
   [EVENTS.USER_CREATED]: {
     userId: string;
     email: string;
@@ -27,7 +27,7 @@ export const jobs = createJobEngine<EventPayloads>({
   enabled: env.JOBS_ENABLED === true,
   prefix: env.JOBS_QUEUE_PREFIX,
   redisUrl: env.REDIS_URL,
-  throwOnError: env.JOBS_THROW_ON_ERROR === true,
+  throwOnError: false,
 });
 
 export const { defineEventJob, isEnabled: isJobsEnabled } = jobs;

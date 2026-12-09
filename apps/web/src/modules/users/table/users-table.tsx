@@ -1,9 +1,11 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { functionalUpdate, useTable } from "@tanstack/react-table";
+import { useTable } from "@tanstack/react-table";
 import { useEffect } from "react";
 
-import type { NavigateFn } from "@/hooks/use-table-url-state";
-import { useTableUrlState } from "@/hooks/use-table-url-state";
+import {
+  createTableNavigate,
+  useTableUrlState,
+} from "@/hooks/use-table-url-state";
 import {
   DataTable,
   DataTablePagination,
@@ -20,21 +22,7 @@ export const UsersTable = () => {
   const routeNavigate = usersRouteApi.useNavigate();
   const search = usersRouteApi.useSearch();
 
-  const tableNavigate: NavigateFn = ({ search: searchUpdate, replace }) => {
-    if (searchUpdate === true) {
-      routeNavigate({ replace, search: true });
-
-      return;
-    }
-
-    routeNavigate({
-      replace,
-      search: (prev) => ({
-        ...prev,
-        ...functionalUpdate(searchUpdate, prev),
-      }),
-    });
-  };
+  const tableNavigate = createTableNavigate(routeNavigate);
 
   const {
     pagination,

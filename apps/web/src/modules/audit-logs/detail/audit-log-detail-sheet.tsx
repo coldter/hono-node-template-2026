@@ -406,7 +406,7 @@ export const AuditLogDetailSheet = ({
                   </div>
                 </summary>
                 <div className="relative w-full">
-                  <pre className="bg-muted w-full max-w-full scrollbar-thin overflow-x-auto rounded-lg border p-3.5 font-mono text-[11px] leading-relaxed">
+                  <pre className="bg-muted w-full max-w-full overflow-x-auto rounded-lg border p-3.5 font-mono text-[11px] leading-relaxed">
                     {JSON.stringify(log, null, 2)}
                   </pre>
                 </div>

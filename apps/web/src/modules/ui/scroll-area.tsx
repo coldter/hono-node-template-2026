@@ -59,4 +59,4 @@ const ScrollArea = ({
   </ScrollAreaPrimitive.Root>
 );
 
-export { ScrollArea, ScrollBar };
+export { ScrollArea };

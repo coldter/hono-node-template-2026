@@ -3,7 +3,7 @@ import { createJSONStorage, devtools, persist } from "zustand/middleware";
 
 import type { SessionUser } from "@/modules/auth";
 
-export interface LastUser {
+interface LastUser {
   email: string;
   id: string;
   image: string | null;

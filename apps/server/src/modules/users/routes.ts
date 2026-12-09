@@ -1,21 +1,22 @@
 import { authorize } from "@/auth/middleware";
-import { commonErrorResponses } from "@/lib/common-response";
+import {
+  commonErrorResponses,
+  successResponseSchema,
+} from "@/lib/common-response";
 import { createRouteConfig } from "@/lib/route-config";
 
 import { loadCurrentUserTarget, loadUserTarget } from "./auth-loader";
 import {
   createUserBodySchema,
-  createUserResponseSchema,
   deactivateUserBodySchema,
   getMyAccountResponseSchema,
   getUserResponseSchema,
   listUsersQuerySchema,
   listUsersResponseSchema,
-  successResponseSchema,
   updateUserBodySchema,
-  updateUserResponseSchema,
   updateUserRolesBodySchema,
   userParamsSchema,
+  userResponseSchema,
 } from "./schema";
 
 const usersRoutes = {
@@ -50,7 +51,7 @@ const usersRoutes = {
     },
     responses: {
       201: {
-        content: { "application/json": { schema: createUserResponseSchema } },
+        content: { "application/json": { schema: userResponseSchema } },
         description: "User created",
       },
       ...commonErrorResponses,
@@ -166,7 +167,7 @@ const usersRoutes = {
     },
     responses: {
       200: {
-        content: { "application/json": { schema: updateUserResponseSchema } },
+        content: { "application/json": { schema: userResponseSchema } },
         description: "User updated",
       },
       ...commonErrorResponses,
@@ -189,7 +190,7 @@ const usersRoutes = {
     },
     responses: {
       200: {
-        content: { "application/json": { schema: updateUserResponseSchema } },
+        content: { "application/json": { schema: userResponseSchema } },
         description: "Roles updated",
       },
       ...commonErrorResponses,

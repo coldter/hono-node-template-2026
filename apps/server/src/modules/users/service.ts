@@ -13,21 +13,21 @@ import {
   updateUserName,
   updateUserRoles,
 } from "@repo/db/queries/users";
+import { AUDIT_EVENTS, TARGET_TYPES } from "@repo/shared/audit";
+import type { AuditLogMetadata } from "@repo/shared/audit";
+import {
+  createPaginatedResponse,
+  createSortValidator,
+  getPaginationParams,
+} from "@repo/shared/pagination";
 import { HTTPException } from "hono/http-exception";
 
 import { db, withTransaction } from "@/db";
 import type { Executor } from "@/db";
 import type { AuditContext } from "@/lib/audit-context";
-import { AUDIT_EVENTS, TARGET_TYPES } from "@/modules/audit-logs/constants";
 import { auditLogService } from "@/modules/audit-logs/service";
-import type { AuditLogMetadata } from "@/modules/audit-logs/types";
 import { hashPassword } from "@/modules/auth/helpers/argon2id";
-import {
-  createPaginatedResponse,
-  getPaginationParams,
-} from "@/utils/pagination";
 
-import { USERS_SORT_COLUMNS } from "./constants";
 import { UserNotFoundError } from "./errors";
 import { createChangeMetadata } from "./helpers";
 import type {
@@ -38,19 +38,13 @@ import type {
   UserRecord,
 } from "./types";
 
-type UserSortColumn =
-  (typeof USERS_SORT_COLUMNS)[keyof typeof USERS_SORT_COLUMNS];
-
-const VALID_USER_SORTS = new Set<string>(Object.values(USERS_SORT_COLUMNS));
-
-const toUserSort = (sort: string | undefined): UserSortColumn | undefined => {
-  if (sort !== undefined && VALID_USER_SORTS.has(sort)) {
-    // SAFETY: VALID_USER_SORTS contains exactly the union values of UserSortColumn.
-    return sort as UserSortColumn;
-  }
-
-  return undefined;
-};
+const toUserSort = createSortValidator([
+  "createdAt",
+  "email",
+  "name",
+  "status",
+  "updatedAt",
+]);
 
 export const userService = {
   async activate(
@@ -218,10 +212,6 @@ export const userService = {
   },
 
   findById(id: string): Promise<UserRecord | null> {
-    return getUserById.run(db, { id });
-  },
-
-  findDetailById(id: string): Promise<UserRecord | null> {
     return getUserById.run(db, { id });
   },
 

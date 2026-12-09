@@ -70,10 +70,7 @@ ARG VITE_SERVER_URL
 ARG VITE_ENABLE_SIGNUP
 ARG VITE_APP_NAME="App"
 ARG VITE_COMPANY_NAME="Acme Inc."
-ARG VITE_SUPPORT_EMAIL="support@example.com"
-ARG VITE_APP_URL="http://localhost:3001"
 ARG VITE_LOGO_TEXT="App"
-ARG VITE_BRAND_PRIMARY_COLOR="#2563eb"
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/package.json ./

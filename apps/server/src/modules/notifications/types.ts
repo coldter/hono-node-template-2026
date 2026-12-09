@@ -10,18 +10,9 @@ import type {
   NotificationStatus,
   PushPlatform,
 } from "@repo/shared/notifications";
-
-import type { PaginationQuery } from "@/utils/pagination";
+import type { PaginationQuery } from "@repo/shared/pagination";
 
 import type { NotificationsSortColumn, NotificationType } from "./constants";
-
-export {
-  type NotificationChannel,
-  type NotificationPriority,
-  type NotificationProps,
-  type NotificationStatus,
-  type PushPlatform,
-} from "@repo/shared/notifications";
 
 export interface ListNotificationsQuery extends PaginationQuery {
   channel?: NotificationChannel;
@@ -60,7 +51,6 @@ export interface UpdatePreferencesInput {
     string,
     {
       channels?: NotificationChannel[];
-      enabled?: boolean;
     }
   >;
 }

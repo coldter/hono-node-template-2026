@@ -3,19 +3,14 @@ import { createJSONStorage, devtools, persist } from "zustand/middleware";
 
 export type Theme = "dark" | "light" | "system";
 
-export type Collapsible = "offcanvas" | "icon" | "none";
+type Collapsible = "offcanvas" | "icon" | "none";
 
-export type Variant = "inset" | "sidebar" | "floating";
+type Variant = "inset" | "sidebar" | "floating";
 
 interface UIStoreState {
   collapsible: Collapsible;
-
-  resetUI: () => void;
-  setCollapsible: (collapsible: Collapsible) => void;
   setSidebarOpen: (open: boolean) => void;
   setTheme: (theme: Theme) => void;
-  setVariant: (variant: Variant) => void;
-
   sidebarOpen: boolean;
   theme: Theme;
   variant: Variant;
@@ -31,22 +26,10 @@ export const useUIStore = create<UIStoreState>()(
     persist(
       (set) => ({
         collapsible: DEFAULT_COLLAPSIBLE,
-
-        resetUI: () =>
-          set({
-            collapsible: DEFAULT_COLLAPSIBLE,
-            sidebarOpen: DEFAULT_SIDEBAR_OPEN,
-            theme: DEFAULT_THEME,
-            variant: DEFAULT_VARIANT,
-          }),
-        setCollapsible: (collapsible) => set({ collapsible }),
         setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
         setTheme: (theme) => set({ theme }),
-        setVariant: (variant) => set({ variant }),
-
         sidebarOpen: DEFAULT_SIDEBAR_OPEN,
         theme: DEFAULT_THEME,
-
         variant: DEFAULT_VARIANT,
       }),
       {

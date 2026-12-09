@@ -1,9 +1,9 @@
-export * from "./lib/send";
+export { sendEmail } from "./lib/send";
 
-export * from "./templates/notification";
+export { NotificationEmail } from "./templates/notification";
 
-export * from "./templates/two-factor-otp";
+export { TwoFactorOtpEmail } from "./templates/two-factor-otp";
 
-export * from "./templates/verification-otp";
+export { VerificationOtpEmail } from "./templates/verification-otp";
 
-export * from "./templates/welcome";
+export { WelcomeEmail } from "./templates/welcome";

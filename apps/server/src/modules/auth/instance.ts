@@ -16,7 +16,6 @@ import type { BetterAuthOptions } from "better-auth";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { openAPI } from "better-auth/plugins/open-api";
 import { twoFactor } from "better-auth/plugins/two-factor";
-import { seconds } from "itty-time";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -35,16 +34,15 @@ const platformSchema = z.enum(["web", "mobile"]);
 
 const SESSION_CONFIG = {
   mobile: {
-    expiresIn: seconds("7 days"),
-    updateAge: seconds("1 day"),
+    expiresIn: 604_800,
+    updateAge: 86_400,
   },
   web: {
-    expiresIn: seconds("1 hour"),
-    updateAge: seconds("30 minutes"),
+    expiresIn: 3600,
   },
 } as const;
 
-type Platform = "web" | "mobile";
+type Platform = z.infer<typeof platformSchema>;
 
 const maskEmail = (email: string): string => {
   const atIndex = email.indexOf("@");
@@ -288,7 +286,7 @@ const authConfig = {
               await import("@/modules/audit-logs/service");
 
             const { AUDIT_EVENTS, TARGET_TYPES } =
-              await import("@/modules/audit-logs/constants");
+              await import("@repo/shared/audit");
 
             const parsedUserId = z.string().safeParse(user?.id);
 
@@ -320,7 +318,7 @@ const authConfig = {
     enabled: true,
 
     password: {
-      hash: async (password: string) => await hashPassword(password),
+      hash: (password: string) => hashPassword(password),
       verify: ({ hash, password }: { hash: string; password: string }) =>
         verifyPasswordHash(hash, password),
     },
@@ -469,7 +467,6 @@ const authConfig = {
 
     cookieCache: {
       enabled: false,
-      maxAge: 60,
     },
 
     expiresIn: SESSION_CONFIG.mobile.expiresIn,

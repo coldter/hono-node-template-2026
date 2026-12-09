@@ -1,49 +1,26 @@
 import type * as React from "react";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-} from "react";
+import { createContext, useContext, useEffect, useMemo } from "react";
 
-import { useUIStore } from "@/store";
-import type { Theme } from "@/store";
+import { useUIStore } from "@/store/ui";
+import type { Theme } from "@/store/ui";
 
 type ResolvedTheme = Exclude<Theme, "system">;
 
-const DEFAULT_THEME = "light";
-
 interface ThemeProviderProps {
   children: React.ReactNode;
-  defaultTheme?: Theme;
 }
 
 interface ThemeProviderState {
-  defaultTheme: Theme;
   resolvedTheme: ResolvedTheme;
-  theme: Theme;
   setTheme: (theme: Theme) => void;
-  resetTheme: () => void;
+  theme: Theme;
 }
 
-const initialState: ThemeProviderState = {
-  defaultTheme: DEFAULT_THEME,
-  resetTheme: () => null,
-  resolvedTheme: "light",
-  setTheme: () => null,
-  theme: DEFAULT_THEME,
-};
+const ThemeContext = createContext<ThemeProviderState | null>(null);
 
-const ThemeContext = createContext<ThemeProviderState>(initialState);
-
-export const ThemeProvider = ({
-  children,
-  defaultTheme = DEFAULT_THEME,
-  ...props
-}: ThemeProviderProps) => {
+export const ThemeProvider = ({ children }: ThemeProviderProps) => {
   const theme = useUIStore((state) => state.theme);
-  const setThemeStore = useUIStore((state) => state.setTheme);
+  const setTheme = useUIStore((state) => state.setTheme);
 
   const resolvedTheme = useMemo((): ResolvedTheme => {
     if (theme === "system") {
@@ -78,33 +55,16 @@ export const ThemeProvider = ({
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, [theme, resolvedTheme]);
 
-  const setTheme = useCallback(
-    (nextTheme: Theme) => {
-      setThemeStore(nextTheme);
-    },
-    [setThemeStore]
-  );
-
-  const resetTheme = useCallback(() => {
-    setThemeStore(DEFAULT_THEME);
-  }, [setThemeStore]);
-
   const contextValue = useMemo(
     () => ({
-      defaultTheme,
-      resetTheme,
       resolvedTheme,
       setTheme,
       theme,
     }),
-    [defaultTheme, resolvedTheme, resetTheme, theme, setTheme]
+    [resolvedTheme, theme, setTheme]
   );
 
-  return (
-    <ThemeContext value={contextValue} {...props}>
-      {children}
-    </ThemeContext>
-  );
+  return <ThemeContext value={contextValue}>{children}</ThemeContext>;
 };
 
 export const useTheme = () => {

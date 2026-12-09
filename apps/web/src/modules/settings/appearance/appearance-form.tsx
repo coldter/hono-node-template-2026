@@ -23,19 +23,10 @@ const appearanceFormSchema = z.object({
 type AppearanceFormValues = z.infer<typeof appearanceFormSchema>;
 
 export const AppearanceForm = () => {
-  const { theme, setTheme } = useTheme();
-
-  const systemPrefersDark = window.matchMedia(
-    "(prefers-color-scheme: dark)"
-  ).matches;
-
-  const systemTheme: "light" | "dark" = systemPrefersDark ? "dark" : "light";
-
-  const resolvedDefaultTheme: "light" | "dark" =
-    theme === "light" || theme === "dark" ? theme : systemTheme;
+  const { resolvedTheme, setTheme, theme } = useTheme();
 
   const defaultValues: Partial<AppearanceFormValues> = {
-    theme: resolvedDefaultTheme,
+    theme: resolvedTheme,
   };
 
   const form = useForm<AppearanceFormValues>({

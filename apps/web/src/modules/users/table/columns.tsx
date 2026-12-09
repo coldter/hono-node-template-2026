@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 
+import { getInitials } from "@/lib/utils";
 import { DataTableColumnHeader } from "@/modules/data-table/column-header";
 import type { DataTableFeatures } from "@/modules/data-table/features";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
@@ -17,12 +18,7 @@ export const usersColumns: ColumnDef<DataTableFeatures, User>[] = [
     cell: ({ row }) => {
       const user = row.original;
 
-      const initials = user.name
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2);
+      const initials = getInitials(user.name, { maxLength: 2 });
 
       return (
         <Link

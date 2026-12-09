@@ -146,5 +146,3 @@ export const getPushProvider = (): PushProvider => {
 
   return pushProvider;
 };
-
-export type { PushMessage, PushProvider, PushSendResult };

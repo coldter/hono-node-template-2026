@@ -16,7 +16,7 @@ export const reportableErrorSchema = catchSchema(
   }
 );
 
-export type ReportableError = z.infer<typeof reportableErrorSchema>;
+type ReportableError = z.infer<typeof reportableErrorSchema>;
 
 export const reportError = (
   error: ReportableError,

@@ -1991,10 +1991,6 @@ export type ListUsersData = {
      */
     search?: string;
     /**
-     * Sort by column
-     */
-    sort?: string;
-    /**
      * Filter by status
      */
     status?: 'active' | 'deleted' | 'inactive' | 'locked';
@@ -2010,6 +2006,10 @@ export type ListUsersData = {
      * Items per page (max 100)
      */
     perPage?: number;
+    /**
+     * Sort by column
+     */
+    sort?: string;
   };
   url: '/api/users';
 };
@@ -3012,6 +3012,9 @@ export type DeactivateUserResponses = {
    * User deactivated
    */
   200: {
+    /**
+     * Operation success status
+     */
     success: boolean;
   };
 };
@@ -3140,6 +3143,9 @@ export type ActivateUserResponses = {
    * User activated
    */
   200: {
+    /**
+     * Operation success status
+     */
     success: boolean;
   };
 };
@@ -3268,6 +3274,9 @@ export type UnlockUserResponses = {
    * User unlocked
    */
   200: {
+    /**
+     * Operation success status
+     */
     success: boolean;
   };
 };

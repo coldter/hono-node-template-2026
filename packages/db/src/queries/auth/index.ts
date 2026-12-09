@@ -13,5 +13,3 @@ export { default as recordFailedLogin } from "./record_failed_login.sql";
 export { default as resetLoginFailuresByEmail } from "./reset_login_failures_by_email.sql";
 
 export { default as setTwoFactorEnabled } from "./set_two_factor_enabled.sql";
-
-export { default as unlockExpiredLockout } from "./unlock_expired_lockout.sql";

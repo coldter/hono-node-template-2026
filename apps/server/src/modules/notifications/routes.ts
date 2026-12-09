@@ -1,22 +1,23 @@
 import { authorize } from "@/auth/middleware";
-import { commonErrorResponses } from "@/lib/common-response";
+import {
+  commonErrorResponses,
+  successResponseSchema,
+} from "@/lib/common-response";
 import { createRouteConfig } from "@/lib/route-config";
 
 import {
   getNotificationResponseSchema,
-  getPreferencesResponseSchema,
   listNotificationsQuerySchema,
   listNotificationsResponseSchema,
   listPushTokensResponseSchema,
   markReadResponseSchema,
   notificationParamsSchema,
+  preferencesResponseSchema,
   pushTokenParamsSchema,
   registerPushTokenBodySchema,
   registerPushTokenResponseSchema,
-  successResponseSchema,
   unreadCountResponseSchema,
   updatePreferencesBodySchema,
-  updatePreferencesResponseSchema,
 } from "./schema";
 
 const notificationsRoutes = {
@@ -73,7 +74,7 @@ const notificationsRoutes = {
     responses: {
       200: {
         content: {
-          "application/json": { schema: getPreferencesResponseSchema },
+          "application/json": { schema: preferencesResponseSchema },
         },
         description: "Preferences retrieved successfully",
       },
@@ -228,7 +229,7 @@ const notificationsRoutes = {
     responses: {
       200: {
         content: {
-          "application/json": { schema: updatePreferencesResponseSchema },
+          "application/json": { schema: preferencesResponseSchema },
         },
         description: "Preferences updated successfully",
       },

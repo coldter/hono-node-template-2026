@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
 
+import { getInitials } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
 import { Button } from "@/modules/ui/button";
 
@@ -20,14 +21,9 @@ export const WelcomeBackCard = ({
 }: WelcomeBackCardProps) => {
   const displayName = user.name || "User";
 
-  const initials = user.name
-    ? user.name
-        .split(" ")
-        .filter(Boolean)
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-    : (user.email[0] || "U").toUpperCase();
+  const initials = getInitials(user.name ?? "", {
+    fallback: user.email[0] || "U",
+  });
 
   return (
     <div className="flex flex-col items-center space-y-6 py-4">

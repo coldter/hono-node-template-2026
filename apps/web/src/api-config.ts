@@ -1,11 +1,11 @@
 import type { CreateClientConfig } from "@/api.gen/client.gen";
-import { ApiError, clientConfig } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 
 export const createClientConfig: CreateClientConfig = (baseConfig) => ({
   ...baseConfig,
   baseUrl: import.meta.env.VITE_SERVER_URL || "http://localhost:3000",
   fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
-    const response = await clientConfig.fetch(input, init);
+    const response = await fetch(input, { ...init, credentials: "include" });
 
     if (response.ok) {
       return response;

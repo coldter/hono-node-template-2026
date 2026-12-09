@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AUDIT_EVENTS } from "../audit";
-import type { AuditEventKey } from "../audit";
-
-const AUDIT_EVENT_KEYS: AuditEventKey[] = Object.values(AUDIT_EVENTS)
-  .flatMap((group) => Object.values(group))
-  .map((entry) => entry.event);
+import { AUDIT_EVENT_KEYS } from "../audit";
 
 describe("audit", () => {
   it("flattens every event into a unique string key", () => {

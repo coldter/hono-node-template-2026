@@ -2,8 +2,8 @@ import { hash, verify } from "@node-rs/argon2";
 
 import { env } from "@/env";
 
-export const hashPassword = async (password: string) =>
-  await hash(password, {
+export const hashPassword = (password: string) =>
+  hash(password, {
     memoryCost: 19_456,
     outputLen: 32,
     parallelism: 1,
@@ -11,7 +11,7 @@ export const hashPassword = async (password: string) =>
     timeCost: 2,
   });
 
-export const verifyPasswordHash = async (hashStr: string, password: string) =>
-  await verify(hashStr, password, {
+export const verifyPasswordHash = (hashStr: string, password: string) =>
+  verify(hashStr, password, {
     secret: Buffer.from(env.BETTER_AUTH_SECRET, "utf-8"),
   });

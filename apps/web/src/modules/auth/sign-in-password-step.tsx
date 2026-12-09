@@ -1,5 +1,6 @@
 import { ChevronLeft } from "lucide-react";
 
+import { getInitials } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
 
 import { SignInForm } from "./sign-in-form";
@@ -23,14 +24,9 @@ export const SignInPasswordStep = ({
 }: SignInPasswordStepProps) => {
   const displayName = user.name || "User";
 
-  const initials = user.name
-    ? user.name
-        .split(" ")
-        .filter(Boolean)
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-    : (user.email[0] || "U").toUpperCase();
+  const initials = getInitials(user.name ?? "", {
+    fallback: user.email[0] || "U",
+  });
 
   return (
     <div className="space-y-6">

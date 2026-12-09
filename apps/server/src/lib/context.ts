@@ -10,7 +10,7 @@ export interface Env {
     user: typeof auth.$Infer.Session.user | null;
     session: typeof auth.$Infer.Session.session | null;
     actor: AppActor | null;
-    otel: { traceId: string | null; spanId: string | null } | null;
+    otel: { traceId: string | null } | null;
     auditContext: AuditContext;
   };
   Bindings: HttpBindings;

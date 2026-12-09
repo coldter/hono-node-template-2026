@@ -29,18 +29,6 @@ export const openApiConfig: UserConfig = {
       name: "@hey-api/sdk",
       responseStyle: "data",
     },
-    {
-      infiniteQueryKeys: true,
-      infiniteQueryOptions: true,
-      mutationOptions: true,
-
-      name: "@tanstack/react-query",
-      queryKeys: true,
-      queryOptions: true,
-    },
-    {
-      name: "zod",
-    },
   ],
 };
 

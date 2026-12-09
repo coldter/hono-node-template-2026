@@ -4,40 +4,28 @@ import {
   createAuditLog,
   listAuditLogs,
 } from "@repo/db/queries/audit-logs";
+import type { AuditLogMetadata } from "@repo/shared/audit";
+import {
+  createPaginatedResponse,
+  createSortValidator,
+  getPaginationParams,
+} from "@repo/shared/pagination";
 import type { Json } from "reylo";
 
 import { db } from "@/db";
 import type { Executor } from "@/db";
 import type {
-  AuditLogMetadata,
   CreateAuditLogInput,
   FindAuditLogsQuery,
 } from "@/modules/audit-logs/types";
-import {
-  createPaginatedResponse,
-  getPaginationParams,
-} from "@/utils/pagination";
 
-const AUDIT_SORT_COLUMNS = [
+const toAuditSort = createSortValidator([
   "actorType",
   "createdAt",
   "event",
   "ipAddress",
   "targetType",
-] as const;
-
-type AuditSortColumn = (typeof AUDIT_SORT_COLUMNS)[number];
-
-const VALID_AUDIT_SORTS = new Set<string>(AUDIT_SORT_COLUMNS);
-
-const toAuditSort = (sort: string | undefined): AuditSortColumn | undefined => {
-  if (sort !== undefined && VALID_AUDIT_SORTS.has(sort)) {
-    // SAFETY: VALID_AUDIT_SORTS contains exactly the union values of AuditSortColumn.
-    return sort as AuditSortColumn;
-  }
-
-  return undefined;
-};
+]);
 
 const toJsonObject = (
   value: AuditLogMetadata | undefined

@@ -3,7 +3,7 @@ import { createMiddleware } from "hono/factory";
 
 import type { Env } from "@/lib/context";
 
-export const PUBLIC_ACCESS_GUARD: unique symbol = Symbol("publicAccessGuard");
+const PUBLIC_ACCESS_GUARD: unique symbol = Symbol("publicAccessGuard");
 
 export type PublicAccessGuard = MiddlewareHandler<Env> & {
   readonly [PUBLIC_ACCESS_GUARD]: true;

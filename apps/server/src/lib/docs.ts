@@ -1,8 +1,8 @@
 import fs from "node:fs/promises";
+import { styleText } from "node:util";
 
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { Scalar } from "@scalar/hono-api-reference";
-import chalk from "chalk";
 
 import { env } from "@/env";
 import type { Env } from "@/lib/context";
@@ -61,7 +61,7 @@ export const docs = async (
     JSON.stringify(openApiDoc, null, 2)
   );
   logger.info(
-    `${chalk.greenBright.bold("\u2714")} OpenAPI document written to ./openapi.cache.json`
+    `${styleText(["greenBright", "bold"], "\u2714")} OpenAPI document written to ./openapi.cache.json`
   );
 
   if (skipScalar) {

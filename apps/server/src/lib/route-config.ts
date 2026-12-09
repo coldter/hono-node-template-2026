@@ -5,13 +5,13 @@ import type { MiddlewareHandler } from "hono";
 import type { Env } from "@/lib/context";
 import type { PublicAccessGuard } from "@/middlewares/guard/is-public-access";
 
-export type RouteGuard = AuthorizationGuard<Env> | PublicAccessGuard;
+type RouteGuard = AuthorizationGuard<Env> | PublicAccessGuard;
 
-export type RouteOptions = Parameters<typeof createRoute>[0] & {
+type RouteOptions = Parameters<typeof createRoute>[0] & {
   guard: RouteGuard;
 };
 
-export type Route<
+type Route<
   P extends string,
   R extends Omit<RouteOptions, "path"> & {
     path: P;

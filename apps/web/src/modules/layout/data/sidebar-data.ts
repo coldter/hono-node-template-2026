@@ -72,9 +72,4 @@ export const sidebarData: SidebarData = {
       title: "Other",
     },
   ],
-  user: {
-    avatar: "",
-    email: "",
-    name: "",
-  },
 };

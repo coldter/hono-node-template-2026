@@ -1,14 +1,18 @@
+import { styleText } from "node:util";
+
 import { generateIdForModel } from "@repo/db/ids";
-import { createCredentialAccount, createUser } from "@repo/db/queries/users";
+import {
+  createCredentialAccount,
+  createUser,
+  hasAnyUser,
+} from "@repo/db/queries/users";
 import { SYSTEM_ROLES } from "@repo/shared/roles";
-import chalk from "chalk";
 
 import { db, withTransaction } from "@/db";
 import { env } from "@/env";
 import { hashPassword } from "@/modules/auth/helpers/argon2id";
 
 import { defaultAdminUser } from "../fixtures";
-import { isUserSeeded } from "../utils";
 
 export const userSeed = async () => {
   if (env.NODE_ENV === "production") {
@@ -17,7 +21,9 @@ export const userSeed = async () => {
     return;
   }
 
-  if (await isUserSeeded()) {
+  const existing = await hasAnyUser.run(db);
+
+  if (existing.hasAny) {
     console.warn("Users table is not empty - skipping seed");
 
     return;
@@ -46,8 +52,8 @@ export const userSeed = async () => {
   });
 
   console.info(
-    `\nCreated admin user with email ${chalk.greenBright.bold(user.email)} and password ${chalk.greenBright.bold(defaultAdminUser.password)}.\n`
+    `\nCreated admin user with email ${styleText(["greenBright", "bold"], user.email)} and password ${styleText(["greenBright", "bold"], defaultAdminUser.password)}.\n`
   );
-  console.info(`  Role: ${chalk.cyan(SYSTEM_ROLES.ADMIN.slug)}`);
-  console.info(`  Status: ${chalk.green("active")}\n`);
+  console.info(`  Role: ${styleText("cyan", SYSTEM_ROLES.ADMIN.slug)}`);
+  console.info(`  Status: ${styleText("green", "active")}\n`);
 };

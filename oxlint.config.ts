@@ -11,12 +11,9 @@ const projectIgnores = [
   ".claude/**",
   ".vscode/**",
   "**/api.gen/**",
-  "**/openapi.cache.json",
-  "packages/db/reylo/**",
 ];
 
 export default defineConfig({
-  env: core.env,
   extends: [core, react, vitest, storybook, tanstack, antiSlop],
   ignorePatterns: [...core.ignorePatterns, ...projectIgnores],
   rules: {

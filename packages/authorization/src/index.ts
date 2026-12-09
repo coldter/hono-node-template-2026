@@ -30,7 +30,7 @@ export class AuthorizationError extends Error {
   }
 }
 
-export type PolicyFn<TActor, TTarget = never> = (
+type PolicyFn<TActor, TTarget = never> = (
   actor: TActor,
   target: TTarget
 ) => boolean;
@@ -61,15 +61,12 @@ export type CheckArgs<
   ? [permission: P]
   : [permission: P, target: TargetOf<TPolicies[P]>];
 
-export interface AuthorizerConfig<
-  TActor,
-  TPolicies extends PolicyRecord<TActor>,
-> {
+interface AuthorizerConfig<TActor, TPolicies extends PolicyRecord<TActor>> {
   readonly isActive?: (actor: TActor) => boolean;
   readonly policies: TPolicies;
 }
 
-export interface BoundAuthorizer<TPolicies extends AnyPolicyRecord> {
+interface BoundAuthorizer<TPolicies extends AnyPolicyRecord> {
   readonly assertCan: <P extends PermissionName<TPolicies>>(
     ...args: CheckArgs<TPolicies, P>
   ) => void;

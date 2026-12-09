@@ -5,8 +5,6 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { db } from "@/db";
 import { logger } from "@/lib/logger";
 
-export { userStatusSchema } from "@repo/shared/users";
-
 const setTwoFactorEnabled = async (
   userId: string,
   enabled: boolean

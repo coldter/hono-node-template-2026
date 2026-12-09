@@ -10,7 +10,7 @@ import statusRoutes from "./routes";
 import { checkReadiness } from "./service";
 import type { ReadinessChecks } from "./service";
 
-export type ReadinessCheck = () => Promise<ReadinessChecks>;
+type ReadinessCheck = () => Promise<ReadinessChecks>;
 
 export const createStatusHandler = (check: ReadinessCheck) => {
   const app = new OpenAPIHono<Env>({ defaultHook });

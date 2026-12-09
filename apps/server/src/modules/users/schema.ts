@@ -1,11 +1,9 @@
 import { z } from "@hono/zod-openapi";
-
 import {
   createPaginatedResponseSchema,
   paginationQuerySchema,
-} from "@/utils/pagination";
-
-import { USER_STATUS_VALUES, USERS_SORT_COLUMN_VALUES } from "./constants";
+} from "@repo/shared/pagination";
+import { USER_STATUS_VALUES } from "@repo/shared/users";
 
 export const userParamsSchema = z.object({
   userId: z
@@ -24,10 +22,6 @@ export const listUsersQuerySchema = z
       .string()
       .optional()
       .openapi({ description: "Search by name or email" }),
-    sort: z
-      .enum(USERS_SORT_COLUMN_VALUES)
-      .optional()
-      .openapi({ description: "Sort column" }),
     status: z
       .enum(USER_STATUS_VALUES)
       .optional()
@@ -35,7 +29,7 @@ export const listUsersQuerySchema = z
   })
   .extend(paginationQuerySchema.shape);
 
-export const userSchema = z.object({
+const userSchema = z.object({
   createdAt: z.string().datetime(),
   email: z.string().email(),
   emailVerified: z.boolean(),
@@ -47,7 +41,7 @@ export const userSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 
-export const userDetailSchema = userSchema.extend({
+const userDetailSchema = userSchema.extend({
   deactivatedAt: z.string().datetime().nullable(),
   deactivatedBy: z.string().nullable(),
   deactivatedReason: z.string().nullable(),
@@ -55,7 +49,7 @@ export const userDetailSchema = userSchema.extend({
   lockedUntil: z.string().datetime().nullable(),
 });
 
-export const myAccountSchema = z.object({
+const myAccountSchema = z.object({
   createdAt: z.string().datetime(),
   email: z.string().email(),
   emailVerified: z.boolean(),
@@ -92,7 +86,7 @@ export const createUserBodySchema = z.object({
     .openapi({ description: "Role slugs to assign" }),
 });
 
-export const createUserResponseSchema = z.object({
+export const userResponseSchema = z.object({
   user: userSchema,
 });
 
@@ -105,10 +99,6 @@ export const updateUserBodySchema = z
     message: "At least one field must be provided",
   });
 
-export const updateUserResponseSchema = z.object({
-  user: userSchema,
-});
-
 export const updateUserRolesBodySchema = z.object({
   roleSlugs: z.array(z.string()).min(1).openapi({
     description: "New role slugs (replaces existing)",
@@ -119,10 +109,6 @@ export const deactivateUserBodySchema = z.object({
   reason: z.string().max(500).optional().openapi({
     description: "Reason for deactivation",
   }),
-});
-
-export const successResponseSchema = z.object({
-  success: z.boolean(),
 });
 
 export const getMyAccountResponseSchema = z.object({

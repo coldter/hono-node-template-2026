@@ -28,24 +28,6 @@ export const createRedisRateLimitStorage = (
 ) => {
   const defaultTtl = windowSeconds * 2;
 
-  const get = async (key: string): Promise<RateLimitEntry | undefined> => {
-    const client = await getClient();
-    const raw = await client.get(KEY_PREFIX + key);
-
-    if (!raw) {
-      return;
-    }
-
-    const parsed = rateLimitEntrySchema.safeParse(JSON.parse(raw));
-
-    return parsed.success ? parsed.data : undefined;
-  };
-
-  const set = async (key: string, value: RateLimitEntry): Promise<void> => {
-    const client = await getClient();
-    await client.setEx(KEY_PREFIX + key, defaultTtl, JSON.stringify(value));
-  };
-
   const consume = async (
     key: string,
     rule: { window: number; max: number }
@@ -101,9 +83,5 @@ export const createRedisRateLimitStorage = (
     return { allowed: true, retryAfter: null };
   };
 
-  return {
-    consume,
-    get,
-    set,
-  };
+  return { consume };
 };

@@ -1,4 +1,5 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { createPaginatedResponse } from "@repo/shared/pagination";
 import { isSystemRole, SYSTEM_ROLE_SLUG_VALUES } from "@repo/shared/roles";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -7,7 +8,6 @@ import type { Env } from "@/lib/context";
 import { EVENTS, pushEvent } from "@/lib/events";
 import { notificationService } from "@/modules/notifications/service";
 import { defaultHook } from "@/utils/default-hook";
-import { createPaginatedResponse } from "@/utils/pagination";
 
 import {
   toMyAccountResponse,
@@ -29,6 +29,16 @@ const requireCurrentUser = (
   }
 
   return currentUser;
+};
+
+const assertValidSystemRoles = (roleSlugs: readonly string[]): void => {
+  const invalidRoles = roleSlugs.filter((role) => !isSystemRole(role));
+
+  if (invalidRoles.length > 0) {
+    throw new HTTPException(400, {
+      message: `Invalid roles: ${invalidRoles.join(", ")}. Valid: ${SYSTEM_ROLE_SLUG_VALUES.join(", ")}`,
+    });
+  }
 };
 
 const presentOrThrow = <T extends { status: string }, R>(
@@ -86,7 +96,7 @@ const usersHandler = app
 
   .openapi(usersRoutes.getUser, async (c) => {
     const { userId } = c.req.valid("param");
-    const user = await userService.findDetailById(userId);
+    const user = await userService.findById(userId);
 
     if (!user) {
       throw new HTTPException(404, { message: "User not found" });
@@ -99,13 +109,7 @@ const usersHandler = app
     const body = c.req.valid("json");
     const currentUser = requireCurrentUser(c);
 
-    const invalidRoles = body.roleSlugs.filter((r) => !isSystemRole(r));
-
-    if (invalidRoles.length > 0) {
-      throw new HTTPException(400, {
-        message: `Invalid roles: ${invalidRoles.join(", ")}. Valid: ${SYSTEM_ROLE_SLUG_VALUES.join(", ")}`,
-      });
-    }
+    assertValidSystemRoles(body.roleSlugs);
 
     const user = await userService.create(
       body,
@@ -142,13 +146,7 @@ const usersHandler = app
     const body = c.req.valid("json");
     const currentUser = requireCurrentUser(c);
 
-    const invalidRoles = body.roleSlugs.filter((r) => !isSystemRole(r));
-
-    if (invalidRoles.length > 0) {
-      throw new HTTPException(400, {
-        message: `Invalid roles: ${invalidRoles.join(", ")}. Valid: ${SYSTEM_ROLE_SLUG_VALUES.join(", ")}`,
-      });
-    }
+    assertValidSystemRoles(body.roleSlugs);
 
     const user = await userService.updateRoles(
       userId,

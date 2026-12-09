@@ -3,14 +3,10 @@ import type { Span } from "@opentelemetry/api";
 import { createMiddleware } from "hono/factory";
 
 import type { Env } from "@/lib/context";
-import { OTEL_ENABLED, sanitizeUrl } from "@/lib/otel-config";
+import { sanitizeUrl } from "@/lib/otel-config";
 import { getTracer } from "@/lib/otel-utils";
 
 export const customOtelMiddleware = createMiddleware<Env>((c, next) => {
-  if (!OTEL_ENABLED) {
-    return next();
-  }
-
   const tracer = getTracer();
   const httpSpan = trace.getActiveSpan();
 
@@ -18,12 +14,9 @@ export const customOtelMiddleware = createMiddleware<Env>((c, next) => {
     return next();
   }
 
-  const { traceId, spanId } = httpSpan.spanContext();
+  const { traceId } = httpSpan.spanContext();
 
-  c.set("otel", {
-    spanId,
-    traceId,
-  });
+  c.set("otel", { traceId });
 
   return tracer.startActiveSpan(
     "request.processing",

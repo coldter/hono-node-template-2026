@@ -8,14 +8,6 @@ import type {
 
 import type { listAuditLogsQuerySchema } from "./schema";
 
-export type {
-  ActorType,
-  AuditEventKey,
-  AuditLogMetadata,
-  FieldChange,
-  TargetType,
-} from "@repo/shared/audit";
-
 export interface CreateAuditLogInput {
   actorId?: string;
   actorType?: ActorType;

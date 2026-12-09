@@ -5,7 +5,7 @@ import { Authorized } from "@/components/authorized";
 import { Button } from "@/modules/ui/button";
 
 import { CreateUserDialog } from "../dialogs/create-user-dialog";
-import { UsersTable } from "../table";
+import { UsersTable } from "../table/users-table";
 
 export const UsersPage = () => {
   const [showCreateDialog, setShowCreateDialog] = useState(false);

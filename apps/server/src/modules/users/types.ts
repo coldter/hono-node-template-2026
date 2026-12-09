@@ -1,16 +1,10 @@
 import type { UserRow } from "@repo/db/queries/users";
+import type { PaginationQuery } from "@repo/shared/pagination";
+import type { UserStatus } from "@repo/shared/users";
 
-import type { USER_STATUS } from "./constants";
-
-export type UserStatus = (typeof USER_STATUS)[keyof typeof USER_STATUS];
-
-export interface ListUsersQuery {
-  order?: "asc" | "desc";
-  page?: number;
-  perPage?: number;
+export interface ListUsersQuery extends Partial<PaginationQuery> {
   role?: string;
   search?: string;
-  sort?: string;
   status?: UserStatus;
 }
 

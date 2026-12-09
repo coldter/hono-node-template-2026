@@ -1,7 +1,6 @@
 import { exec } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs, { readFileSync } from "node:fs";
-import { URL } from "node:url";
 import { promisify } from "node:util";
 
 import type { UserConfig } from "@hey-api/openapi-ts";
@@ -11,14 +10,6 @@ import * as z from "zod/mini";
 import { openApiConfig } from "../openapi-ts.config.ts";
 
 const execAsync = promisify(exec);
-
-const isValidUrl = (str: string) => {
-  try {
-    return new URL(str) instanceof URL;
-  } catch {
-    return false;
-  }
-};
 
 const fileExists = (path: string) => {
   try {
@@ -34,10 +25,6 @@ const objectPathSchema = z.object({ path: z.string() });
 const validateConfigPath = (path: string): string => {
   if (!fileExists(path)) {
     throw new Error("Invalid path in openapi Config");
-  }
-
-  if (isValidUrl(path)) {
-    throw new Error("Input path is a URL in openapi Config");
   }
 
   return path;

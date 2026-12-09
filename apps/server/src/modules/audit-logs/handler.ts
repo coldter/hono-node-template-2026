@@ -1,8 +1,8 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { createPaginatedResponse } from "@repo/shared/pagination";
 
 import type { Env } from "@/lib/context";
 import { defaultHook } from "@/utils/default-hook";
-import { createPaginatedResponse } from "@/utils/pagination";
 
 import auditLogsRoutes from "./routes";
 import { auditEventKeySchema } from "./schema";
@@ -28,7 +28,6 @@ export const createAuditLogsHandler = (
 
       return {
         ...log,
-        createdAt: log.createdAt,
         event: parsedEvent.data,
       };
     };

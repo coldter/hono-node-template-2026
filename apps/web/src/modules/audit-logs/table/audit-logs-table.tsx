@@ -1,9 +1,11 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { flexRender, functionalUpdate, useTable } from "@tanstack/react-table";
+import { flexRender, useTable } from "@tanstack/react-table";
 import { useEffect, useState } from "react";
 
-import type { NavigateFn } from "@/hooks/use-table-url-state";
-import { useTableUrlState } from "@/hooks/use-table-url-state";
+import {
+  createTableNavigate,
+  useTableUrlState,
+} from "@/hooks/use-table-url-state";
 import { DataTablePagination, dataTableFeatures } from "@/modules/data-table";
 import { TableEmpty } from "@/modules/data-table/table-empty";
 import { TableError } from "@/modules/data-table/table-error";
@@ -17,7 +19,7 @@ import {
   TableRow,
 } from "@/modules/ui/table";
 
-import { AuditLogDetailSheet } from "../detail";
+import { AuditLogDetailSheet } from "../detail/audit-log-detail-sheet";
 import { useAuditLogsQuery } from "../query";
 import { auditLogsColumns } from "./columns";
 import type { AuditLog } from "./columns";
@@ -32,21 +34,7 @@ export const AuditLogsTable = () => {
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
-  const tableNavigate: NavigateFn = ({ search: searchUpdate, replace }) => {
-    if (searchUpdate === true) {
-      routeNavigate({ replace, search: true });
-
-      return;
-    }
-
-    routeNavigate({
-      replace,
-      search: (prev) => ({
-        ...prev,
-        ...functionalUpdate(searchUpdate, prev),
-      }),
-    });
-  };
+  const tableNavigate = createTableNavigate(routeNavigate);
 
   const {
     pagination,

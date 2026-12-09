@@ -17,7 +17,7 @@ export interface SendEmailParams<T> {
   to: string | string[];
 }
 
-export type CreateEmailTransport = (config: EmailConfig) => EmailTransport;
+type CreateEmailTransport = (config: EmailConfig) => EmailTransport;
 
 const transportKey = (config: EmailConfig): string => {
   if (config.provider === "console") {

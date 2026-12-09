@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import { CheckCircle2, Circle, Lock } from "lucide-react";
 
+import { getInitials } from "@/lib/utils";
 import { DataTableColumnHeader } from "@/modules/data-table/column-header";
 import { DataTable } from "@/modules/data-table/data-table";
 import type { DataTableFeatures } from "@/modules/data-table/features";
@@ -23,12 +24,7 @@ const mockUsersColumns: ColumnDef<DataTableFeatures, User>[] = [
     cell: ({ row }) => {
       const user = row.original;
 
-      const initials = user.name
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2);
+      const initials = getInitials(user.name, { maxLength: 2 });
 
       return (
         <div className="flex items-center gap-3">

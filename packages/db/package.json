@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
     "./auth-adapter": "./src/better-auth-adapter.ts",
     "./client": "./src/client.ts",
     "./ids": "./src/ids.ts",

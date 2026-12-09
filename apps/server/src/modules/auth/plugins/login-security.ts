@@ -3,8 +3,9 @@ import {
   getUserSecurityByEmail,
   recordFailedLogin,
   resetLoginFailuresByEmail,
-  unlockExpiredLockout,
 } from "@repo/db/queries/auth";
+import { unlockUser } from "@repo/db/queries/users";
+import { userStatusSchema } from "@repo/shared/users";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { z } from "zod";
@@ -16,7 +17,6 @@ import {
   isLockoutExpired,
   LOCKOUT_CONFIG,
 } from "../constants";
-import { userStatusSchema } from "./user-status";
 
 type UserEmail = string;
 
@@ -32,7 +32,7 @@ const extractEmailFromHookBody = (ctx: HookCtxWithBody): UserEmail | null => {
   return parsed.success ? parsed.data.email.trim().toLowerCase() : null;
 };
 
-export const AUTH_ERROR_CODES = {
+const AUTH_ERROR_CODES = {
   ACCOUNT_DELETED: "ACCOUNT_DELETED",
   ACCOUNT_INACTIVE: "ACCOUNT_INACTIVE",
   ACCOUNT_LOCKED: "ACCOUNT_LOCKED",
@@ -193,7 +193,7 @@ export const loginSecurityPlugin = () =>
                 });
               }
 
-              await unlockExpiredLockout.run(db, { id: user.id });
+              await unlockUser.run(db, { id: user.id });
             }
           }),
           matcher: (context) => context.path === "/sign-in/email",

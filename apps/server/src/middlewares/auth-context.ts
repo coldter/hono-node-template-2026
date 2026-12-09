@@ -9,18 +9,12 @@ const AUTH_ROUTE_PREFIX = `${env.BASE_PATH || ""}/api/auth`;
 const isAuthRoute = (path: string): boolean =>
   path === AUTH_ROUTE_PREFIX || path.startsWith(`${AUTH_ROUTE_PREFIX}/`);
 
-const getBetterAuthSession = async (req: Request) => {
-  const session = await auth.api.getSession({ headers: req.headers });
-
-  return session;
-};
-
 export const authContextMiddleware = createMiddleware<Env>(async (c, next) => {
   if (isAuthRoute(c.req.path)) {
     return next();
   }
 
-  const session = await getBetterAuthSession(c.req.raw);
+  const session = await auth.api.getSession({ headers: c.req.raw.headers });
 
   if (!session) {
     c.set("user", null);

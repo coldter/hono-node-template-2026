@@ -50,12 +50,12 @@ const DEFAULT_JOB_OPTIONS: DefaultJobOptions = {
   removeOnFail: DEFAULT_REMOVE_ON_FAIL,
 };
 
-export interface JobBackoffOptions {
+interface JobBackoffOptions {
   readonly delay: number;
   readonly type: "exponential" | "fixed";
 }
 
-export interface JobScheduleOptions {
+interface JobScheduleOptions {
   readonly every?: number;
   readonly pattern?: string;
   readonly tz?: string;
@@ -70,7 +70,7 @@ export interface JobDispatchOptions {
   readonly priority?: number;
 }
 
-export interface JobContext {
+interface JobContext {
   readonly attempt: number;
   readonly jobId: string | undefined;
   readonly log: Logger;
@@ -78,7 +78,7 @@ export interface JobContext {
   readonly queueName: string;
 }
 
-export interface JobDefinition<TPayload extends object, TResult = void> {
+interface JobDefinition<TPayload extends object, TResult = void> {
   readonly attempts?: number;
   readonly backoff?: JobBackoffOptions;
   readonly concurrency?: number;
@@ -92,7 +92,7 @@ export interface JobDefinition<TPayload extends object, TResult = void> {
   readonly schedule?: JobScheduleOptions;
 }
 
-export interface EventJobInput<
+interface EventJobInput<
   TPayload extends object,
   TEventName extends string,
   TResult = void,
@@ -109,7 +109,7 @@ export interface EventJobInput<
   readonly queue?: string;
 }
 
-export interface StandaloneJobInput<TPayload extends object, TResult = void> {
+interface StandaloneJobInput<TPayload extends object, TResult = void> {
   readonly attempts?: number;
   readonly backoff?: JobBackoffOptions;
   readonly concurrency?: number;
@@ -128,20 +128,20 @@ export interface DispatchEventResult {
   readonly success: boolean;
 }
 
-export interface EnqueueJobResult {
+interface EnqueueJobResult {
   readonly error?: Error;
   readonly jobId?: string;
   readonly success: boolean;
 }
 
-export interface RegisteredJobSummary {
+interface RegisteredJobSummary {
   readonly events: readonly string[];
   readonly name: string;
   readonly queue: string;
   readonly scheduled: boolean;
 }
 
-export interface JobEngineConfig {
+interface JobEngineConfig {
   readonly concurrency: number;
   readonly enabled: boolean;
   readonly prefix: string;
@@ -169,7 +169,7 @@ interface StoredJob {
   readonly source: object;
 }
 
-export type AnyJobDefinition = JobDefinition<never, unknown>;
+type AnyJobDefinition = JobDefinition<never, unknown>;
 
 let clientFactoryConfigured = false;
 

@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { BRAND_DEFAULTS } from "@repo/shared/brand";
 import { z } from "zod";
 
 const otlpHeadersSchema = z.record(z.string(), z.string());
@@ -43,19 +44,24 @@ export const parseOtlpHeaders = (value: string): Record<string, string> => {
 
 const EMAIL_FROM_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
+const booleanEnv = (defaultValue: "true" | "false") =>
+  z
+    .string()
+    .default(defaultValue)
+    .transform((val) => val === "true" || val === "1");
+
+const optionalUrlEnv = () =>
+  z.preprocess((val) => (val === "" ? undefined : val), z.url().optional());
+
 const envSchema = z
   .object({
-    APP_NAME: z.string().default("App"),
-    APP_URL: z.url().default("http://localhost:3001"),
-    AUTH_SINGLE_SESSION: z
-      .string()
-      .default("false")
-      .transform((val) => val === "true" || val === "1"),
+    APP_NAME: z.string().default(BRAND_DEFAULTS.appName),
+    AUTH_SINGLE_SESSION: booleanEnv("false"),
     BASE_PATH: z.string().default(""),
     BETTER_AUTH_SECRET: z.string(),
     BETTER_AUTH_URL: z.url().default("http://localhost:3000"),
-    BRAND_PRIMARY_COLOR: z.string().default("#2563eb"),
-    COMPANY_NAME: z.string().default("Acme Inc."),
+    BRAND_PRIMARY_COLOR: z.string().default(BRAND_DEFAULTS.primaryColor),
+    COMPANY_NAME: z.string().default(BRAND_DEFAULTS.companyName),
     CORS_ORIGIN: z
       .string()
       .transform((val) => val.split(",").map((s) => s.trim())),
@@ -71,47 +77,30 @@ const envSchema = z
           message: "Invalid email address",
         }
       ),
-    EMAIL_FROM_NAME: z.string().default("App"),
+    EMAIL_FROM_NAME: z.string().default(BRAND_DEFAULTS.appName),
 
     EMAIL_PROVIDER: z.enum(["nodemailer", "console"]).default("console"),
     ENABLE_DOCS: z
       .string()
       .default("true")
       .transform((val) => val === "true"),
-    ENABLE_DOCS_IN_PRODUCTION: z
-      .string()
-      .default("false")
-      .transform((val) => val === "true" || val === "1"),
-    ENABLE_SIGNUP: z
-      .string()
-      .default("false")
-      .transform((val) => val === "true" || val === "1"),
+    ENABLE_DOCS_IN_PRODUCTION: booleanEnv("false"),
+    ENABLE_SIGNUP: booleanEnv("false"),
 
     FCM_PROVIDER: z.enum(["firebase", "console"]).default("console"),
     FIREBASE_SERVICE_ACCOUNT_KEY_BASE64: z.string().optional(),
-    JOBS_ENABLED: z
-      .string()
-      .default("false")
-      .transform((val) => val === "true" || val === "1"),
+    JOBS_ENABLED: booleanEnv("false"),
     JOBS_QUEUE_PREFIX: z.string().min(1).default("jobs"),
-    JOBS_THROW_ON_ERROR: z
-      .string()
-      .default("false")
-      .transform((val) => val === "true" || val === "1"),
     JOBS_WORKER_CONCURRENCY: z.coerce.number().int().positive().default(10),
 
     LOG_LEVEL: z
       .enum(["error", "warn", "info", "http", "verbose", "debug", "silly"])
       .default("info"),
-    LOGO_TEXT: z.string().default("App"),
     NODE_ENV: z
       .enum(["development", "production", "test"])
       .default("development"),
 
-    OTEL_ENABLED: z
-      .string()
-      .default("false")
-      .transform((val) => val === "true" || val === "1"),
+    OTEL_ENABLED: booleanEnv("false"),
 
     OTEL_EXPORTER_OTLP_HEADERS: z
       .string()
@@ -132,19 +121,9 @@ const envSchema = z
           return z.NEVER;
         }
       }),
-    OTEL_LOGS_ENDPOINT: z.preprocess(
-      (val) => (val === "" ? undefined : val),
-      z.url().optional()
-    ),
-    OTEL_METRICS_ENDPOINT: z.preprocess(
-      (val) => (val === "" ? undefined : val),
-      z.url().optional()
-    ),
-
-    OTEL_TRACES_ENDPOINT: z.preprocess(
-      (val) => (val === "" ? undefined : val),
-      z.url().optional()
-    ),
+    OTEL_LOGS_ENDPOINT: optionalUrlEnv(),
+    OTEL_METRICS_ENDPOINT: optionalUrlEnv(),
+    OTEL_TRACES_ENDPOINT: optionalUrlEnv(),
     PORT: z.coerce.number().default(3000),
     REDIS_URL: z.string().optional(),
     SERVER_URL: z.string().default("http://localhost:3000"),
@@ -155,16 +134,10 @@ const envSchema = z
     SMTP_HOST: z.string().optional(),
     SMTP_PASS: z.string().optional(),
     SMTP_PORT: z.coerce.number().optional(),
-    SMTP_SECURE: z
-      .string()
-      .default("false")
-      .transform((val) => val === "true" || val === "1"),
+    SMTP_SECURE: booleanEnv("false"),
     SMTP_USER: z.string().optional(),
-    SUPPORT_EMAIL: z.email().default("support@example.com"),
-    TRUST_PROXY: z
-      .string()
-      .default("true")
-      .transform((val) => val === "true" || val === "1"),
+    SUPPORT_EMAIL: z.email().default(BRAND_DEFAULTS.supportEmail),
+    TRUST_PROXY: booleanEnv("true"),
   })
   .refine((data) => !data.JOBS_ENABLED || Boolean(data.REDIS_URL), {
     message: "REDIS_URL is required when JOBS_ENABLED=true",
@@ -181,7 +154,7 @@ const envSchema = z
     }
   );
 
-export type Env = z.infer<typeof envSchema>;
+type Env = z.infer<typeof envSchema>;
 
 const parsedEnv = envSchema.safeParse(process.env);
 

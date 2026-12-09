@@ -1,17 +1,12 @@
+import { styleText } from "node:util";
+
 import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
-import { hasAnyRole, insertRoleIfMissing } from "@repo/db/queries/roles";
+import { insertRoleIfMissing } from "@repo/db/queries/roles";
 import { SYSTEM_ROLES } from "@repo/shared/roles";
-import chalk from "chalk";
 
 import { db } from "@/db";
 
 const systemRoles = [SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.USER];
-
-const isRolesSeeded = async (): Promise<boolean> => {
-  const result = await hasAnyRole.run(db);
-
-  return result.hasAny;
-};
 
 export const rolesSeed = async () => {
   console.info("Seeding system roles...");
@@ -27,23 +22,15 @@ export const rolesSeed = async () => {
 
       if (!inserted) {
         console.info(
-          `  Role ${chalk.cyan(role.slug)} already exists - skipping`
+          `  Role ${styleText("cyan", role.slug)} already exists - skipping`
         );
 
         return;
       }
 
-      console.info(`  Created role ${chalk.green(role.slug)}`);
+      console.info(`  Created role ${styleText("green", role.slug)}`);
     })
   );
 
-  console.info(chalk.greenBright("System roles seeded successfully.\n"));
-};
-
-export const runRolesSeed = async () => {
-  if (await isRolesSeeded()) {
-    console.warn("Roles table is not empty - updating system roles only");
-  }
-
-  await rolesSeed();
+  console.info(styleText("greenBright", "System roles seeded successfully.\n"));
 };

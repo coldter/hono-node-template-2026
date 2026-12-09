@@ -8,7 +8,7 @@ import { registerReyloObservability } from "@/lib/reylo-observability";
 
 export { type Executor, withTransaction } from "@repo/db/client";
 
-export type DB = DbPool;
+type DB = DbPool;
 
 export const isDbSkipped =
   env.SKIP_DB ||

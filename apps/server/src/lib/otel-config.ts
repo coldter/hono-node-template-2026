@@ -49,7 +49,7 @@ const REDACTED = "[REDACTED]";
 
 const SENSITIVE_BODY_FIELD_SET = new Set<string>(SENSITIVE_BODY_FIELDS);
 
-export type RedactableValue =
+type RedactableValue =
   | boolean
   | null
   | number
@@ -58,7 +58,7 @@ export type RedactableValue =
   | RedactableValue[]
   | RedactableRecord;
 
-export interface RedactableRecord {
+interface RedactableRecord {
   [key: string]: RedactableValue;
 }
 

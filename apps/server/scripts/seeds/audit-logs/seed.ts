@@ -1,3 +1,5 @@
+import { styleText } from "node:util";
+
 import { faker } from "@faker-js/faker";
 import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
 import {
@@ -5,27 +7,16 @@ import {
   hasAnyAuditLog,
 } from "@repo/db/queries/audit-logs";
 import { listAllUserIds } from "@repo/db/queries/users";
-import chalk from "chalk";
+import { ACTOR_TYPE_VALUES, AUDIT_EVENT_KEYS } from "@repo/shared/audit";
+import type { AuditEventKey, TargetType } from "@repo/shared/audit";
 import type { Json } from "reylo";
 
 import { db } from "@/db";
 import { env } from "@/env";
-import { ACTOR_TYPES, AUDIT_EVENTS } from "@/modules/audit-logs/constants";
-import type {
-  ActorType,
-  AuditEventKey,
-  TargetType,
-} from "@/modules/audit-logs/types";
 
 const SEED_COUNT = 200;
 
 faker.seed(42);
-
-const ALL_EVENTS: AuditEventKey[] = Object.values(AUDIT_EVENTS)
-  .flatMap((group) => Object.values(group))
-  .map((e) => e.event);
-
-const ACTOR_TYPE_LIST: ActorType[] = Object.values(ACTOR_TYPES);
 
 const getTargetTypeForEvent = (event: AuditEventKey): TargetType | null => {
   if (event.startsWith("user.")) {
@@ -110,8 +101,8 @@ export const auditLogsSeed = async () => {
   console.info(`Seeding ${SEED_COUNT} audit log entries...`);
 
   const entries = Array.from({ length: SEED_COUNT }, () => {
-    const event = faker.helpers.arrayElement(ALL_EVENTS);
-    const actorType = faker.helpers.arrayElement(ACTOR_TYPE_LIST);
+    const event = faker.helpers.arrayElement(AUDIT_EVENT_KEYS);
+    const actorType = faker.helpers.arrayElement(ACTOR_TYPE_VALUES);
     const targetType = getTargetTypeForEvent(event);
 
     return {
@@ -136,9 +127,11 @@ export const auditLogsSeed = async () => {
   await bulkCreateAuditLogs.run(db, { rows: entries });
 
   console.info(
-    `\n${chalk.greenBright.bold(SEED_COUNT)} audit log entries created.`
+    `\n${styleText(["greenBright", "bold"], String(SEED_COUNT))} audit log entries created.`
   );
-  console.info(`  Events: ${chalk.cyan(ALL_EVENTS.length)} types`);
-  console.info(`  Date range: ${chalk.cyan("Last 30 days")}`);
-  console.info(`  Seed: ${chalk.cyan("42")} (reproducible)\n`);
+  console.info(
+    `  Events: ${styleText("cyan", String(AUDIT_EVENT_KEYS.length))} types`
+  );
+  console.info(`  Date range: ${styleText("cyan", "Last 30 days")}`);
+  console.info(`  Seed: ${styleText("cyan", "42")} (reproducible)\n`);
 };

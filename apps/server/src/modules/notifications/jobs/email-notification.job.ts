@@ -1,5 +1,4 @@
 import {
-  getNotificationById,
   markNotificationFailed,
   markNotificationSent,
 } from "@repo/db/queries/notifications";
@@ -10,6 +9,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { defineEventJob, EVENTS } from "@/lib/events";
 import { UnrecoverableError } from "@/lib/jobs";
+import { loadPendingNotification } from "@/modules/notifications/helpers";
 import { userService } from "@/modules/users/service";
 
 const emailNotificationPropsSchema = z
@@ -48,27 +48,13 @@ export const emailNotificationJob = defineEventJob({
       notificationId: input.notificationId,
     });
 
-    const notification = await getNotificationById.run(db, {
-      id: input.notificationId,
-    });
+    const notification = await loadPendingNotification(
+      input.notificationId,
+      "email",
+      taskLogger
+    );
 
     if (!notification) {
-      throw new UnrecoverableError(
-        `Notification not found: ${input.notificationId}`
-      );
-    }
-
-    if (notification.channel !== "email") {
-      throw new UnrecoverableError(
-        `Notification ${input.notificationId} channel is "${notification.channel}", expected "email"`
-      );
-    }
-
-    if (notification.status !== "pending") {
-      taskLogger.warn("Notification is not in pending status, skipping", {
-        status: notification.status,
-      });
-
       return { sent: false };
     }
 

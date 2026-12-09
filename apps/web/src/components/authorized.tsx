@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { useAuthorization } from "@/hooks/use-authorization";
 
-export type AuthorizedProps<P extends AppPermission> = {
+type AuthorizedProps<P extends AppPermission> = {
   children: ReactNode;
   fallback?: ReactNode;
   permission: P;

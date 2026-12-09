@@ -7,8 +7,6 @@ import * as React from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { Button } from "@/modules/ui/button";
-import { Input } from "@/modules/ui/input";
-import { Separator } from "@/modules/ui/separator";
 import {
   Sheet,
   SheetContent,
@@ -16,14 +14,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/modules/ui/sheet";
-import { Skeleton } from "@/modules/ui/skeleton";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/modules/ui/tooltip";
-import { useUIStore } from "@/store";
+import { useUIStore } from "@/store/ui";
 
 const SIDEBAR_WIDTH = "16rem";
 const SIDEBAR_WIDTH_MOBILE = "18rem";
@@ -322,18 +319,6 @@ const SidebarInset = ({ className, ...props }: React.ComponentProps<"div">) => (
   />
 );
 
-const SidebarInput = ({
-  className,
-  ...props
-}: React.ComponentProps<typeof Input>) => (
-  <Input
-    className={cn("bg-background h-8 w-full shadow-none", className)}
-    data-sidebar="input"
-    data-slot="sidebar-input"
-    {...props}
-  />
-);
-
 const SidebarHeader = ({
   className,
   ...props
@@ -354,18 +339,6 @@ const SidebarFooter = ({
     className={cn("flex flex-col gap-2 p-2", className)}
     data-sidebar="footer"
     data-slot="sidebar-footer"
-    {...props}
-  />
-);
-
-const SidebarSeparator = ({
-  className,
-  ...props
-}: React.ComponentProps<typeof Separator>) => (
-  <Separator
-    className={cn("bg-sidebar-border mx-2 w-auto", className)}
-    data-sidebar="separator"
-    data-slot="sidebar-separator"
     {...props}
   />
 );
@@ -410,29 +383,6 @@ const SidebarGroupLabel = ({
       )}
       data-sidebar="group-label"
       data-slot="sidebar-group-label"
-      {...props}
-    />
-  );
-};
-
-const SidebarGroupAction = ({
-  className,
-  asChild = false,
-  ...props
-}: React.ComponentProps<"button"> & { asChild?: boolean }) => {
-  const Comp = asChild ? Slot : "button";
-
-  return (
-    <Comp
-      className={cn(
-        "text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute end-3 top-3.5 flex aspect-square w-5 items-center justify-center rounded-md p-0 outline-hidden transition-transform focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
-
-        "after:absolute after:-inset-2 md:after:hidden",
-        "group-data-[collapsible=icon]:hidden",
-        className
-      )}
-      data-sidebar="group-action"
-      data-slot="sidebar-group-action"
       {...props}
     />
   );
@@ -541,104 +491,6 @@ const SidebarMenuButton = ({
   );
 };
 
-const SidebarMenuAction = ({
-  className,
-  asChild = false,
-  showOnHover = false,
-  ...props
-}: React.ComponentProps<"button"> & {
-  asChild?: boolean;
-  showOnHover?: boolean;
-}) => {
-  const Comp = asChild ? Slot : "button";
-
-  return (
-    <Comp
-      className={cn(
-        "text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground peer-hover/menu-button:text-sidebar-accent-foreground absolute end-1 top-1.5 flex aspect-square w-5 items-center justify-center rounded-md p-0 outline-hidden transition-transform focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
-
-        "after:absolute after:-inset-2 md:after:hidden",
-        "peer-data-[size=sm]/menu-button:top-1",
-        "peer-data-[size=default]/menu-button:top-1.5",
-        "peer-data-[size=lg]/menu-button:top-2.5",
-        "group-data-[collapsible=icon]:hidden",
-        showOnHover &&
-          "peer-data-[active=true]/menu-button:text-sidebar-accent-foreground group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 data-[state=open]:opacity-100 md:opacity-0",
-        className
-      )}
-      data-sidebar="menu-action"
-      data-slot="sidebar-menu-action"
-      {...props}
-    />
-  );
-};
-
-const SidebarMenuBadge = ({
-  className,
-  ...props
-}: React.ComponentProps<"div">) => (
-  <div
-    className={cn(
-      "text-sidebar-foreground pointer-events-none absolute end-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium tabular-nums select-none",
-      "peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[active=true]/menu-button:text-sidebar-accent-foreground",
-      "peer-data-[size=sm]/menu-button:top-1",
-      "peer-data-[size=default]/menu-button:top-1.5",
-      "peer-data-[size=lg]/menu-button:top-2.5",
-      "group-data-[collapsible=icon]:hidden",
-      className
-    )}
-    data-sidebar="menu-badge"
-    data-slot="sidebar-menu-badge"
-    {...props}
-  />
-);
-
-const SidebarMenuSkeleton = ({
-  className,
-  showIcon = false,
-  ...props
-}: React.ComponentProps<"div"> & {
-  showIcon?: boolean;
-}) => {
-  const skeletonId = React.useId();
-
-  const width = React.useMemo(() => {
-    let hash = 0;
-
-    for (const char of skeletonId) {
-      hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 40;
-    }
-
-    return `${hash + 50}%`;
-  }, [skeletonId]);
-
-  // SAFETY: React's CSSProperties has no index signature for CSS custom properties, so the cast supplies only the `--skeleton-width` variable the skeleton CSS consumes.
-  return (
-    <div
-      className={cn("flex h-8 items-center gap-2 rounded-md px-2", className)}
-      data-sidebar="menu-skeleton"
-      data-slot="sidebar-menu-skeleton"
-      {...props}
-    >
-      {showIcon ? (
-        <Skeleton
-          className="size-4 rounded-md"
-          data-sidebar="menu-skeleton-icon"
-        />
-      ) : null}
-      <Skeleton
-        className="h-4 max-w-(--skeleton-width) flex-1"
-        data-sidebar="menu-skeleton-text"
-        style={
-          {
-            "--skeleton-width": width,
-          } as React.CSSProperties
-        }
-      />
-    </div>
-  );
-};
-
 const SidebarMenuSub = ({
   className,
   ...props
@@ -704,24 +556,18 @@ export {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupAction,
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
-  SidebarInput,
   SidebarInset,
   SidebarMenu,
-  SidebarMenuAction,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSkeleton,
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarProvider,
   SidebarRail,
-  SidebarSeparator,
   SidebarTrigger,
   useSidebar,
 };

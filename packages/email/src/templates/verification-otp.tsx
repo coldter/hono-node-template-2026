@@ -2,7 +2,7 @@ import { Heading, Section, Text } from "@react-email/components";
 
 import { BaseLayout } from "../components/base-layout";
 
-export interface VerificationOtpEmailProps {
+interface VerificationOtpEmailProps {
   expiresIn: string;
   otp: string;
   type: "sign-in" | "email-verification" | "forget-password";

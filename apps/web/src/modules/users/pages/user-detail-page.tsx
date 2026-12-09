@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { ApiError } from "@/lib/api";
+import { getInitials } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
 import { Badge } from "@/modules/ui/badge";
 import { Button } from "@/modules/ui/button";
@@ -210,12 +211,7 @@ export const UserDetailPage = () => {
     );
   }
 
-  const initials = user.name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+  const initials = getInitials(user.name, { maxLength: 2 });
 
   return (
     <div className="@container/content space-y-6 p-6">

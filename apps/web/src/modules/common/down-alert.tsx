@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import { useOnlineManager } from "@/hooks/use-online-manager";
 import { Alert, AlertDescription } from "@/modules/ui/alert";
 import { Button } from "@/modules/ui/button";
 import type { DownAlertType } from "@/store/alert";
@@ -54,7 +53,7 @@ const downAlertConfig = {
   },
 } as const;
 
-export type AlertKeys = keyof typeof downAlertConfig;
+type AlertKeys = keyof typeof downAlertConfig;
 
 const activeAlertFor = (
   downAlert: DownAlertType,
@@ -68,7 +67,7 @@ const activeAlertFor = (
 };
 
 export const DownAlert = () => {
-  const { isOnline } = useOnlineManager();
+  const [isOnline, setIsOnline] = useState(onlineManager.isOnline());
   const { downAlert, setDownAlert } = useAlertStore();
 
   const [dismissedAlerts, setDismissedAlerts] = useState<
@@ -78,6 +77,7 @@ export const DownAlert = () => {
   useEffect(
     () =>
       onlineManager.subscribe((online) => {
+        setIsOnline(online);
         const state = useAlertStore.getState();
 
         if (online) {

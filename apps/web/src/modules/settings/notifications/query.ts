@@ -7,7 +7,7 @@ import {
 } from "@/api.gen/sdk.gen";
 import type { UpdateNotificationPreferencesData } from "@/api.gen/types.gen";
 
-export const notificationPreferencesKeys = {
+const notificationPreferencesKeys = {
   all: ["notification-preferences"] as const,
   detail: () => [...notificationPreferencesKeys.all, "detail"] as const,
 };

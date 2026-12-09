@@ -2,7 +2,7 @@ import { Heading, Section, Text } from "@react-email/components";
 
 import { BaseLayout } from "../components/base-layout";
 
-export interface TwoFactorOtpEmailProps {
+interface TwoFactorOtpEmailProps {
   expiresIn: string;
   ipAddress?: string;
   otp: string;

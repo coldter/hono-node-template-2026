@@ -3,9 +3,9 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { listAuditLogs } from "@/api.gen/sdk.gen";
 import type { ListAuditLogsData } from "@/api.gen/types.gen";
 
-export type AuditLogsQueryParams = NonNullable<ListAuditLogsData["query"]>;
+type AuditLogsQueryParams = NonNullable<ListAuditLogsData["query"]>;
 
-export const auditLogsKeys = {
+const auditLogsKeys = {
   all: ["audit-logs"] as const,
   list: (params: AuditLogsQueryParams) =>
     [...auditLogsKeys.lists(), params] as const,

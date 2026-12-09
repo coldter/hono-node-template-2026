@@ -1,4 +1,4 @@
-import type { AuditLogMetadata, FieldChange } from "@/modules/audit-logs/types";
+import type { AuditLogMetadata, FieldChange } from "@repo/shared/audit";
 
 export const createChangeMetadata = <T extends Record<string, unknown>>(
   before: T,

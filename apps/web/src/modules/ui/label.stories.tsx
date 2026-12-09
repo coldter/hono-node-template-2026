@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { Checkbox } from "./checkbox";
 import { Input } from "./input";
 import { Label } from "./label";
 
@@ -38,16 +37,6 @@ export const WithInput: Story = {
     <div className="grid w-72 gap-2">
       <Label {...args} htmlFor="label-input-story" />
       <Input id="label-input-story" placeholder="Your name" />
-    </div>
-  ),
-};
-
-export const WithCheckbox: Story = {
-  args: { children: "Accept terms" },
-  render: (args) => (
-    <div className="flex items-center gap-2">
-      <Checkbox id="label-checkbox-story" />
-      <Label {...args} htmlFor="label-checkbox-story" />
     </div>
   ),
 };

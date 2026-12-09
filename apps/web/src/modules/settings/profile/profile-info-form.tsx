@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { authClient } from "@/lib/auth-client";
+import { getInitials } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
 import { Badge } from "@/modules/ui/badge";
 import { Button } from "@/modules/ui/button";
@@ -27,15 +28,6 @@ const profileInfoSchema = z.object({
 });
 
 type ProfileInfoValues = z.infer<typeof profileInfoSchema>;
-
-const getInitials = (name: string) =>
-  name
-    .split(" ")
-    .map((n) => n[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 
 export const ProfileInfoForm = () => {
   const user = useUserStore((s) => s.user);
@@ -70,7 +62,7 @@ export const ProfileInfoForm = () => {
           <Avatar className="size-16">
             <AvatarImage alt={user?.name ?? ""} src={user?.image ?? ""} />
             <AvatarFallback className="text-lg">
-              {getInitials(user?.name ?? "")}
+              {getInitials(user?.name ?? "", { maxLength: 2 })}
             </AvatarFallback>
           </Avatar>
           <div className="space-y-1">

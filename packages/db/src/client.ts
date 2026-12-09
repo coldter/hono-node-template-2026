@@ -3,8 +3,6 @@ import type { PoolClient, PoolConfig } from "pg";
 
 export type DbPool = Pool;
 
-export type DbClient = PoolClient;
-
 export type Executor = Pool | PoolClient;
 
 export const createPgPool = (config: PoolConfig): Pool => new Pool(config);

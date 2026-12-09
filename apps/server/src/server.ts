@@ -8,7 +8,7 @@ import { trimTrailingSlash } from "hono/trailing-slash";
 import { env } from "@/env";
 import type { Env } from "@/lib/context";
 import { handleError } from "@/lib/errors";
-import { OTEL_ENABLED, SERVICE_VERSION } from "@/lib/otel-config";
+import { OTEL_ENABLED, SERVICE_NAME, SERVICE_VERSION } from "@/lib/otel-config";
 import { auditContextMiddleware } from "@/middlewares/audit-context";
 import { authContextMiddleware } from "@/middlewares/auth-context";
 import { customOtelMiddleware } from "@/middlewares/otel";
@@ -29,7 +29,7 @@ if (OTEL_ENABLED) {
         "traceparent",
       ],
       captureResponseHeaders: ["content-type", "content-length"],
-      serviceName: "server",
+      serviceName: SERVICE_NAME,
       serviceVersion: SERVICE_VERSION,
     })
   );

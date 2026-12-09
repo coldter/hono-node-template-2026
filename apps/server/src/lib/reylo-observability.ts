@@ -1,8 +1,8 @@
 import { tracingChannel } from "node:diagnostics_channel";
+import { styleText } from "node:util";
 
 import { SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 import type { Span } from "@opentelemetry/api";
-import chalk from "chalk";
 import type { QueryTrace } from "reylo";
 import { z } from "zod";
 
@@ -56,13 +56,13 @@ export const registerReyloObservability = (): void => {
         const label = ctx.query.source ?? "sql";
 
         if (env.NODE_ENV === "production") {
-          dbLogger.debug(`${chalk.cyanBright("DB Query:")} ${label}`, {
+          dbLogger.debug(`${styleText("cyanBright", "DB Query:")} ${label}`, {
             durationMs,
             paramsCount: Object.keys(ctx.params).length,
           });
         } else {
           dbLogger.debug(
-            `${chalk.cyanBright("DB Query:")} ${label} (${durationMs}ms) ${ctx.query.sql}`
+            `${styleText("cyanBright", "DB Query:")} ${label} (${durationMs}ms) ${ctx.query.sql}`
           );
         }
       }

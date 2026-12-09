@@ -28,12 +28,10 @@ interface ResolvedModel {
 type SchemaLike = Record<
   string,
   {
-    readonly modelName?: string;
     readonly fields: Record<
       string,
       {
         readonly fieldName?: string;
-        readonly type?: unknown;
       }
     >;
   }
@@ -299,7 +297,7 @@ const compileWhereClause = (
     groups.push(`(${orParts.join(" or ")})`);
   }
 
-  return groups.length > 0 ? ` where ${groups.join(" and ")}` : "";
+  return ` where ${groups.join(" and ")}`;
 };
 
 const normalizeRecord = (value: unknown): Record<string, unknown> => {
@@ -676,8 +674,6 @@ const createPgCustomAdapter =
 export const createPgBetterAuthAdapter = (
   executor: Executor
 ): DBAdapterInstance => {
-  let boundOptions: BetterAuthOptions | null = null;
-
   const baseConfig: AdapterFactoryConfig = {
     adapterId: "pg",
     adapterName: "PostgreSQL (pg) Adapter",
@@ -690,32 +686,23 @@ export const createPgBetterAuthAdapter = (
     usePlural: true,
   };
 
-  const factory = createAdapterFactory({
-    adapter: createPgCustomAdapter(executor),
-    config: {
-      ...baseConfig,
-      transaction: (runInTx) =>
-        withTransaction(executor, (tx) => {
-          if (!boundOptions) {
-            throw new Error("Better Auth adapter used before initialization");
-          }
+  return (options: BetterAuthOptions) =>
+    createAdapterFactory({
+      adapter: createPgCustomAdapter(executor),
+      config: {
+        ...baseConfig,
+        transaction: (runInTx) =>
+          withTransaction(executor, (tx) => {
+            const txAdapter = createAdapterFactory({
+              adapter: createPgCustomAdapter(tx),
+              config: {
+                ...baseConfig,
+                transaction: false,
+              },
+            })(options);
 
-          const txAdapter = createAdapterFactory({
-            adapter: createPgCustomAdapter(tx),
-            config: {
-              ...baseConfig,
-              transaction: false,
-            },
-          })(boundOptions);
-
-          return runInTx(txAdapter);
-        }),
-    },
-  });
-
-  return (options) => {
-    boundOptions = options;
-
-    return factory(options);
-  };
+            return runInTx(txAdapter);
+          }),
+      },
+    })(options);
 };

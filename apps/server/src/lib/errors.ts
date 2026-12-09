@@ -24,13 +24,9 @@ const defaultCodeByStatus = new Map([
   [503, "SERVICE_UNAVAILABLE"],
 ]);
 
-const errorResponse = (code: string, message: string, details?: string) => {
-  if (!details) {
-    return { error: { code, message } };
-  }
-
-  return { error: { code, details, message } };
-};
+const errorResponse = (code: string, message: string) => ({
+  error: { code, message },
+});
 
 const requestCorrelation = (c: Context<Env>) => ({
   request_id: c.get("requestId") ?? null,

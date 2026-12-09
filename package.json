@@ -32,7 +32,7 @@
     "generate-client": "turbo -F web generate-client",
     "generate-openapi": "turbo -F server generate-openapi",
     "postinstall": "test -f apps/server/openapi.cache.json || turbo -F server generate-openapi",
-    "knip": "SKIP_ENV_VALIDATION=true knip --no-config-hints -c knip.config.ts",
+    "knip": "knip",
     "preview:web": "turbo -F web preview",
     "template:init": "bun scripts/init-template.ts",
     "test": "turbo test",

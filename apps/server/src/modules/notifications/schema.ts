@@ -5,11 +5,10 @@ import {
   NOTIFICATION_STATUS,
   PUSH_PLATFORM,
 } from "@repo/shared/notifications";
-
 import {
   createPaginatedResponseSchema,
   paginationQuerySchema,
-} from "@/utils/pagination";
+} from "@repo/shared/pagination";
 
 import { NOTIFICATIONS_SORT_COLUMN_VALUES } from "./constants";
 
@@ -60,7 +59,7 @@ export const listNotificationsQuerySchema = z
   })
   .extend(paginationQuerySchema.omit({ sort: true }).shape);
 
-export const notificationSummarySchema = z.object({
+const notificationSummarySchema = z.object({
   body: z.string().nullable().openapi({
     description: "Notification body text",
   }),
@@ -118,7 +117,7 @@ export const unreadCountResponseSchema = z.object({
   }),
 });
 
-export const pushTokenSummarySchema = z.object({
+const pushTokenSummarySchema = z.object({
   createdAt: z.string().datetime().openapi({
     description: "Created timestamp",
   }),
@@ -168,28 +167,27 @@ export const registerPushTokenResponseSchema = z.object({
   token: pushTokenSummarySchema,
 });
 
-export const preferencesSummarySchema = z.object({
+const typeOverridesSchema = z.record(
+  z.string(),
+  z.object({
+    channels: z.array(z.enum(NOTIFICATION_CHANNEL)).optional(),
+    enabled: z.boolean().optional(),
+  })
+);
+
+const preferencesSummarySchema = z.object({
   emailEnabled: z.boolean().openapi({
     description: "Email notifications enabled",
   }),
   pushEnabled: z.boolean().openapi({
     description: "Push notifications enabled",
   }),
-  typeOverrides: z
-    .record(
-      z.string(),
-      z.object({
-        channels: z.array(z.enum(NOTIFICATION_CHANNEL)).optional(),
-        enabled: z.boolean().optional(),
-      })
-    )
-    .nullable()
-    .openapi({
-      description: "Per-type notification preferences",
-    }),
+  typeOverrides: typeOverridesSchema.nullable().openapi({
+    description: "Per-type notification preferences",
+  }),
 });
 
-export const getPreferencesResponseSchema = z.object({
+export const preferencesResponseSchema = z.object({
   preferences: preferencesSummarySchema,
 });
 
@@ -200,26 +198,9 @@ export const updatePreferencesBodySchema = z.object({
   pushEnabled: z.boolean().optional().openapi({
     description: "Enable push notifications",
   }),
-  typeOverrides: z
-    .record(
-      z.string(),
-      z.object({
-        channels: z.array(z.enum(NOTIFICATION_CHANNEL)).optional(),
-        enabled: z.boolean().optional(),
-      })
-    )
-    .optional()
-    .openapi({
-      description: "Per-type notification preferences",
-    }),
-});
-
-export const updatePreferencesResponseSchema = z.object({
-  preferences: preferencesSummarySchema,
-});
-
-export const successResponseSchema = z.object({
-  success: z.boolean().openapi({ description: "Operation success status" }),
+  typeOverrides: typeOverridesSchema.optional().openapi({
+    description: "Per-type notification preferences",
+  }),
 });
 
 export const markReadResponseSchema = z.object({

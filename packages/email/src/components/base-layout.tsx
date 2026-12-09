@@ -17,22 +17,11 @@ import { EmailLogo } from "./logo";
 const brand = getBrandConfig(process.env);
 
 interface BaseLayoutProps {
-  appName?: string;
   children: ReactNode;
-  companyAddress?: string;
-  companyName?: string;
   previewText: string;
-  supportEmail?: string;
 }
 
-export const BaseLayout = ({
-  children,
-  previewText,
-  appName,
-  companyName,
-  companyAddress,
-  supportEmail,
-}: BaseLayoutProps) => (
+export const BaseLayout = ({ children, previewText }: BaseLayoutProps) => (
   <Html lang="en">
     <Head>
       <Font
@@ -88,15 +77,11 @@ export const BaseLayout = ({
         <Container className="mx-auto max-w-[600px] px-4 py-12">
           <Section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <Section className="p-8 pb-0">
-              <EmailLogo appName={appName} />
+              <EmailLogo />
             </Section>
             <Section className="p-8 pt-4">{children}</Section>
           </Section>
-          <EmailFooter
-            companyAddress={companyAddress}
-            companyName={companyName}
-            supportEmail={supportEmail}
-          />
+          <EmailFooter />
         </Container>
       </Body>
     </Tailwind>

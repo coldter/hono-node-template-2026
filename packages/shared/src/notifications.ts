@@ -25,9 +25,9 @@ export const PUSH_PLATFORM = ["ios", "android", "web"] as const;
 
 export type PushPlatform = (typeof PUSH_PLATFORM)[number];
 
-export type NotificationPropsScalar = string | number | boolean | null;
+type NotificationPropsScalar = string | number | boolean | null;
 
-export type NotificationPropsRecord = Record<string, NotificationPropsScalar>;
+type NotificationPropsRecord = Record<string, NotificationPropsScalar>;
 
 export type NotificationProps = Record<
   string,

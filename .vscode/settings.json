@@ -1,9 +1,4 @@
 {
-  "search.exclude": {
-    "**/node_modules": true,
-    "**/bower_components": true,
-    "**/*.code-search": true
-  },
   "editor.defaultFormatter": "oxc.oxc-vscode",
   "[javascript]": {
     "editor.defaultFormatter": "oxc.oxc-vscode"
@@ -26,7 +21,7 @@
   "[css]": {
     "editor.defaultFormatter": "oxc.oxc-vscode"
   },
-  "[graphql]": {
+  "[html]": {
     "editor.defaultFormatter": "oxc.oxc-vscode"
   },
   "js/ts.experimental.useTsgo": true,
@@ -37,14 +32,5 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "explicit"
   },
-  "cSpell.words": [
-    "Pooler"
-  ],
-  "[html]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
-  },
-  "vitest.disableWorkspaceWarning": true,
-  "chat.tools.terminal.autoApprove": {
-    "bun": true
-  }
+  "vitest.disableWorkspaceWarning": true
 }

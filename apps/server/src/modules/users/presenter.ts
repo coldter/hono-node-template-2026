@@ -1,4 +1,4 @@
-import { userStatusSchema } from "./constants";
+import { userStatusSchema } from "@repo/shared/users";
 
 interface UserSummaryRecord {
   id: string;
@@ -52,27 +52,19 @@ export const toUserSummaryResponse = (user: UserSummaryRecord) => {
 };
 
 export const toUserDetailResponse = (user: UserDetailRecord) => {
-  const parsedStatus = userStatusSchema.safeParse(user.status);
+  const summary = toUserSummaryResponse(user);
 
-  if (!parsedStatus.success) {
+  if (!summary) {
     return null;
   }
 
   return {
-    createdAt: user.createdAt,
+    ...summary,
     deactivatedAt: user.deactivatedAt,
     deactivatedBy: user.deactivatedBy,
     deactivatedReason: user.deactivatedReason,
-    email: user.email,
-    emailVerified: user.emailVerified,
     failedLoginAttempts: user.failedLoginAttempts,
-    id: user.id,
-    image: user.image,
     lockedUntil: user.lockedUntil,
-    name: user.name,
-    roleSlugs: user.roleSlugs,
-    status: parsedStatus.data,
-    updatedAt: user.updatedAt,
   };
 };
 

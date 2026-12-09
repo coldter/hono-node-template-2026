@@ -1,4 +1,3 @@
-import { useLayout } from "@/context/layout-provider";
 import {
   Sidebar,
   SidebarContent,
@@ -6,6 +5,7 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "@/modules/ui/sidebar";
+import { useUIStore } from "@/store/ui";
 
 import { AppTitle } from "./app-title";
 import { sidebarData } from "./data/sidebar-data";
@@ -13,7 +13,8 @@ import { NavGroup } from "./nav-group";
 import { NavUser } from "./nav-user";
 
 export const AppSidebar = () => {
-  const { collapsible, variant } = useLayout();
+  const collapsible = useUIStore((state) => state.collapsible);
+  const variant = useUIStore((state) => state.variant);
 
   return (
     <Sidebar collapsible={collapsible} variant={variant}>

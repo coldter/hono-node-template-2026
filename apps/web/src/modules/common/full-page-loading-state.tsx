@@ -2,7 +2,7 @@ import { Spinner } from "@/modules/ui/spinner";
 
 import { FullPageEmptyState } from "./full-page-empty-state";
 
-export interface FullPageLoadingStateProps {
+interface FullPageLoadingStateProps {
   description?: string;
   title?: string;
 }

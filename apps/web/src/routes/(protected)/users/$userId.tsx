@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { Authorized } from "@/components/authorized";
-import { PermissionDenied } from "@/modules/permissions";
+import { PermissionDenied } from "@/modules/permissions/permission-denied";
 import { UserDetailPage } from "@/modules/users/pages/user-detail-page";
 
 const UserDetailRoute = () => {

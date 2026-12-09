@@ -6,7 +6,6 @@ import { Button } from "@/modules/ui/button";
 
 interface SearchProps {
   className?: string;
-  type?: React.HTMLInputTypeAttribute;
   placeholder?: string;
 }
 

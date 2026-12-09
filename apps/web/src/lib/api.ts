@@ -1,9 +1,7 @@
 import * as z from "zod/mini";
 import { catch as catchSchema } from "zod/mini";
 
-export { clientConfig } from "@/lib/utils";
-
-export interface ApiErrorBody {
+interface ApiErrorBody {
   error: {
     code?: string;
     message?: string;

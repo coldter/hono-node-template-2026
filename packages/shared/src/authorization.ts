@@ -10,10 +10,6 @@ import type { SystemRoleSlug } from "./roles";
 import { isUserStatus } from "./users";
 import type { UserStatus } from "./users";
 
-export { isSystemRole, SYSTEM_ROLE_SLUG_VALUES, SYSTEM_ROLES } from "./roles";
-
-export type { SystemRoleSlug } from "./roles";
-
 export interface AppActor {
   readonly id: string;
   readonly roles: readonly SystemRoleSlug[];
@@ -75,7 +71,7 @@ export const authorization = createAuthorizer({
   },
 });
 
-export type AppPolicies = typeof authorization.policies;
+type AppPolicies = typeof authorization.policies;
 
 export type AppPermission = PermissionName<AppPolicies>;
 

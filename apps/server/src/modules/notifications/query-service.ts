@@ -6,31 +6,14 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "@repo/db/queries/notifications";
-
-import { db } from "@/db";
 import {
   createPaginatedResponse,
   getPaginationParams,
-} from "@/utils/pagination";
+} from "@repo/shared/pagination";
 
-import { NOTIFICATIONS_SORT_COLUMN_VALUES } from "./constants";
-import type { NotificationsSortColumn } from "./constants";
+import { db } from "@/db";
+
 import type { ListNotificationsQuery, NotificationRecord } from "./types";
-
-const VALID_NOTIFICATION_SORTS = new Set<string>(
-  NOTIFICATIONS_SORT_COLUMN_VALUES
-);
-
-const toNotificationSort = (
-  sort: string | undefined
-): NotificationsSortColumn | undefined => {
-  if (sort !== undefined && VALID_NOTIFICATION_SORTS.has(sort)) {
-    // SAFETY: VALID_NOTIFICATION_SORTS contains exactly NotificationsSortColumn values.
-    return sort as NotificationsSortColumn;
-  }
-
-  return undefined;
-};
 
 export const notificationQueryService = {
   findByIdAndUser(
@@ -52,7 +35,7 @@ export const notificationQueryService = {
   },
 
   async listByUser(userId: string, query: ListNotificationsQuery) {
-    const { perPage, offset, sort, order } = getPaginationParams(query);
+    const { perPage, offset, order } = getPaginationParams(query);
 
     type CountFilters = Parameters<
       typeof countNotificationsByUser.run
@@ -85,10 +68,8 @@ export const notificationQueryService = {
       order,
     };
 
-    const validatedSort = toNotificationSort(sort);
-
-    if (validatedSort) {
-      listFilters.sort = validatedSort;
+    if (query.sort) {
+      listFilters.sort = query.sort;
     }
 
     const [notificationsList, countResult] = await Promise.all([

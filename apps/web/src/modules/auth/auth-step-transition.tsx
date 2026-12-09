@@ -11,14 +11,14 @@ const variants = {
     opacity: 1,
     x: 0,
   },
-  exit: (direction: number) => ({
+  exit: {
     opacity: 0,
-    x: direction > 0 ? -50 : 50,
-  }),
-  initial: (direction: number) => ({
+    x: 50,
+  },
+  initial: {
     opacity: 0,
-    x: direction > 0 ? 50 : -50,
-  }),
+    x: -50,
+  },
 };
 
 export const AuthStepTransition = ({

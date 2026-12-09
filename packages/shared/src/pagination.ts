@@ -1,11 +1,9 @@
 import { z } from "zod";
 
-export const sortOrderSchema = z
+const sortOrderSchema = z
   .enum(["asc", "desc"])
   .default("desc")
   .meta({ description: "Sort order" });
-
-export type SortOrder = z.infer<typeof sortOrderSchema>;
 
 export const paginationQuerySchema = z.object({
   order: sortOrderSchema,
@@ -52,7 +50,7 @@ export const paginationMetaSchema = z.object({
   total: z.number().meta({ description: "Total number of items" }),
 });
 
-export type PaginationMeta = z.infer<typeof paginationMetaSchema>;
+type PaginationMeta = z.infer<typeof paginationMetaSchema>;
 
 export const createPaginatedResponseSchema = <T extends z.ZodTypeAny>(
   dataSchema: T,
@@ -65,7 +63,7 @@ export const createPaginatedResponseSchema = <T extends z.ZodTypeAny>(
     })
     .meta({ description });
 
-export interface PaginatedResponse<T> {
+interface PaginatedResponse<T> {
   data: T[];
   meta: PaginationMeta;
 }
@@ -99,6 +97,21 @@ export const getPaginationParams = (query: Partial<PaginationQuery>) => {
   const order = query.order ?? PAGINATION_DEFAULTS.ORDER;
 
   return { offset, order, page, perPage, sort } as const;
+};
+
+export const createSortValidator = <const T extends readonly string[]>(
+  allowed: T
+) => {
+  const valid = new Set<string>(allowed);
+
+  return (sort: string | undefined): T[number] | undefined => {
+    if (sort !== undefined && valid.has(sort)) {
+      // SAFETY: valid contains exactly the elements of allowed.
+      return sort as T[number];
+    }
+
+    return undefined;
+  };
 };
 
 const buildPaginationMeta = (

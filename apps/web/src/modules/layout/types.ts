@@ -1,13 +1,7 @@
 import type { AppUntargetedPermission } from "@repo/shared/authorization";
 import type { LinkProps } from "@tanstack/react-router";
 
-export interface User {
-  name: string;
-  email: string;
-  avatar: string;
-}
-
-export interface BaseNavItem {
+interface BaseNavItem {
   title: string;
   badge?: string;
   icon?: React.ElementType;
@@ -35,6 +29,5 @@ export interface NavGroup {
 }
 
 export interface SidebarData {
-  user: User;
   navGroups: NavGroup[];
 }

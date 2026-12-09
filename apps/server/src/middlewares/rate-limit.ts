@@ -1,7 +1,6 @@
 import type { HonoConfigProps, Store } from "hono-rate-limiter";
 import { rateLimiter } from "hono-rate-limiter";
 import { HTTPException } from "hono/http-exception";
-import { ms } from "itty-time";
 import type { RedisReply } from "rate-limit-redis";
 import { RedisStore } from "rate-limit-redis";
 
@@ -91,7 +90,7 @@ const baseRateLimitOptions = {
   limit: 1000,
 
   skip: (c) => isHealthCheckPath(c.req.path),
-  windowMs: ms("1 minutes"),
+  windowMs: 60_000,
 } satisfies HonoConfigProps<Env>;
 
 export const globalRateLimitMW = rateLimiter<Env>(

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, devtools, persist } from "zustand/middleware";
 
-export const DOWN_ALERT_TYPES = [
+const DOWN_ALERT_TYPES = [
   "offline",
   "auth_expired",
   "session_invalidated",
@@ -13,23 +13,17 @@ export const DOWN_ALERT_TYPES = [
 export type DownAlertType = (typeof DOWN_ALERT_TYPES)[number] | null;
 
 interface AlertStoreState {
-  clearAlertStore: () => void;
   clearDownAlert: () => void;
   downAlert: DownAlertType;
   setDownAlert: (alert: DownAlertType) => void;
 }
 
-const initialState = {
-  downAlert: null,
-};
-
 export const useAlertStore = create<AlertStoreState>()(
   devtools(
     persist(
       (set) => ({
-        ...initialState,
-        clearAlertStore: () => set(initialState),
         clearDownAlert: () => set({ downAlert: null }),
+        downAlert: null,
         setDownAlert: (downAlert) => set({ downAlert }),
       }),
       {

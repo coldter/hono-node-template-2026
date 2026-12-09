@@ -6,6 +6,9 @@ export const ACTOR_TYPES = {
 
 export type ActorType = (typeof ACTOR_TYPES)[keyof typeof ACTOR_TYPES];
 
+export const ACTOR_TYPE_VALUES: readonly ActorType[] =
+  Object.values(ACTOR_TYPES);
+
 export const TARGET_TYPES = {
   ROLE: "role",
   SESSION: "session",
@@ -14,42 +17,33 @@ export const TARGET_TYPES = {
 
 export type TargetType = (typeof TARGET_TYPES)[keyof typeof TARGET_TYPES];
 
+export const TARGET_TYPE_VALUES: readonly TargetType[] =
+  Object.values(TARGET_TYPES);
+
 export const AUDIT_EVENTS = {
   AUTH: {
-    LOGIN_FAILED: {
-      description: "Failed login attempt",
-      event: "auth.login.failed",
-    },
-    LOGIN_SUCCESS: {
-      description: "User logged in",
-      event: "auth.login.success",
-    },
-    LOGOUT: { description: "User logged out", event: "auth.logout" },
-    PASSWORD_CHANGED: {
-      description: "Password changed",
-      event: "auth.password.changed",
-    },
-    SESSION_REVOKED: {
-      description: "Session revoked",
-      event: "auth.session.revoked",
-    },
+    LOGIN_FAILED: { event: "auth.login.failed" },
+    LOGIN_SUCCESS: { event: "auth.login.success" },
+    LOGOUT: { event: "auth.logout" },
+    PASSWORD_CHANGED: { event: "auth.password.changed" },
+    SESSION_REVOKED: { event: "auth.session.revoked" },
   },
   ROLE: {
-    ASSIGNED: { description: "Role assigned", event: "role.assigned" },
-    CREATED: { description: "Role created", event: "role.created" },
-    DELETED: { description: "Role deleted", event: "role.deleted" },
-    UNASSIGNED: { description: "Role unassigned", event: "role.unassigned" },
-    UPDATED: { description: "Role updated", event: "role.updated" },
+    ASSIGNED: { event: "role.assigned" },
+    CREATED: { event: "role.created" },
+    DELETED: { event: "role.deleted" },
+    UNASSIGNED: { event: "role.unassigned" },
+    UPDATED: { event: "role.updated" },
   },
   USER: {
-    ACTIVATED: { description: "User activated", event: "user.activated" },
-    CREATED: { description: "User created", event: "user.created" },
-    DEACTIVATED: { description: "User deactivated", event: "user.deactivated" },
-    DELETED: { description: "User deleted", event: "user.deleted" },
-    LISTED: { description: "Users listed", event: "user.listed" },
-    UNLOCKED: { description: "User unlocked", event: "user.unlocked" },
-    UPDATED: { description: "User updated", event: "user.updated" },
-    VIEWED: { description: "User viewed", event: "user.viewed" },
+    ACTIVATED: { event: "user.activated" },
+    CREATED: { event: "user.created" },
+    DEACTIVATED: { event: "user.deactivated" },
+    DELETED: { event: "user.deleted" },
+    LISTED: { event: "user.listed" },
+    UNLOCKED: { event: "user.unlocked" },
+    UPDATED: { event: "user.updated" },
+    VIEWED: { event: "user.viewed" },
   },
 } as const;
 
@@ -65,11 +59,15 @@ export type AuditEventKey = AuditEventObject extends { event: infer E }
     : string
   : string;
 
-export type AuditLogMetadataScalar = string | number | boolean | null;
+export const AUDIT_EVENT_KEYS: readonly AuditEventKey[] = Object.values(
+  AUDIT_EVENTS
+)
+  .flatMap((group) => Object.values(group))
+  .map((entry) => entry.event);
 
-export type AuditLogMetadataValue =
-  | AuditLogMetadataScalar
-  | AuditLogMetadataScalar[];
+type AuditLogMetadataScalar = string | number | boolean | null;
+
+type AuditLogMetadataValue = AuditLogMetadataScalar | AuditLogMetadataScalar[];
 
 export interface FieldChange<T = unknown> {
   from: T;

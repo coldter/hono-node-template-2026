@@ -33,25 +33,25 @@ export interface AuthorizationErrorEvent {
   readonly permission: string;
 }
 
-export interface CreateAuthorizeOptions<TActor, TEnv extends Env = Env> {
+interface CreateAuthorizeOptions<TActor, TEnv extends Env = Env> {
   readonly onError?: (event: AuthorizationErrorEvent) => void;
   readonly resolveActor: (c: Context<TEnv>) => TActor | null | undefined;
 }
 
-export type TargetLoader<TTarget, TEnv extends Env = Env> = (
+type TargetLoader<TTarget, TEnv extends Env = Env> = (
   c: Context<TEnv>
 ) => TTarget | null | undefined | Promise<TTarget | null | undefined>;
 
-export interface TargetLoadOptions<TActor, TTarget, TEnv extends Env = Env> {
+interface TargetLoadOptions<TActor, TTarget, TEnv extends Env = Env> {
   readonly load: TargetLoader<TTarget, TEnv>;
   readonly precheck?: (actor: TActor) => boolean;
 }
 
-export type TargetInput<TActor, TTarget, TEnv extends Env = Env> =
+type TargetInput<TActor, TTarget, TEnv extends Env = Env> =
   | TargetLoader<TTarget, TEnv>
   | TargetLoadOptions<TActor, TTarget, TEnv>;
 
-export type AuthorizeArgs<
+type AuthorizeArgs<
   TActor,
   TPolicies extends AnyPolicyRecord,
   P extends PermissionName<TPolicies>,
@@ -60,7 +60,7 @@ export type AuthorizeArgs<
   ? [permission: P]
   : [permission: P, target: TargetInput<TActor, TargetOf<TPolicies[P]>, TEnv>];
 
-export type AuthorizeFunction<
+type AuthorizeFunction<
   TActor,
   TPolicies extends AnyPolicyRecord,
   TEnv extends Env = Env,

@@ -19,7 +19,7 @@ const HEALTH_CHECK_PATHS = new Set([
 export const isHealthCheckPath = (path: string): boolean =>
   HEALTH_CHECK_PATHS.has(path);
 
-export interface ClientAddressInfo {
+interface ClientAddressInfo {
   forwardedFor: string | undefined;
   remoteAddress: string | undefined;
 }

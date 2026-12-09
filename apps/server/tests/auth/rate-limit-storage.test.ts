@@ -21,7 +21,7 @@ const makeFakeRedis = () => {
 };
 
 describe(createRedisRateLimitStorage, () => {
-  it("round-trips entries under a namespaced key with a double-window TTL", async () => {
+  it("tracks hits under a namespaced key with a double-window TTL and blocks past max", async () => {
     const fake = makeFakeRedis();
 
     const storage = createRedisRateLimitStorage(
@@ -29,15 +29,25 @@ describe(createRedisRateLimitStorage, () => {
       60
     );
 
-    const entry = { count: 3, key: "key1", lastRequest: 1000 };
+    const rule = { max: 2, window: 60 };
 
-    await storage.set("key1", entry);
+    await expect(storage.consume("key1", rule)).resolves.toStrictEqual({
+      allowed: true,
+      retryAfter: null,
+    });
+    await expect(storage.consume("key1", rule)).resolves.toStrictEqual({
+      allowed: true,
+      retryAfter: null,
+    });
 
-    await expect(storage.get("key1")).resolves.toStrictEqual(entry);
+    const blocked = await storage.consume("key1", rule);
+
+    expect(blocked.allowed).toBeFalsy();
+    expect(blocked.retryAfter).toBeGreaterThan(0);
     expect(fake.setEx).toHaveBeenCalledWith(
       "ba-rate-limit:key1",
       120,
-      JSON.stringify(entry)
+      expect.any(String)
     );
   });
 });

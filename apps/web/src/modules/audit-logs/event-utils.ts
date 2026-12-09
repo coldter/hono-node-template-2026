@@ -1,9 +1,9 @@
+import type { AuditEventKey } from "@repo/shared/audit";
 import { z } from "zod";
 
 import type { ListAuditLogsResponse } from "@/api.gen/types.gen";
 
 interface BadgeStyle {
-  variant: "default" | "secondary" | "destructive" | "outline";
   className: string;
 }
 
@@ -125,109 +125,90 @@ const eventDisplayNames = {
   "user.unlocked": "User Unlocked",
   "user.updated": "User Updated",
   "user.viewed": "User Viewed",
-} satisfies Record<string, string>;
+} satisfies Record<AuditEventKey, string>;
 
-export type KnownEventKey = keyof typeof eventDisplayNames;
+type KnownEventKey = AuditEventKey;
 
-export const isKnownEvent = (event: string): event is KnownEventKey =>
+const isKnownEvent = (event: string): event is KnownEventKey =>
   Object.hasOwn(eventDisplayNames, event);
 
 const eventBadgeStyles = {
   "auth.login.failed": {
     className:
       "bg-red-600/15 text-red-700 border-red-600/20 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/20",
-    variant: "destructive",
   },
   "auth.login.success": {
     className:
       "bg-emerald-600/15 text-emerald-700 border-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/20",
-    variant: "default",
   },
   "auth.logout": {
     className:
       "bg-slate-600/10 text-slate-600 border-slate-600/15 dark:bg-slate-400/10 dark:text-slate-400 dark:border-slate-400/15",
-    variant: "secondary",
   },
   "auth.password.changed": {
     className:
       "bg-amber-600/10 text-amber-700 border-amber-600/20 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20",
-    variant: "outline",
   },
   "auth.session.revoked": {
     className:
       "bg-orange-600/10 text-orange-700 border-orange-600/20 dark:bg-orange-500/10 dark:text-orange-400 dark:border-orange-500/20",
-    variant: "outline",
   },
   "role.assigned": {
     className:
       "bg-indigo-600/10 text-indigo-700 border-indigo-600/20 dark:bg-indigo-500/10 dark:text-indigo-400 dark:border-indigo-500/20",
-    variant: "outline",
   },
   "role.created": {
     className:
       "bg-violet-600/15 text-violet-700 border-violet-600/20 dark:bg-violet-500/15 dark:text-violet-400 dark:border-violet-500/20",
-    variant: "default",
   },
   "role.deleted": {
     className:
       "bg-red-600/15 text-red-700 border-red-600/20 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/20",
-    variant: "destructive",
   },
   "role.unassigned": {
     className:
       "bg-fuchsia-600/10 text-fuchsia-700 border-fuchsia-600/20 dark:bg-fuchsia-500/10 dark:text-fuchsia-400 dark:border-fuchsia-500/20",
-    variant: "outline",
   },
   "role.updated": {
     className:
       "bg-purple-600/10 text-purple-700 border-purple-600/20 dark:bg-purple-500/10 dark:text-purple-400 dark:border-purple-500/20",
-    variant: "outline",
   },
   "user.activated": {
     className:
       "bg-emerald-600/15 text-emerald-700 border-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/20",
-    variant: "default",
   },
   "user.created": {
     className:
       "bg-blue-600/15 text-blue-700 border-blue-600/20 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/20",
-    variant: "default",
   },
   "user.deactivated": {
     className:
       "bg-orange-600/10 text-orange-700 border-orange-600/20 dark:bg-orange-500/10 dark:text-orange-400 dark:border-orange-500/20",
-    variant: "outline",
   },
   "user.deleted": {
     className:
       "bg-red-600/15 text-red-700 border-red-600/20 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/20",
-    variant: "destructive",
   },
   "user.listed": {
     className:
       "bg-slate-600/10 text-slate-600 border-slate-600/15 dark:bg-slate-400/10 dark:text-slate-400 dark:border-slate-400/15",
-    variant: "secondary",
   },
   "user.unlocked": {
     className:
       "bg-teal-600/10 text-teal-700 border-teal-600/20 dark:bg-teal-500/10 dark:text-teal-400 dark:border-teal-500/20",
-    variant: "outline",
   },
   "user.updated": {
     className:
       "bg-sky-600/10 text-sky-700 border-sky-600/20 dark:bg-sky-500/10 dark:text-sky-400 dark:border-sky-500/20",
-    variant: "outline",
   },
   "user.viewed": {
     className:
       "bg-slate-600/10 text-slate-600 border-slate-600/15 dark:bg-slate-400/10 dark:text-slate-400 dark:border-slate-400/15",
-    variant: "secondary",
   },
 } satisfies Record<KnownEventKey, BadgeStyle>;
 
 const defaultBadgeStyle: BadgeStyle = {
   className: "",
-  variant: "outline",
 };
 
 const eventBadgeDotClassNames = [
@@ -493,7 +474,3 @@ export const getEventDescription = (
 
   return description ?? `${actor} performed "${event}".`;
 };
-
-export const ALL_EVENT_TYPES = Object.keys(eventDisplayNames);
-
-export const ALL_TARGET_TYPES = ["user", "role", "session"] as const;

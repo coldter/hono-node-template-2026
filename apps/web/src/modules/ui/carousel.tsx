@@ -271,7 +271,6 @@ const CarouselNext = ({
 
 export {
   Carousel,
-  type CarouselApi,
   CarouselContent,
   CarouselItem,
   CarouselNext,

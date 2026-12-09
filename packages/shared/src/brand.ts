@@ -1,15 +1,13 @@
-export interface BrandConfig {
+interface BrandConfig {
   appName: string;
   companyName: string;
   supportEmail: string;
   primaryColor: string;
   logoText: string;
-  appUrl: string;
 }
 
 export const BRAND_DEFAULTS: BrandConfig = {
   appName: "App",
-  appUrl: "http://localhost:3001",
   companyName: "Acme Inc.",
   logoText: "App",
   primaryColor: "#2563eb",
@@ -20,7 +18,6 @@ type EnvSource = Record<string, string | undefined>;
 
 export const getBrandConfig = (env: EnvSource): BrandConfig => ({
   appName: env.APP_NAME ?? env.VITE_APP_NAME ?? BRAND_DEFAULTS.appName,
-  appUrl: env.APP_URL ?? env.VITE_APP_URL ?? BRAND_DEFAULTS.appUrl,
   companyName:
     env.COMPANY_NAME ?? env.VITE_COMPANY_NAME ?? BRAND_DEFAULTS.companyName,
   logoText: env.LOGO_TEXT ?? env.VITE_LOGO_TEXT ?? BRAND_DEFAULTS.logoText,

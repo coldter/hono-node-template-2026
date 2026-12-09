@@ -7,7 +7,7 @@
       "request": "launch",
       "cwd": "${workspaceFolder}/apps/server",
       "runtimeExecutable": "bunx",
-      "runtimeArgs": ["tsx", "watch", "src/index.ts"],
+      "runtimeArgs": ["tsx", "--import", "reylo/register", "watch", "src/index.ts"],
       "console": "integratedTerminal",
       "skipFiles": ["<node_internals>/**"],
       "env": {
@@ -15,12 +15,11 @@
       }
     },
     {
-      "name": "Debug Web (Brave)",
+      "name": "Debug Web",
       "type": "chrome",
       "request": "launch",
       "url": "http://localhost:3001",
-      "webRoot": "${workspaceFolder}/apps/web",
-      "runtimeExecutable": "/usr/bin/brave-browser"
+      "webRoot": "${workspaceFolder}/apps/web"
     }
   ]
 }

@@ -11,7 +11,7 @@ import type {
   SendEmailResult,
 } from "./types";
 
-export interface NodemailerConfig {
+interface NodemailerConfig {
   auth: {
     pass: string;
     user: string;
@@ -22,7 +22,7 @@ export interface NodemailerConfig {
   tls?: ConnectionOptions;
 }
 
-export interface NodemailerOptions {
+interface NodemailerOptions {
   auth: NodemailerConfig["auth"];
   host: string;
   port: number;
@@ -50,7 +50,7 @@ const parseSocketError = (error: Error): SocketError => {
   return { ...parsed.data, message: error.message };
 };
 
-export interface MailOptions {
+interface MailOptions {
   bcc: string | string[] | undefined;
   cc: string | string[] | undefined;
   from: string | undefined;

@@ -35,7 +35,7 @@ export const NOTIFICATION_TYPE_CONFIG: Record<
   },
 } as const;
 
-export const NOTIFICATIONS_SORT_COLUMNS = {
+const NOTIFICATIONS_SORT_COLUMNS = {
   createdAt: "createdAt",
   status: "status",
   type: "type",

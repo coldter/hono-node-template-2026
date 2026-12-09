@@ -1,8 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
 
 import { authClient } from "@/lib/auth-client";
-import { clearSession, resetSessionQuery } from "@/modules/auth/helpers";
+import { resetSessionQuery } from "@/modules/auth/helpers";
 import { ConfirmDialog } from "@/modules/common/confirm-dialog";
+import { queryClient } from "@/query/query-client";
 import { useAlertStore } from "@/store/alert";
 import { useUserStore } from "@/store/user";
 
@@ -28,7 +29,7 @@ export const SignOutDialog = ({ open, onOpenChange }: SignOutDialogProps) => {
             to: "/login",
           });
 
-          clearSession();
+          queryClient.clear();
         },
       },
     });

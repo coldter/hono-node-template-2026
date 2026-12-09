@@ -8,7 +8,6 @@ describe("server bootstrap CORS guard", () => {
     vi.stubEnv("BETTER_AUTH_SECRET", "test-secret");
     vi.stubEnv("DATABASE_URL", "postgres://localhost:5432/test");
     vi.stubEnv("REDIS_URL", "");
-    vi.stubEnv("VAULT_MASTER_KEY", "0".repeat(64));
     vi.resetModules();
   });
 

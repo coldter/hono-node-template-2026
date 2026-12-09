@@ -23,7 +23,7 @@ import type {
   UpdateUserRolesData,
 } from "@/api.gen/types.gen";
 
-export const usersKeys = {
+const usersKeys = {
   all: ["users"] as const,
   detail: (id: string) => [...usersKeys.details(), id] as const,
   details: () => [...usersKeys.all, "detail"] as const,

@@ -1,10 +1,14 @@
+import { getNotificationById } from "@repo/db/queries/notifications";
+import type { NotificationChannel } from "@repo/shared/notifications";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
+import type { Logger } from "winston";
 
+import { db } from "@/db";
 import type { Env } from "@/lib/context";
+import { UnrecoverableError } from "@/lib/jobs";
 
 import type {
-  NotificationChannel,
   NotificationRecord,
   NotificationSummary,
   PreferencesRecord,
@@ -125,4 +129,34 @@ export const resolveEnabledChannels = (
   };
 
   return requestedChannels.filter((channel) => channelEnabled[channel]);
+};
+
+export const loadPendingNotification = async (
+  notificationId: string,
+  expectedChannel: NotificationChannel,
+  taskLogger: Logger
+): Promise<NotificationRecord | null> => {
+  const notification = await getNotificationById.run(db, {
+    id: notificationId,
+  });
+
+  if (!notification) {
+    throw new UnrecoverableError(`Notification not found: ${notificationId}`);
+  }
+
+  if (notification.channel !== expectedChannel) {
+    throw new UnrecoverableError(
+      `Notification ${notificationId} channel is "${notification.channel}", expected "${expectedChannel}"`
+    );
+  }
+
+  if (notification.status !== "pending") {
+    taskLogger.warn("Notification is not in pending status, skipping", {
+      status: notification.status,
+    });
+
+    return null;
+  }
+
+  return notification;
 };

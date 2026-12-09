@@ -22,7 +22,7 @@ const serializeErrorMeta = format((info) => {
   return info;
 });
 
-export const getAppLogger = (level: LogLevel = "info") =>
+const getAppLogger = (level: LogLevel = "info") =>
   createLogger({
     exitOnError: false,
     format: format.combine(
