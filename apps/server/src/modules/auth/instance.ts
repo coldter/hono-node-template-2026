@@ -22,10 +22,8 @@ import { db, withTransaction } from "@/db";
 import { env } from "@/env";
 import { resolveClientIpFromHeaders } from "@/lib/ip";
 import { logger } from "@/lib/logger";
-import { getRedis, isRedisEnabled } from "@/lib/redis";
-import { loginSecurityPlugin } from "@/modules/auth/plugins/login-security";
+import { getRedis } from "@/lib/redis";
 import { createRedisRateLimitStorage } from "@/modules/auth/rate-limit-storage";
-import { NOTIFICATION_TYPES } from "@/modules/notifications/constants";
 
 import { RATE_LIMIT_CONFIG, TWO_FACTOR_CONFIG } from "./constants";
 import { hashPassword, verifyPasswordHash } from "./helpers/argon2id";
@@ -46,10 +44,7 @@ const maskEmail = (email: string): string => {
     return "***";
   }
 
-  const localPart = email.slice(0, atIndex);
-  const domain = email.slice(atIndex);
-
-  return `${localPart.slice(0, 2)}***${domain}`;
+  return `${email.slice(0, 2)}***${email.slice(atIndex)}`;
 };
 
 const sanitizeHeaderText = (
@@ -62,14 +57,6 @@ const sanitizeHeaderText = (
 
   return value.replaceAll(/[\r\n<>]/gu, "").slice(0, maxLength);
 };
-
-interface EndpointContext {
-  context?: {
-    session?: {
-      user?: { id?: string } | null;
-    } | null;
-  };
-}
 
 const MOBILE_PATTERNS = [
   /android/iu,
@@ -93,60 +80,32 @@ const detectPlatform = (userAgent: string | null): Platform => {
     : "web";
 };
 
-const endpointCtxSchema = z
-  .object({
-    context: z
-      .object({
-        session: z
-          .object({
-            user: z.object({ id: z.string() }).partial().optional(),
-          })
-          .partial()
-          .optional(),
-      })
-      .partial()
-      .optional(),
-  })
-  .loose();
-
-const getSessionUserId = (
-  ctx: EndpointContext | null | undefined
-): string | undefined => {
-  const parsed = endpointCtxSchema.safeParse(ctx);
-
-  if (!parsed.success) {
-    return;
-  }
-
-  return parsed.data.context?.session?.user?.id;
-};
-
-const queueNewDeviceNotification = async (params: {
+const notifyNewDeviceLogin = async (params: {
   userId: string;
   ipAddress: string | null;
   userAgent: string | null;
   platform: Platform;
 }): Promise<void> => {
   try {
-    const { notificationDeliveryService } =
-      await import("@/modules/notifications/delivery-service");
+    const { notificationService } =
+      await import("@/modules/notifications/service");
 
     const deviceDesc =
       params.platform === "mobile" ? "a mobile device" : "a web browser";
 
-    await notificationDeliveryService.send({
+    await notificationService.send({
       body: `A new sign-in was detected from ${deviceDesc}.`,
-      props: {
+      data: {
         ipAddress: params.ipAddress,
         platform: params.platform,
         userAgent: params.userAgent,
       },
-      subject: "New device sign-in",
-      type: NOTIFICATION_TYPES.SECURITY_LOGIN_NEW_DEVICE,
+      title: "New device sign-in",
+      type: "security.new_device_login",
       userId: params.userId,
     });
   } catch (error) {
-    logger.warn("Failed to queue new-device notification", {
+    logger.warn("Failed to send new-device notification", {
       error: error instanceof Error ? error.message : String(error),
       userId: params.userId,
     });
@@ -184,12 +143,10 @@ const authConfig = {
       create: {
         before: async (session, context) => {
           const userAgent = context?.headers?.get("user-agent") ?? null;
-
           const ipAddress = resolveClientIpFromHeaders(
             context?.headers,
             env.TRUST_PROXY
           );
-
           const platform = detectPlatform(userAgent);
 
           const previousSession = env.AUTH_SINGLE_SESSION
@@ -214,7 +171,7 @@ const authConfig = {
               previousSession.ipAddress !== ipAddress;
 
             if (isNewDevice) {
-              void queueNewDeviceNotification({
+              void notifyNewDeviceLogin({
                 ipAddress,
                 platform,
                 userAgent,
@@ -243,43 +200,11 @@ const authConfig = {
               email: email.success
                 ? email.data.trim().toLowerCase()
                 : user.email,
-              failedLoginAttempts: 0,
               roleSlugs: [SYSTEM_ROLES.USER.slug],
               status: "active",
               twoFactorEnabled: false,
             },
           });
-        },
-      },
-      update: {
-        after: async (user, context) => {
-          try {
-            const { auditLogService } =
-              await import("@/modules/audit-logs/service");
-
-            const { AUDIT_EVENTS, TARGET_TYPES } =
-              await import("@repo/shared/audit");
-
-            const parsedUserId = z.string().safeParse(user?.id);
-
-            if (!(parsedUserId.success && parsedUserId.data)) {
-              return;
-            }
-
-            const userId = parsedUserId.data;
-            const actorId = getSessionUserId(context) ?? userId;
-            await auditLogService.create({
-              actorId,
-              actorType: "user",
-              event: AUDIT_EVENTS.USER.UPDATED.event,
-              targetId: userId,
-              targetType: TARGET_TYPES.USER,
-            });
-          } catch (error) {
-            logger.warn("Failed to audit profile update", {
-              error: error instanceof Error ? error.message : String(error),
-            });
-          }
         },
       },
     },
@@ -297,8 +222,6 @@ const authConfig = {
   },
 
   plugins: [
-    loginSecurityPlugin(),
-
     emailOTP({
       expiresIn: TWO_FACTOR_CONFIG.emailOtpExpiresIn,
       otpLength: TWO_FACTOR_CONFIG.otpLength,
@@ -411,17 +334,13 @@ const authConfig = {
         window: RATE_LIMIT_CONFIG.signIn.window,
       },
     },
+    customStorage: createRedisRateLimitStorage(
+      getRedis,
+      RATE_LIMIT_CONFIG.global.window
+    ),
     enabled: true,
     max: RATE_LIMIT_CONFIG.global.max,
     window: RATE_LIMIT_CONFIG.global.window,
-    ...(isRedisEnabled()
-      ? {
-          customStorage: createRedisRateLimitStorage(
-            getRedis,
-            RATE_LIMIT_CONFIG.global.window
-          ),
-        }
-      : { storage: "memory" as const }),
   },
   secret: env.BETTER_AUTH_SECRET,
 
@@ -445,37 +364,6 @@ const authConfig = {
 
   user: {
     additionalFields: {
-      deactivatedAt: {
-        fieldName: "deactivatedAt",
-        input: false,
-        required: false,
-        type: "date",
-      },
-      deactivatedBy: {
-        fieldName: "deactivatedBy",
-        input: false,
-        required: false,
-        type: "string",
-      },
-      deactivatedReason: {
-        fieldName: "deactivatedReason",
-        input: false,
-        required: false,
-        type: "string",
-      },
-      failedLoginAttempts: {
-        defaultValue: 0,
-        fieldName: "failedLoginAttempts",
-        input: false,
-        required: true,
-        type: "number",
-      },
-      lockedUntil: {
-        fieldName: "lockedUntil",
-        input: false,
-        required: false,
-        type: "date",
-      },
       roleSlugs: {
         defaultValue: [],
         fieldName: "roleSlugs",

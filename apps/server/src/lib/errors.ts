@@ -6,7 +6,6 @@ import { z } from "zod";
 import { env } from "@/env";
 import type { Env } from "@/lib/context";
 import { logger } from "@/lib/logger";
-import { getActiveTraceId } from "@/lib/otel-utils";
 
 const errorCauseSchema = z.object({ code: z.string() });
 
@@ -57,7 +56,6 @@ const errorResponse = (code: string, message: string) => ({
 
 const requestCorrelation = (c: Context<Env>) => ({
   request_id: c.get("requestId") ?? null,
-  trace_id: getActiveTraceId(),
 });
 
 const handleHttpException = (err: HTTPException, c: Context<Env>): Response => {

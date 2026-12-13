@@ -7,7 +7,6 @@
     "./auth-adapter": "./src/better-auth-adapter.ts",
     "./client": "./src/client.ts",
     "./ids": "./src/ids.ts",
-    "./queries/audit-logs": "./src/queries/audit-logs/index.ts",
     "./queries/auth": "./src/queries/auth/index.ts",
     "./queries/notifications": "./src/queries/notifications/index.ts",
     "./queries/status": "./src/queries/status/index.ts",

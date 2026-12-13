@@ -12,12 +12,10 @@ import {
   listPushTokensResponseSchema,
   markReadResponseSchema,
   notificationParamsSchema,
-  preferencesResponseSchema,
   pushTokenParamsSchema,
   registerPushTokenBodySchema,
   registerPushTokenResponseSchema,
   unreadCountResponseSchema,
-  updatePreferencesBodySchema,
 } from "./schema";
 
 const notificationsRoutes = {
@@ -35,7 +33,7 @@ const notificationsRoutes = {
         content: {
           "application/json": { schema: successResponseSchema },
         },
-        description: "Push token deleted successfully",
+        description: "Push token deactivated successfully",
       },
       ...commonErrorResponses,
     },
@@ -65,25 +63,6 @@ const notificationsRoutes = {
     tags: ["notifications"],
   }),
 
-  getPreferences: createRouteConfig({
-    description: "Returns notification preferences for the authenticated user",
-    guard: authorize("notification:read"),
-    method: "get",
-    operationId: "getNotificationPreferences",
-    path: "/preferences",
-    responses: {
-      200: {
-        content: {
-          "application/json": { schema: preferencesResponseSchema },
-        },
-        description: "Preferences retrieved successfully",
-      },
-      ...commonErrorResponses,
-    },
-    summary: "Get notification preferences",
-    tags: ["notifications"],
-  }),
-
   getUnreadCount: createRouteConfig({
     description: "Returns the number of unread notifications for the user",
     guard: authorize("notification:read"),
@@ -102,6 +81,7 @@ const notificationsRoutes = {
     summary: "Get unread notification count",
     tags: ["notifications"],
   }),
+
   listNotifications: createRouteConfig({
     description:
       "Returns a paginated list of notifications for the authenticated user",
@@ -127,7 +107,7 @@ const notificationsRoutes = {
 
   listPushTokens: createRouteConfig({
     description:
-      "Returns all registered push tokens for the authenticated user",
+      "Returns all active Firebase push tokens for the authenticated user",
     guard: authorize("notification:read"),
     method: "get",
     operationId: "listPushTokens",
@@ -188,7 +168,7 @@ const notificationsRoutes = {
 
   registerPushToken: createRouteConfig({
     description:
-      "Registers a new push token for the authenticated user's device",
+      "Registers or updates a Firebase push token for the authenticated user's device",
     guard: authorize("notification:manage"),
     method: "post",
     operationId: "registerPushToken",
@@ -210,32 +190,6 @@ const notificationsRoutes = {
       ...commonErrorResponses,
     },
     summary: "Register push token",
-    tags: ["notifications"],
-  }),
-
-  updatePreferences: createRouteConfig({
-    description: "Updates notification preferences for the authenticated user",
-    guard: authorize("notification:manage"),
-    method: "patch",
-    operationId: "updateNotificationPreferences",
-    path: "/preferences",
-    request: {
-      body: {
-        content: {
-          "application/json": { schema: updatePreferencesBodySchema },
-        },
-      },
-    },
-    responses: {
-      200: {
-        content: {
-          "application/json": { schema: preferencesResponseSchema },
-        },
-        description: "Preferences updated successfully",
-      },
-      ...commonErrorResponses,
-    },
-    summary: "Update notification preferences",
     tags: ["notifications"],
   }),
 };

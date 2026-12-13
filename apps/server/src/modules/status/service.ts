@@ -4,18 +4,12 @@ import { logger } from "@/lib/logger";
 
 export interface ReadinessChecks {
   database: boolean;
-
-  redis: boolean | null;
-}
-
-interface ReadinessRedis {
-  getClient: () => Promise<{ ping: () => Promise<string> }>;
-  isEnabled: () => boolean;
+  redis: boolean;
 }
 
 export interface ReadinessDependencies {
   database: (() => Promise<void>) | null;
-  redis: ReadinessRedis;
+  redis: () => Promise<void>;
 }
 
 const DEFAULT_PROBE_TIMEOUT_MS = 2000;
@@ -39,7 +33,8 @@ const withProbeTimeout = async <T>(
   }
 };
 
-const probeDatabase = async (
+const runProbe = async (
+  name: string,
   probe: (() => Promise<void>) | null,
   timeoutMs: number
 ): Promise<boolean> => {
@@ -52,31 +47,7 @@ const probeDatabase = async (
 
     return true;
   } catch (error) {
-    logger.warn("readiness: database probe failed", {
-      error: error instanceof Error ? error.message : String(error),
-    });
-
-    return false;
-  }
-};
-
-const probeRedis = async (
-  redis: ReadinessRedis,
-  timeoutMs: number
-): Promise<boolean | null> => {
-  if (!redis.isEnabled()) {
-    return null;
-  }
-
-  try {
-    await withProbeTimeout(
-      redis.getClient().then((client) => client.ping()),
-      timeoutMs
-    );
-
-    return true;
-  } catch (error) {
-    logger.warn("readiness: redis probe failed", {
+    logger.warn(`readiness: ${name} probe failed`, {
       error: error instanceof Error ? error.message : String(error),
     });
 
@@ -89,8 +60,8 @@ export const checkReadiness = async (
   timeoutMs = DEFAULT_PROBE_TIMEOUT_MS
 ): Promise<ReadinessChecks> => {
   const [database, redis] = await Promise.all([
-    probeDatabase(dependencies.database, timeoutMs),
-    probeRedis(dependencies.redis, timeoutMs),
+    runProbe("database", dependencies.database, timeoutMs),
+    runProbe("redis", dependencies.redis, timeoutMs),
   ]);
 
   return { database, redis };

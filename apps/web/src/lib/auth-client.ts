@@ -20,11 +20,6 @@ export const authClient = createAuthClient({
         platform: { input: false, required: false, type: "string" },
       },
       user: {
-        deactivatedAt: { input: false, required: false, type: "date" },
-        deactivatedBy: { input: false, required: false, type: "string" },
-        deactivatedReason: { input: false, required: false, type: "string" },
-        failedLoginAttempts: { input: false, type: "number" },
-        lockedUntil: { input: false, required: false, type: "date" },
         roleSlugs: { input: false, type: "string[]" },
         status: { input: false, type: "string" },
         twoFactorEnabled: { input: false, required: false, type: "boolean" },

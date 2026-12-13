@@ -6,38 +6,39 @@ import { logger } from "@/lib/logger";
 
 const firebaseServiceAccountSchema = z
   .object({
-    client_email: z.string().email(),
+    client_email: z.email(),
     private_key: z.string(),
     project_id: z.string(),
   })
-  .passthrough();
+  .loose();
 
 const firebaseErrorSchema = z.object({ code: z.string() });
 
 interface PushMessage {
-  data: Record<string, string>;
+  body: string;
+  data?: Record<string, string>;
+  title: string;
   token: string;
 }
 
 interface PushSendResult {
   error?: string;
-
   invalidToken?: boolean;
   messageId?: string;
   success: boolean;
 }
 
-interface PushProvider {
+export interface PushProvider {
   send: (message: PushMessage) => Promise<PushSendResult>;
 }
 
 const consolePushProvider: PushProvider = {
   send: (message) => {
     logger.info("Console push provider: would send push notification", {
-      body: message.data.body,
-      title: message.data.title,
+      body: message.body,
+      title: message.title,
       token: `${message.token.slice(0, 12)}...`,
-      type: message.data.type,
+      type: message.data?.type,
     });
 
     return Promise.resolve({
@@ -105,6 +106,10 @@ class FirebasePushProvider implements PushProvider {
     try {
       const fcmMessage: Message = {
         data: message.data,
+        notification: {
+          body: message.body,
+          title: message.title,
+        },
         token: message.token,
       };
 

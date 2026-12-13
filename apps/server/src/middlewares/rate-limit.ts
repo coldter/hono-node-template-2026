@@ -15,8 +15,7 @@ import {
   resolveClientIpFromParts,
 } from "@/lib/ip";
 import { logger } from "@/lib/logger";
-import { recordRateLimitRejection } from "@/lib/metrics";
-import { getRedis, isRedisEnabled } from "@/lib/redis";
+import { getRedis } from "@/lib/redis";
 import { isHealthCheckPath } from "@/middlewares/request-log";
 
 const REJECTION_LOG_SAMPLE_RATE = 50;
@@ -86,7 +85,6 @@ const createRedisRateLimitStore = (): Store<Env> => {
 
 const baseRateLimitOptions = {
   handler: (c) => {
-    recordRateLimitRejection("limit_exceeded");
     rejectionCount += 1;
 
     if (rejectionCount % REJECTION_LOG_SAMPLE_RATE === 1) {
@@ -123,7 +121,6 @@ const baseRateLimitOptions = {
       path: c.req.path,
       trustProxy: env.TRUST_PROXY,
     });
-    recordRateLimitRejection("fail_closed");
     throw new HTTPException(429, {
       message: "Too many requests, please try again later.",
     });
@@ -133,8 +130,7 @@ const baseRateLimitOptions = {
   windowMs: 60_000,
 } satisfies HonoConfigProps<Env>;
 
-export const globalRateLimitMW = rateLimiter<Env>(
-  isRedisEnabled()
-    ? { ...baseRateLimitOptions, store: createRedisRateLimitStore() }
-    : baseRateLimitOptions
-);
+export const globalRateLimitMW = rateLimiter<Env>({
+  ...baseRateLimitOptions,
+  store: createRedisRateLimitStore(),
+});

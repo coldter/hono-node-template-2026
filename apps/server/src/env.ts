@@ -12,46 +12,6 @@ if (process.env.NODE_ENV !== "test") {
   });
 }
 
-const otlpHeadersSchema = z.record(z.string(), z.string());
-
-export const parseOtlpHeaders = (value: string): Record<string, string> => {
-  const trimmed = value.trim();
-
-  if (trimmed.startsWith("{")) {
-    const parsed = otlpHeadersSchema.safeParse(JSON.parse(trimmed));
-
-    if (!parsed.success) {
-      const headerKey = parsed.error.issues.find(
-        (issue) => issue.path.length > 0
-      )?.path[0];
-
-      throw new Error(
-        headerKey === undefined
-          ? "JSON form must be an object of string values"
-          : `header "${String(headerKey)}" must be a string`
-      );
-    }
-
-    return parsed.data;
-  }
-
-  const entries: [string, string][] = [];
-
-  for (const pair of trimmed.split(",")) {
-    const separatorIndex = pair.indexOf("=");
-    const key = separatorIndex > 0 ? pair.slice(0, separatorIndex).trim() : "";
-    const headerValue = pair.slice(separatorIndex + 1).trim();
-
-    if (!(key && headerValue)) {
-      throw new Error(`malformed header pair "${pair.trim()}"`);
-    }
-
-    entries.push([key, headerValue]);
-  }
-
-  return Object.fromEntries(entries);
-};
-
 const booleanEnv = (defaultValue: "true" | "false") =>
   z
     .string()
@@ -87,43 +47,14 @@ const envSchema = z
     ENABLE_SIGNUP: booleanEnv("false"),
     FCM_PROVIDER: z.enum(["firebase", "console"]).default("console"),
     FIREBASE_SERVICE_ACCOUNT_KEY_BASE64: z.string().optional(),
-    JOBS_ENABLED: booleanEnv("false"),
-    JOBS_QUEUE_PREFIX: z.string().min(1).default("jobs"),
-    JOBS_WORKER_CONCURRENCY: z.coerce.number().int().positive().default(10),
     LOG_LEVEL: z
       .enum(["error", "warn", "info", "http", "verbose", "debug", "silly"])
       .default("info"),
     NODE_ENV: z
       .enum(["development", "production", "test"])
       .default("development"),
-    OTEL_ENABLED: booleanEnv("false"),
-    OTEL_EXPORTER_OTLP_HEADERS: z
-      .string()
-      .optional()
-      .transform((val, ctx) => {
-        if (!val || val.trim() === "") {
-          return;
-        }
-
-        try {
-          return parseOtlpHeaders(val);
-        } catch (error) {
-          ctx.addIssue({
-            code: "custom",
-            message: `OTEL_EXPORTER_OTLP_HEADERS must be comma-separated key=value pairs (or a JSON object): ${error instanceof Error ? error.message : String(error)}`,
-          });
-
-          return z.NEVER;
-        }
-      }),
-    OTEL_LOGS_ENDPOINT: optionalUrlEnv(),
-    OTEL_METRICS_ENDPOINT: optionalUrlEnv(),
-    OTEL_TRACES_ENDPOINT: optionalUrlEnv(),
     PORT: z.coerce.number().int().positive().default(3000),
-    REDIS_URL: z
-      .string()
-      .optional()
-      .transform((val) => (val && val.trim() !== "" ? val : undefined)),
+    REDIS_URL: z.string().min(1),
     SERVER_URL: z.string().default("http://localhost:3000"),
     SKIP_DB: booleanEnv("false"),
     TRUST_PROXY: booleanEnv("false"),
@@ -138,10 +69,6 @@ const envSchema = z
       path: ["DATABASE_URL"],
     }
   )
-  .refine((data) => !data.JOBS_ENABLED || Boolean(data.REDIS_URL), {
-    message: "REDIS_URL is required when JOBS_ENABLED=true",
-    path: ["REDIS_URL"],
-  })
   .refine(
     (data) =>
       data.FCM_PROVIDER !== "firebase" ||
@@ -173,6 +100,7 @@ const envInput = isValidationSkipped
   ? {
       BETTER_AUTH_SECRET: "test-secret-do-not-use-in-production",
       CORS_ORIGIN: "http://localhost:3001",
+      REDIS_URL: "redis://127.0.0.1:6379",
       SKIP_DB: "true",
       ...process.env,
     }

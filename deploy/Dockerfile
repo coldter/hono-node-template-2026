@@ -21,7 +21,6 @@ COPY apps/web/package.json ./apps/web/
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/email/package.json ./packages/email/
 COPY packages/db/package.json ./packages/db/
-COPY packages/authorization/package.json ./packages/authorization/
 
 # 1. Install only server production deps (--ignore-scripts skips root postinstall).
 # 2. Extract standalone Reylo CLI binary for the migrator target.
@@ -92,13 +91,11 @@ COPY apps/web/package.json ./apps/web/
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/email/package.json ./packages/email/
 COPY packages/db/package.json ./packages/db/
-COPY packages/authorization/package.json ./packages/authorization/
 
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile --ignore-scripts --filter=server
 
 COPY tsconfig.json tsconfig.base.json ./
-COPY packages/authorization ./packages/authorization
 COPY packages/db ./packages/db
 COPY packages/email ./packages/email
 COPY packages/shared ./packages/shared
@@ -200,13 +197,11 @@ COPY apps/web/package.json ./apps/web/
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/email/package.json ./packages/email/
 COPY packages/db/package.json ./packages/db/
-COPY packages/authorization/package.json ./packages/authorization/
 
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile --ignore-scripts --filter=web
 
 COPY tsconfig.json tsconfig.base.json ./
-COPY packages/authorization ./packages/authorization
 COPY packages/shared ./packages/shared
 COPY apps/web ./apps/web
 

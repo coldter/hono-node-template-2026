@@ -1,10 +1,3 @@
-import { parseUtcTimestamp } from "@repo/db/client";
-
-export const LOCKOUT_CONFIG = {
-  lockoutDurationMinutes: 15,
-  maxFailedAttempts: 3,
-} as const;
-
 export const RATE_LIMIT_CONFIG = {
   global: {
     max: 1000,
@@ -16,20 +9,8 @@ export const RATE_LIMIT_CONFIG = {
   },
 } as const;
 
-export const calculateLockoutExpiry = (): Date =>
-  new Date(Date.now() + LOCKOUT_CONFIG.lockoutDurationMinutes * 60 * 1000);
-
-export const isLockoutExpired = (lockedUntil: string | null): boolean => {
-  if (!lockedUntil) {
-    return true;
-  }
-
-  return parseUtcTimestamp(lockedUntil) <= Date.now();
-};
-
 export const TWO_FACTOR_CONFIG = {
   emailOtpExpiresIn: 300,
   otpLength: 6,
-
   twoFactorOtpPeriodMinutes: 3,
 } as const;

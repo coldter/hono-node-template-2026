@@ -4,12 +4,7 @@ import { NodemailerTransport } from "./nodemailer";
 import type { CreateNodemailerTransporter } from "./nodemailer";
 import type { EmailTransport } from "./types";
 
-export type {
-  CreateNodemailerTransporter,
-  MailTransporter,
-} from "./nodemailer";
-
-export type { EmailTransport, SendEmailResult } from "./types";
+export type { EmailTransport } from "./types";
 
 export const createTransport = (
   config: EmailConfig,

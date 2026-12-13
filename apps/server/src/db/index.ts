@@ -1,9 +1,7 @@
-import { createMysqlPool, getPoolStats } from "@repo/db/client";
+import { createMysqlPool } from "@repo/db/client";
 import type { DbPool } from "@repo/db/client";
 
 import { env } from "@/env";
-import { registerDbPoolGauges } from "@/lib/metrics";
-import { registerReyloObservability } from "@/lib/reylo-observability";
 
 export {
   type Executor,
@@ -30,18 +28,13 @@ const initializeDb = (): DB => {
       ? env.DATABASE_TEST_URL
       : env.DATABASE_URL;
 
-  const pool = createMysqlPool({
+  return createMysqlPool({
     connectTimeout: 10_000,
     connectionLimit: env.DB_POOL_MAX,
     idleTimeout: 30_000,
     maxIdle: env.DB_POOL_MAX,
     uri,
   });
-
-  registerReyloObservability();
-  registerDbPoolGauges(getPoolStats(pool));
-
-  return pool;
 };
 
 export const db: DB = initializeDb();

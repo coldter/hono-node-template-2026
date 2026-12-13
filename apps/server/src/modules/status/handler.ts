@@ -3,7 +3,7 @@ import { healthCheck } from "@repo/db/queries/status";
 
 import { db, isDbSkipped } from "@/db";
 import type { Env } from "@/lib/context";
-import { getRedis, isRedisEnabled } from "@/lib/redis";
+import { getRedis } from "@/lib/redis";
 import { defaultHook } from "@/utils/default-hook";
 
 import statusRoutes from "./routes";
@@ -12,7 +12,7 @@ import type { ReadinessChecks } from "./service";
 
 type ReadinessCheck = () => Promise<ReadinessChecks>;
 
-export const createStatusHandler = (check: ReadinessCheck) => {
+const createStatusHandler = (check: ReadinessCheck) => {
   const app = new OpenAPIHono<Env>({ defaultHook });
 
   return app
@@ -21,7 +21,7 @@ export const createStatusHandler = (check: ReadinessCheck) => {
     )
     .openapi(statusRoutes.getReadiness, async (c) => {
       const checks = await check();
-      const ready = checks.database && checks.redis !== false;
+      const ready = checks.database && checks.redis;
 
       if (!ready) {
         return c.json({ checks, status: "unavailable" as const }, 503);
@@ -38,7 +38,10 @@ const statusHandler = createStatusHandler(() =>
       : async () => {
           await healthCheck.run(db);
         },
-    redis: { getClient: getRedis, isEnabled: isRedisEnabled },
+    redis: async () => {
+      const client = await getRedis();
+      await client.ping();
+    },
   })
 );
 

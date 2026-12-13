@@ -14,13 +14,9 @@ import { Route as protectedRouteRouteImport } from './routes/(protected)/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as protectedSettingsRouteRouteImport } from './routes/(protected)/settings/route'
-import { Route as protectedAuditLogsIndexRouteImport } from './routes/(protected)/audit-logs/index'
 import { Route as protectedDashboardIndexRouteImport } from './routes/(protected)/dashboard/index'
 import { Route as protectedSettingsIndexRouteImport } from './routes/(protected)/settings/index'
 import { Route as protectedSettingsAppearanceRouteImport } from './routes/(protected)/settings/appearance'
-import { Route as protectedSettingsNotificationsRouteImport } from './routes/(protected)/settings/notifications'
-import { Route as protectedUsersIndexRouteImport } from './routes/(protected)/users/index'
-import { Route as protectedUsersUserIdRouteImport } from './routes/(protected)/users/$userId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,11 +42,6 @@ const protectedSettingsRouteRoute = protectedSettingsRouteRouteImport.update({
   path: '/settings',
   getParentRoute: () => protectedRouteRoute,
 } as any)
-const protectedAuditLogsIndexRoute = protectedAuditLogsIndexRouteImport.update({
-  id: '/audit-logs/',
-  path: '/audit-logs/',
-  getParentRoute: () => protectedRouteRoute,
-} as any)
 const protectedDashboardIndexRoute = protectedDashboardIndexRouteImport.update({
   id: '/dashboard/',
   path: '/dashboard/',
@@ -67,22 +58,6 @@ const protectedSettingsAppearanceRoute =
     path: '/appearance',
     getParentRoute: () => protectedSettingsRouteRoute,
   } as any)
-const protectedSettingsNotificationsRoute =
-  protectedSettingsNotificationsRouteImport.update({
-    id: '/notifications',
-    path: '/notifications',
-    getParentRoute: () => protectedSettingsRouteRoute,
-  } as any)
-const protectedUsersIndexRoute = protectedUsersIndexRouteImport.update({
-  id: '/users/',
-  path: '/users/',
-  getParentRoute: () => protectedRouteRoute,
-} as any)
-const protectedUsersUserIdRoute = protectedUsersUserIdRouteImport.update({
-  id: '/users/$userId',
-  path: '/users/$userId',
-  getParentRoute: () => protectedRouteRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -90,24 +65,16 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/settings': typeof protectedSettingsRouteRouteWithChildren
   '/settings/appearance': typeof protectedSettingsAppearanceRoute
-  '/settings/notifications': typeof protectedSettingsNotificationsRoute
-  '/users/$userId': typeof protectedUsersUserIdRoute
-  '/audit-logs/': typeof protectedAuditLogsIndexRoute
   '/dashboard/': typeof protectedDashboardIndexRoute
   '/settings/': typeof protectedSettingsIndexRoute
-  '/users/': typeof protectedUsersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/settings/appearance': typeof protectedSettingsAppearanceRoute
-  '/settings/notifications': typeof protectedSettingsNotificationsRoute
-  '/users/$userId': typeof protectedUsersUserIdRoute
-  '/audit-logs': typeof protectedAuditLogsIndexRoute
   '/dashboard': typeof protectedDashboardIndexRoute
   '/settings': typeof protectedSettingsIndexRoute
-  '/users': typeof protectedUsersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -117,12 +84,8 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/(protected)/settings': typeof protectedSettingsRouteRouteWithChildren
   '/(protected)/settings/appearance': typeof protectedSettingsAppearanceRoute
-  '/(protected)/settings/notifications': typeof protectedSettingsNotificationsRoute
-  '/(protected)/users/$userId': typeof protectedUsersUserIdRoute
-  '/(protected)/audit-logs/': typeof protectedAuditLogsIndexRoute
   '/(protected)/dashboard/': typeof protectedDashboardIndexRoute
   '/(protected)/settings/': typeof protectedSettingsIndexRoute
-  '/(protected)/users/': typeof protectedUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -132,24 +95,16 @@ export interface FileRouteTypes {
     | '/signup'
     | '/settings'
     | '/settings/appearance'
-    | '/settings/notifications'
-    | '/users/$userId'
-    | '/audit-logs/'
     | '/dashboard/'
     | '/settings/'
-    | '/users/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
     | '/signup'
     | '/settings/appearance'
-    | '/settings/notifications'
-    | '/users/$userId'
-    | '/audit-logs'
     | '/dashboard'
     | '/settings'
-    | '/users'
   id:
     | '__root__'
     | '/'
@@ -158,12 +113,8 @@ export interface FileRouteTypes {
     | '/signup'
     | '/(protected)/settings'
     | '/(protected)/settings/appearance'
-    | '/(protected)/settings/notifications'
-    | '/(protected)/users/$userId'
-    | '/(protected)/audit-logs/'
     | '/(protected)/dashboard/'
     | '/(protected)/settings/'
-    | '/(protected)/users/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -210,13 +161,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedSettingsRouteRouteImport
       parentRoute: typeof protectedRouteRoute
     }
-    '/(protected)/audit-logs/': {
-      id: '/(protected)/audit-logs/'
-      path: '/audit-logs'
-      fullPath: '/audit-logs/'
-      preLoaderRoute: typeof protectedAuditLogsIndexRouteImport
-      parentRoute: typeof protectedRouteRoute
-    }
     '/(protected)/dashboard/': {
       id: '/(protected)/dashboard/'
       path: '/dashboard'
@@ -238,40 +182,17 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedSettingsAppearanceRouteImport
       parentRoute: typeof protectedSettingsRouteRoute
     }
-    '/(protected)/settings/notifications': {
-      id: '/(protected)/settings/notifications'
-      path: '/notifications'
-      fullPath: '/settings/notifications'
-      preLoaderRoute: typeof protectedSettingsNotificationsRouteImport
-      parentRoute: typeof protectedSettingsRouteRoute
-    }
-    '/(protected)/users/': {
-      id: '/(protected)/users/'
-      path: '/users'
-      fullPath: '/users/'
-      preLoaderRoute: typeof protectedUsersIndexRouteImport
-      parentRoute: typeof protectedRouteRoute
-    }
-    '/(protected)/users/$userId': {
-      id: '/(protected)/users/$userId'
-      path: '/users/$userId'
-      fullPath: '/users/$userId'
-      preLoaderRoute: typeof protectedUsersUserIdRouteImport
-      parentRoute: typeof protectedRouteRoute
-    }
   }
 }
 
 interface protectedSettingsRouteRouteChildren {
   protectedSettingsAppearanceRoute: typeof protectedSettingsAppearanceRoute
-  protectedSettingsNotificationsRoute: typeof protectedSettingsNotificationsRoute
   protectedSettingsIndexRoute: typeof protectedSettingsIndexRoute
 }
 
 const protectedSettingsRouteRouteChildren: protectedSettingsRouteRouteChildren =
   {
     protectedSettingsAppearanceRoute: protectedSettingsAppearanceRoute,
-    protectedSettingsNotificationsRoute: protectedSettingsNotificationsRoute,
     protectedSettingsIndexRoute: protectedSettingsIndexRoute,
   }
 
@@ -282,18 +203,12 @@ const protectedSettingsRouteRouteWithChildren =
 
 interface protectedRouteRouteChildren {
   protectedSettingsRouteRoute: typeof protectedSettingsRouteRouteWithChildren
-  protectedUsersUserIdRoute: typeof protectedUsersUserIdRoute
-  protectedAuditLogsIndexRoute: typeof protectedAuditLogsIndexRoute
   protectedDashboardIndexRoute: typeof protectedDashboardIndexRoute
-  protectedUsersIndexRoute: typeof protectedUsersIndexRoute
 }
 
 const protectedRouteRouteChildren: protectedRouteRouteChildren = {
   protectedSettingsRouteRoute: protectedSettingsRouteRouteWithChildren,
-  protectedUsersUserIdRoute: protectedUsersUserIdRoute,
-  protectedAuditLogsIndexRoute: protectedAuditLogsIndexRoute,
   protectedDashboardIndexRoute: protectedDashboardIndexRoute,
-  protectedUsersIndexRoute: protectedUsersIndexRoute,
 }
 
 const protectedRouteRouteWithChildren = protectedRouteRoute._addFileChildren(

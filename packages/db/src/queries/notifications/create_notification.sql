@@ -2,21 +2,15 @@ insert into notifications (
   id,
   user_id,
   type,
-  channel,
-  status,
-  priority,
-  subject,
+  title,
   body,
-  props
+  data
 )
 values (
   :id,
   :user_id,
   :type,
-  :channel,
-  'pending',
-  :priority,
-  :subject,
+  :title,
   :body,
-  :props
+  :data
 )

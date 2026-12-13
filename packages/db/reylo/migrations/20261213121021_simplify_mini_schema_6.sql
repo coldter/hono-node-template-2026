@@ -1,0 +1,21 @@
+-- notifications.props is renamed data, keeping its rows. If they are two columns, drop the one and add the other instead.
+alter table notifications
+  drop check notifications_props_object_check,
+  drop index notifications_created_at_idx,
+  drop index notifications_status_idx,
+  drop index notifications_type_idx,
+  drop index notifications_unread_push_idx,
+  drop column channel,
+  drop column status,
+  drop column priority,
+  drop column subject,
+  drop column provider_message_id,
+  drop column error_message,
+  drop column sent_at,
+  drop column delivered_at,
+  drop column updated_at,
+  rename column props to data,
+  add column title varchar(255) not null,
+  modify column body text not null,
+  add key notifications_user_unread_idx (user_id, read_at, created_at),
+  add constraint notifications_data_object_check check (((data is null) or json_schema_valid(_utf8mb4'{"type":"object"}', data)));

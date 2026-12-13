@@ -8,14 +8,22 @@ import {
   listActivePushTokens,
   updatePushToken,
 } from "@repo/db/queries/notifications";
+import type { PushTokenRow } from "@repo/db/queries/notifications";
 import { HTTPException } from "hono/http-exception";
 
 import { db, getAffectedRows, withTransaction } from "@/db";
 import type { Executor } from "@/db";
 
-import type { PushTokenRecord, RegisterPushTokenInput } from "./types";
+import type { PushPlatform } from "./schema";
 
-export interface PushTokenStore {
+export interface RegisterPushTokenInput {
+  deviceId?: string;
+  deviceName?: string;
+  platform: PushPlatform;
+  token: string;
+}
+
+interface PushTokenStore {
   create: (
     executor: Executor,
     params: {
@@ -23,11 +31,11 @@ export interface PushTokenStore {
       user_id: string;
       session_id: string | null;
       token: string;
-      platform: RegisterPushTokenInput["platform"];
+      platform: PushPlatform;
       device_id: string | null;
       device_name: string | null;
     }
-  ) => Promise<PushTokenRecord>;
+  ) => Promise<PushTokenRow>;
   deactivate: (
     executor: Executor,
     params: { id: string; user_id: string }
@@ -39,22 +47,22 @@ export interface PushTokenStore {
   findByToken: (
     executor: Executor,
     params: { token: string }
-  ) => Promise<PushTokenRecord | null>;
+  ) => Promise<PushTokenRow | null>;
   listActive: (
     executor: Executor,
     params: { user_id: string }
-  ) => Promise<PushTokenRecord[]>;
+  ) => Promise<PushTokenRow[]>;
   update: (
     executor: Executor,
     params: {
       id: string;
       user_id: string;
       session_id: string | null;
-      platform: RegisterPushTokenInput["platform"];
+      platform: PushPlatform;
       device_id: string | null;
       device_name: string | null;
     }
-  ) => Promise<PushTokenRecord | null>;
+  ) => Promise<PushTokenRow | null>;
 }
 
 const defaultStore: PushTokenStore = {
@@ -95,7 +103,7 @@ const defaultStore: PushTokenStore = {
     }),
 };
 
-export const createNotificationPushTokenService = (
+const createNotificationPushTokenService = (
   store: PushTokenStore = defaultStore
 ) => ({
   deactivatePushToken(
@@ -119,7 +127,7 @@ export const createNotificationPushTokenService = (
   listPushTokens(
     userId: string,
     executor: Executor = db
-  ): Promise<PushTokenRecord[]> {
+  ): Promise<PushTokenRow[]> {
     return store.listActive(executor, { user_id: userId });
   },
 
@@ -128,7 +136,7 @@ export const createNotificationPushTokenService = (
     sessionId: string,
     input: RegisterPushTokenInput,
     executor: Executor = db
-  ): Promise<PushTokenRecord> {
+  ): Promise<PushTokenRow> {
     const existing = await store.findByToken(executor, { token: input.token });
 
     if (existing && existing.userId !== userId) {

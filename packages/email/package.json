@@ -8,10 +8,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "dev": "email dev --dir ./src/templates --port 3003",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
-    "test:watch": "vitest"
+    "dev": "email dev --dir ./src/templates --port 3003"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",
@@ -26,8 +23,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-email": "^6.11.19",
-    "typescript": "^7.1.1-rc",
-    "vitest": "^5.1.2"
+    "typescript": "^7.1.1-rc"
   },
   "peerDependencies": {
     "react": "^19.0.0",

@@ -1,5 +1,5 @@
 import { Outlet } from "@tanstack/react-router";
-import { Bell, Palette, UserCog } from "lucide-react";
+import { Palette, UserCog } from "lucide-react";
 
 import { Main } from "@/modules/layout/main";
 import { Separator } from "@/modules/ui/separator";
@@ -17,11 +17,6 @@ const sidebarNavItems = [
     icon: <Palette size={18} />,
     title: "Appearance",
   },
-  {
-    href: "/settings/notifications",
-    icon: <Bell size={18} />,
-    title: "Notifications",
-  },
 ];
 
 export const Settings = () => (
@@ -31,7 +26,7 @@ export const Settings = () => (
         Settings
       </h1>
       <p className="text-muted-foreground">
-        Manage your account settings and set e-mail preferences.
+        Manage your account settings and appearance preferences.
       </p>
     </div>
     <Separator className="my-4 lg:my-6" />

@@ -1,12 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-  BadgeCheck,
-  Bell,
-  ChevronsUpDown,
-  LogOut,
-  Palette,
-} from "lucide-react";
+import { BadgeCheck, ChevronsUpDown, LogOut, Palette } from "lucide-react";
 import { useState } from "react";
 
 import { SignOutDialog } from "@/modules/common/sign-out-dialog";
@@ -93,12 +87,6 @@ export const NavUser = () => {
                   <Link to="/settings/appearance">
                     <Palette />
                     Appearance
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/settings/notifications">
-                    <Bell />
-                    Notifications
                   </Link>
                 </DropdownMenuItem>
               </DropdownMenuGroup>

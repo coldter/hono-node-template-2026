@@ -1,10 +1,7 @@
 export const ID_PREFIXES = {
   account: "acc",
-  auditLog: "aud",
   notification: "ntf",
-  notificationPreference: "ntfp",
   pushToken: "ptk",
-  role: "rol",
   session: "ses",
   twoFactor: "2fa",
   user: "usr",

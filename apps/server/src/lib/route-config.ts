@@ -1,11 +1,12 @@
 import { createRoute } from "@hono/zod-openapi";
-import type { AuthorizationGuard } from "@repo/authorization/hono";
 import type { MiddlewareHandler } from "hono";
 
-import type { Env } from "@/lib/context";
-import type { PublicAccessGuard } from "@/middlewares/guard";
+import type {
+  AuthorizationGuard,
+  PublicAccessGuard,
+} from "@/middlewares/guard";
 
-type RouteGuard = AuthorizationGuard<Env> | PublicAccessGuard;
+type RouteGuard = AuthorizationGuard | PublicAccessGuard;
 
 type RouteOptions = Parameters<typeof createRoute>[0] & {
   guard: RouteGuard;

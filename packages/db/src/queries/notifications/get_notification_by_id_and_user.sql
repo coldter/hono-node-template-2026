@@ -2,19 +2,11 @@ select
   id,
   user_id as userId,
   type,
-  channel,
-  status,
-  priority,
-  subject,
+  title,
   body,
-  provider_message_id as providerMessageId,
-  error_message as errorMessage,
-  sent_at as sentAt,
-  delivered_at as deliveredAt,
+  data,
   read_at as readAt,
-  props,
-  created_at as createdAt,
-  updated_at as updatedAt
+  created_at as createdAt
 from notifications
 where id = :id
   and user_id = :user_id

@@ -4,13 +4,9 @@ import {
   paginationQuerySchema,
 } from "@repo/shared/pagination";
 
-import {
-  NOTIFICATION_CHANNEL,
-  NOTIFICATION_PRIORITY,
-  NOTIFICATION_STATUS,
-  NOTIFICATIONS_SORT_COLUMN_VALUES,
-  PUSH_PLATFORM,
-} from "./constants";
+const PUSH_PLATFORM = ["ios", "android", "web"] as const;
+
+export type PushPlatform = (typeof PUSH_PLATFORM)[number];
 
 export const notificationParamsSchema = z.object({
   notificationId: z
@@ -36,18 +32,9 @@ export const pushTokenParamsSchema = z.object({
 
 export const listNotificationsQuerySchema = z
   .object({
-    channel: z.enum(NOTIFICATION_CHANNEL).optional().openapi({
-      description: "Filter by channel",
-    }),
-    sort: z.enum(NOTIFICATIONS_SORT_COLUMN_VALUES).optional().openapi({
-      description: "Sort by column",
-    }),
-    status: z.enum(NOTIFICATION_STATUS).optional().openapi({
-      description: "Filter by status",
-    }),
     type: z.string().optional().openapi({
       description: "Filter by notification type",
-      example: "user.welcome",
+      example: "security.new_device_login",
     }),
     unreadOnly: z
       .string()
@@ -60,44 +47,28 @@ export const listNotificationsQuerySchema = z
   .extend(paginationQuerySchema.omit({ sort: true }).shape);
 
 const notificationSummarySchema = z.object({
-  body: z.string().nullable().openapi({
-    description: "Notification body text",
-  }),
-  channel: z.enum(NOTIFICATION_CHANNEL).openapi({
-    description: "Delivery channel",
-  }),
-  createdAt: z.string().datetime().openapi({
-    description: "Created timestamp",
-  }),
-  deliveredAt: z.string().datetime().nullable().openapi({
-    description: "When notification was delivered to device",
-  }),
+  body: z.string().openapi({ description: "Notification body text" }),
+  createdAt: z
+    .string()
+    .datetime()
+    .openapi({ description: "Created timestamp" }),
+  data: z
+    .record(z.string(), z.unknown())
+    .nullable()
+    .openapi({ description: "Optional structured metadata" }),
   id: z.string().openapi({ description: "Notification ID" }),
-  isRead: z.boolean().nullable().openapi({
-    description:
-      "Whether the notification has been read. null for channels where read tracking is not available (e.g. email)",
-  }),
-  priority: z.enum(NOTIFICATION_PRIORITY).openapi({
-    description: "Priority level",
-  }),
-  props: z.record(z.string(), z.unknown()).nullable().openapi({
-    description: "Additional props for templates",
-  }),
-  readAt: z.string().datetime().nullable().openapi({
-    description: "When the notification was read by the user",
-  }),
-  sentAt: z.string().datetime().nullable().openapi({
-    description: "When notification was sent to provider",
-  }),
-  status: z.enum(NOTIFICATION_STATUS).openapi({
-    description: "Delivery status",
-  }),
-  subject: z.string().nullable().openapi({
-    description: "Notification subject/title",
-  }),
+  isRead: z
+    .boolean()
+    .openapi({ description: "Whether the notification is read" }),
+  readAt: z
+    .string()
+    .datetime()
+    .nullable()
+    .openapi({ description: "When the notification was read" }),
+  title: z.string().openapi({ description: "Notification title" }),
   type: z.string().openapi({
     description: "Notification type",
-    example: "user.welcome",
+    example: "security.new_device_login",
   }),
 });
 
@@ -113,33 +84,36 @@ export const getNotificationResponseSchema = z.object({
 export const unreadCountResponseSchema = z.object({
   count: z.number().int().min(0).openapi({
     description: "Number of unread notifications",
-    example: 5,
+    example: 3,
   }),
 });
 
+export const markReadResponseSchema = z.object({
+  markedCount: z.number().int().openapi({
+    description: "Number of notifications marked as read",
+  }),
+  success: z.boolean().openapi({ description: "Operation success status" }),
+});
+
 const pushTokenSummarySchema = z.object({
-  createdAt: z.string().datetime().openapi({
-    description: "Created timestamp",
-  }),
-  deviceId: z.string().nullable().openapi({
-    description: "Device identifier",
-  }),
-  deviceName: z.string().nullable().openapi({
-    description: "Device name",
-  }),
+  createdAt: z
+    .string()
+    .datetime()
+    .openapi({ description: "Created timestamp" }),
+  deviceId: z.string().nullable().openapi({ description: "Device identifier" }),
+  deviceName: z.string().nullable().openapi({ description: "Device name" }),
   id: z.string().openapi({ description: "Push token ID" }),
-  isActive: z.boolean().openapi({
-    description: "Whether token is active",
-  }),
-  lastUsedAt: z.string().datetime().nullable().openapi({
-    description: "Last time token was used",
-  }),
-  platform: z.enum(PUSH_PLATFORM).openapi({
-    description: "Device platform",
-  }),
-  sessionId: z.string().nullable().openapi({
-    description: "Associated session ID",
-  }),
+  isActive: z.boolean().openapi({ description: "Whether token is active" }),
+  lastUsedAt: z
+    .string()
+    .datetime()
+    .nullable()
+    .openapi({ description: "Last time token was used" }),
+  platform: z.enum(PUSH_PLATFORM).openapi({ description: "Device platform" }),
+  sessionId: z
+    .string()
+    .nullable()
+    .openapi({ description: "Associated session ID" }),
 });
 
 export const listPushTokensResponseSchema = z.object({
@@ -159,53 +133,10 @@ export const registerPushTokenBodySchema = z.object({
     example: "ios",
   }),
   token: z.string().min(1).openapi({
-    description: "FCM/APNs push token",
+    description: "Firebase Cloud Messaging (FCM) device token",
   }),
 });
 
 export const registerPushTokenResponseSchema = z.object({
   token: pushTokenSummarySchema,
-});
-
-const typeOverridesSchema = z.record(
-  z.string(),
-  z.object({
-    channels: z.array(z.enum(NOTIFICATION_CHANNEL)).optional(),
-    enabled: z.boolean().optional(),
-  })
-);
-
-const preferencesSummarySchema = z.object({
-  emailEnabled: z.boolean().openapi({
-    description: "Email notifications enabled",
-  }),
-  pushEnabled: z.boolean().openapi({
-    description: "Push notifications enabled",
-  }),
-  typeOverrides: typeOverridesSchema.nullable().openapi({
-    description: "Per-type notification preferences",
-  }),
-});
-
-export const preferencesResponseSchema = z.object({
-  preferences: preferencesSummarySchema,
-});
-
-export const updatePreferencesBodySchema = z.object({
-  emailEnabled: z.boolean().optional().openapi({
-    description: "Enable email notifications",
-  }),
-  pushEnabled: z.boolean().optional().openapi({
-    description: "Enable push notifications",
-  }),
-  typeOverrides: typeOverridesSchema.optional().openapi({
-    description: "Per-type notification preferences",
-  }),
-});
-
-export const markReadResponseSchema = z.object({
-  markedCount: z.number().int().openapi({
-    description: "Number of notifications marked as read",
-  }),
-  success: z.boolean().openapi({ description: "Operation success status" }),
 });

@@ -1,0 +1,17 @@
+-- loses data: notifications.channel
+-- loses data: notifications.delivered_at
+-- loses data: notifications.error_message
+-- loses data: notifications.priority
+-- loses data: notifications.provider_message_id
+-- loses data: notifications.sent_at
+-- loses data: notifications.status
+-- loses data: notifications.subject
+-- loses data: notifications.updated_at
+-- loses data: users.deactivated_at
+-- loses data: users.deactivated_by
+-- loses data: users.deactivated_reason
+-- loses data: users.failed_login_attempts
+-- loses data: users.locked_until
+-- loses data: audit_logs
+-- loses data: notification_preferences
+drop trigger notifications_set_updated_at;

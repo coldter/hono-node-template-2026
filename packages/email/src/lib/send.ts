@@ -9,7 +9,7 @@ import type { SendEmailOptions } from "../transports/types";
 import { getEmailConfig } from "./config";
 import type { EmailConfig } from "./config";
 
-export interface SendEmailParams<T> {
+interface SendEmailParams<T> {
   options?: Omit<SendEmailOptions, "to" | "subject" | "html" | "text" | "from">;
   props: T;
   subject: string;
@@ -40,7 +40,7 @@ export interface EmailSender {
   close: () => void;
 }
 
-export const createEmailSender = (
+const createEmailSender = (
   createEmailTransport: CreateEmailTransport = createTransport
 ): EmailSender => {
   let cachedTransport: EmailTransport | undefined;

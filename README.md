@@ -1,6 +1,6 @@
 # HONO Template
 
-Production-ready monorepo template with authentication, RBAC, user management, audit logging, notifications, and background jobs.
+Lean full-stack monorepo starter with authentication (including 2FA), lightweight RBAC/ABAC authorization, notifications with Firebase push support, and transactional email.
 
 ## Quickstart
 
@@ -19,7 +19,7 @@ bun run dev:web              # terminal 2
 
 Optional extras:
 
-- Seed demo admin user and audit logs: `bun run db:seed`
+- Seed demo admin user: `bun run db:seed`
 - Local SMTP inbox (Mailpit on `http://127.0.0.1:8025`): `docker compose --profile mail up -d` (and set `EMAIL_PROVIDER="nodemailer"` in `.env`)
 
 ## Commands
@@ -46,8 +46,7 @@ bun run db:push                # Sync dev DB directly with schema.sql
 bun run db:reset               # Rebuild dev DB from migrations
 bun run db:lint                # EXPLAIN-check SQL queries for missing indexes
 bun run db:play                # Local Reylo SQL playground
-bun run db:seed                # Seed admin user and sample audit logs
-bun run --filter server seed:audit-logs
+bun run db:seed                # Seed demo admin user
 ```
 
 ## Requirements
@@ -62,9 +61,8 @@ bun run --filter server seed:audit-logs
 | --- | --- |
 | apps/server | Hono API on Node.js 26 with OpenAPI, Reylo, and MySQL |
 | apps/web | React SPA (TanStack Router, TanStack Query, Tailwind CSS) |
-| packages/authorization | Deny-by-default RBAC / policy engine |
 | packages/db | Reylo schema, migrations, `.sql` queries, `mysql2` pool, Better Auth adapter, & IDs |
-| packages/shared | Shared constants, authorization policy, pagination, & brand helpers |
+| packages/shared | Shared constants, authorization policies, pagination, & brand helpers |
 | packages/email | React Email templates and Nodemailer/Console transports |
 
 ## Tech Stack
@@ -72,14 +70,9 @@ bun run --filter server seed:audit-logs
 - Runtime: Node.js 26 (production & server scripts), Bun (package manager & monorepo tooling)
 - API: Hono with OpenAPI (`@hono/zod-openapi` + Scalar)
 - Database: MySQL 8.4 + Reylo (`mysql2` driver)
-- Auth: Better Auth (custom `mysql2` Pool adapter)
-- Authorization: `@repo/authorization` (deny-by-default RBAC)
-- Background jobs: BullMQ (Redis)
-- Rate limiting: Redis (`hono-rate-limiter`)
-- Email: React Email + Nodemailer
+- Auth: Better Auth (email/password, email OTP, 2FA, custom `mysql2` Pool adapter)
+- Authorization: Plain fail-closed policies in `@repo/shared/authorization` + `authorize(...)` Hono middleware
+- Rate limiting: `hono-rate-limiter` + Better Auth rate limits backed by Redis
+- Email: React Email + Nodemailer / Console transport
+- Notifications: In-app notifications + Firebase Cloud Messaging (FCM) push tokens
 - Web: React, TanStack Router, TanStack Query, Tailwind CSS
-- Notifications: Firebase Cloud Messaging
-
-## Documentation
-
-Package READMEs cover their APIs. Repository rules are in `AGENTS.md`.

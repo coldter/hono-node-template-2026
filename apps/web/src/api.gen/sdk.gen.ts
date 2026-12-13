@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ActivateUserData, ActivateUserErrors, ActivateUserResponses, CreateUserData, CreateUserErrors, CreateUserResponses, DeactivateUserData, DeactivateUserErrors, DeactivateUserResponses, DeletePushTokenData, DeletePushTokenErrors, DeletePushTokenResponses, GetMyAccountData, GetMyAccountErrors, GetMyAccountResponses, GetNotificationData, GetNotificationErrors, GetNotificationPreferencesData, GetNotificationPreferencesErrors, GetNotificationPreferencesResponses, GetNotificationResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetStatusData, GetStatusResponses, GetUnreadNotificationCountData, GetUnreadNotificationCountErrors, GetUnreadNotificationCountResponses, GetUserData, GetUserErrors, GetUserResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListNotificationsData, ListNotificationsErrors, ListNotificationsResponses, ListPushTokensData, ListPushTokensErrors, ListPushTokensResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, MarkAllNotificationsAsReadData, MarkAllNotificationsAsReadErrors, MarkAllNotificationsAsReadResponses, MarkNotificationAsReadData, MarkNotificationAsReadErrors, MarkNotificationAsReadResponses, RegisterPushTokenData, RegisterPushTokenErrors, RegisterPushTokenResponses, UnlockUserData, UnlockUserErrors, UnlockUserResponses, UpdateNotificationPreferencesData, UpdateNotificationPreferencesErrors, UpdateNotificationPreferencesResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses, UpdateUserRolesData, UpdateUserRolesErrors, UpdateUserRolesResponses } from './types.gen';
+import type { DeletePushTokenData, DeletePushTokenErrors, DeletePushTokenResponses, GetMyAccountData, GetMyAccountErrors, GetMyAccountResponses, GetNotificationData, GetNotificationErrors, GetNotificationResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetStatusData, GetStatusResponses, GetUnreadNotificationCountData, GetUnreadNotificationCountErrors, GetUnreadNotificationCountResponses, ListNotificationsData, ListNotificationsErrors, ListNotificationsResponses, ListPushTokensData, ListPushTokensErrors, ListPushTokensResponses, MarkAllNotificationsAsReadData, MarkAllNotificationsAsReadErrors, MarkAllNotificationsAsReadResponses, MarkNotificationAsReadData, MarkNotificationAsReadErrors, MarkNotificationAsReadResponses, RegisterPushTokenData, RegisterPushTokenErrors, RegisterPushTokenResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -19,17 +19,6 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
- * List audit logs
- *
- * Returns a paginated list of audit logs with optional filters
- */
-export const listAuditLogs = <ThrowOnError extends boolean = true>(options?: Options<ListAuditLogsData, ThrowOnError>): RequestResult<ListAuditLogsResponses, ListAuditLogsErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ListAuditLogsResponses, ListAuditLogsErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/audit-logs',
-  ...options
-});
-
-/**
  * List notifications
  *
  * Returns a paginated list of notifications for the authenticated user
@@ -38,32 +27,6 @@ export const listNotifications = <ThrowOnError extends boolean = true>(options?:
   responseStyle: 'data',
   url: '/api/notifications',
   ...options
-});
-
-/**
- * Get notification preferences
- *
- * Returns notification preferences for the authenticated user
- */
-export const getNotificationPreferences = <ThrowOnError extends boolean = true>(options?: Options<GetNotificationPreferencesData, ThrowOnError>): RequestResult<GetNotificationPreferencesResponses, GetNotificationPreferencesErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<GetNotificationPreferencesResponses, GetNotificationPreferencesErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/notifications/preferences',
-  ...options
-});
-
-/**
- * Update notification preferences
- *
- * Updates notification preferences for the authenticated user
- */
-export const updateNotificationPreferences = <ThrowOnError extends boolean = true>(options?: Options<UpdateNotificationPreferencesData, ThrowOnError>): RequestResult<UpdateNotificationPreferencesResponses, UpdateNotificationPreferencesErrors, ThrowOnError, 'data'> => (options?.client ?? client).patch<UpdateNotificationPreferencesResponses, UpdateNotificationPreferencesErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/notifications/preferences',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options?.headers
-  }
 });
 
 /**
@@ -91,7 +54,7 @@ export const markAllNotificationsAsRead = <ThrowOnError extends boolean = true>(
 /**
  * List push tokens
  *
- * Returns all registered push tokens for the authenticated user
+ * Returns all active Firebase push tokens for the authenticated user
  */
 export const listPushTokens = <ThrowOnError extends boolean = true>(options?: Options<ListPushTokensData, ThrowOnError>): RequestResult<ListPushTokensResponses, ListPushTokensErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ListPushTokensResponses, ListPushTokensErrors, ThrowOnError, 'data'>({
   responseStyle: 'data',
@@ -102,7 +65,7 @@ export const listPushTokens = <ThrowOnError extends boolean = true>(options?: Op
 /**
  * Register push token
  *
- * Registers a new push token for the authenticated user's device
+ * Registers or updates a Firebase push token for the authenticated user's device
  */
 export const registerPushToken = <ThrowOnError extends boolean = true>(options?: Options<RegisterPushTokenData, ThrowOnError>): RequestResult<RegisterPushTokenResponses, RegisterPushTokenErrors, ThrowOnError, 'data'> => (options?.client ?? client).post<RegisterPushTokenResponses, RegisterPushTokenErrors, ThrowOnError, 'data'>({
   responseStyle: 'data',
@@ -148,17 +111,6 @@ export const markNotificationAsRead = <ThrowOnError extends boolean = true>(opti
 });
 
 /**
- * List all roles
- *
- * Returns a list of all system roles
- */
-export const listRoles = <ThrowOnError extends boolean = true>(options?: Options<ListRolesData, ThrowOnError>): RequestResult<ListRolesResponses, ListRolesErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ListRolesResponses, ListRolesErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/roles',
-  ...options
-});
-
-/**
  * Server reachability check
  *
  * Returns 200 OK if the server is reachable
@@ -181,116 +133,12 @@ export const getReadiness = <ThrowOnError extends boolean = true>(options?: Opti
 });
 
 /**
- * List users
+ * Get current user's account
  *
- * Returns a paginated list of users with optional filters
- */
-export const listUsers = <ThrowOnError extends boolean = true>(options?: Options<ListUsersData, ThrowOnError>): RequestResult<ListUsersResponses, ListUsersErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ListUsersResponses, ListUsersErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/users',
-  ...options
-});
-
-/**
- * Create user
- *
- * Creates a new user with the specified details
- */
-export const createUser = <ThrowOnError extends boolean = true>(options?: Options<CreateUserData, ThrowOnError>): RequestResult<CreateUserResponses, CreateUserErrors, ThrowOnError, 'data'> => (options?.client ?? client).post<CreateUserResponses, CreateUserErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/users',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options?.headers
-  }
-});
-
-/**
- * Get my profile summary
- *
- * Returns user-facing profile info and notification summary
+ * Returns the authenticated user's profile and unread notification count
  */
 export const getMyAccount = <ThrowOnError extends boolean = true>(options?: Options<GetMyAccountData, ThrowOnError>): RequestResult<GetMyAccountResponses, GetMyAccountErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<GetMyAccountResponses, GetMyAccountErrors, ThrowOnError, 'data'>({
   responseStyle: 'data',
   url: '/api/users/me',
-  ...options
-});
-
-/**
- * Get user by ID
- *
- * Returns detailed user information
- */
-export const getUser = <ThrowOnError extends boolean = true>(options: Options<GetUserData, ThrowOnError>): RequestResult<GetUserResponses, GetUserErrors, ThrowOnError, 'data'> => (options.client ?? client).get<GetUserResponses, GetUserErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/users/{userId}',
-  ...options
-});
-
-/**
- * Update user
- *
- * Updates user profile information
- */
-export const updateUser = <ThrowOnError extends boolean = true>(options: Options<UpdateUserData, ThrowOnError>): RequestResult<UpdateUserResponses, UpdateUserErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<UpdateUserResponses, UpdateUserErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/users/{userId}',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
-});
-
-/**
- * Update user roles
- *
- * Updates user role assignments
- */
-export const updateUserRoles = <ThrowOnError extends boolean = true>(options: Options<UpdateUserRolesData, ThrowOnError>): RequestResult<UpdateUserRolesResponses, UpdateUserRolesErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<UpdateUserRolesResponses, UpdateUserRolesErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/users/{userId}/roles',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
-});
-
-/**
- * Deactivate user
- *
- * Deactivates a user and revokes all sessions
- */
-export const deactivateUser = <ThrowOnError extends boolean = true>(options: Options<DeactivateUserData, ThrowOnError>): RequestResult<DeactivateUserResponses, DeactivateUserErrors, ThrowOnError, 'data'> => (options.client ?? client).post<DeactivateUserResponses, DeactivateUserErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/users/{userId}/deactivate',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
-});
-
-/**
- * Activate user
- *
- * Reactivates a deactivated user
- */
-export const activateUser = <ThrowOnError extends boolean = true>(options: Options<ActivateUserData, ThrowOnError>): RequestResult<ActivateUserResponses, ActivateUserErrors, ThrowOnError, 'data'> => (options.client ?? client).post<ActivateUserResponses, ActivateUserErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/users/{userId}/activate',
-  ...options
-});
-
-/**
- * Unlock user
- *
- * Unlocks a locked user and resets failed login attempts
- */
-export const unlockUser = <ThrowOnError extends boolean = true>(options: Options<UnlockUserData, ThrowOnError>): RequestResult<UnlockUserResponses, UnlockUserErrors, ThrowOnError, 'data'> => (options.client ?? client).post<UnlockUserResponses, UnlockUserErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/users/{userId}/unlock',
   ...options
 });

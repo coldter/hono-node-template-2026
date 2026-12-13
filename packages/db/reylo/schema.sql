@@ -17,61 +17,19 @@ create table accounts (
   key accounts_user_id_idx (user_id)
 );
 
-create table audit_logs (
-  id varchar(255) not null,
-  event varchar(255) not null,
-  actor_id varchar(255),
-  actor_type enum('user','system','api') not null default 'user',
-  target_id varchar(255),
-  target_type enum('user','role','session'),
-  ip_address varchar(255),
-  user_agent text,
-  metadata json,
-  created_at datetime(6) not null default (utc_timestamp(6)),
-  primary key (id),
-  key audit_logs_actor_id_idx (actor_id),
-  key audit_logs_created_at_idx (created_at),
-  key audit_logs_event_idx (event),
-  key audit_logs_target_idx (target_id, target_type),
-  constraint audit_logs_metadata_object_check check (((metadata is null) or json_schema_valid(_utf8mb4'{"type":"object"}', metadata)))
-);
-
-create table notification_preferences (
-  id varchar(255) not null,
-  user_id varchar(255) not null,
-  type_pattern varchar(100) not null,
-  email_enabled tinyint(1) not null default '1',
-  push_enabled tinyint(1) not null default '1',
-  created_at datetime(6) not null default (utc_timestamp(6)),
-  updated_at datetime(6) not null default (utc_timestamp(6)),
-  primary key (id),
-  unique key notification_preferences_user_type_idx (user_id, type_pattern)
-);
-
 create table notifications (
   id varchar(255) not null,
   user_id varchar(255) not null,
   type varchar(100) not null,
-  channel enum('email','push') not null,
-  status enum('pending','sent','delivered','failed','cancelled') not null default 'pending',
-  priority enum('low','medium','high','critical') not null default 'medium',
-  subject text,
-  body text,
-  provider_message_id varchar(255),
-  error_message text,
-  sent_at datetime(6),
-  delivered_at datetime(6),
+  title varchar(255) not null,
+  body text not null,
+  data json,
   read_at datetime(6),
-  props json,
   created_at datetime(6) not null default (utc_timestamp(6)),
-  updated_at datetime(6) not null default (utc_timestamp(6)),
   primary key (id),
-  key notifications_created_at_idx (created_at),
-  key notifications_status_idx (status),
-  key notifications_type_idx (type),
-  key notifications_unread_push_idx (user_id, channel, read_at, status),
   key notifications_user_created_idx (user_id, created_at),
-  constraint notifications_props_object_check check (((props is null) or json_schema_valid(_utf8mb4'{"type":"object"}', props)))
+  key notifications_user_unread_idx (user_id, read_at, created_at),
+  constraint notifications_data_object_check check (((data is null) or json_schema_valid(_utf8mb4'{"type":"object"}', data)))
 );
 
 create table push_tokens (
@@ -127,21 +85,13 @@ create table users (
   email varchar(255) not null,
   email_verified tinyint(1) not null default '0',
   image text,
-  status enum('active','inactive','locked','deleted') not null default 'active',
-  deactivated_at datetime(6),
-  deactivated_by varchar(255),
-  deactivated_reason text,
-  failed_login_attempts int not null default '0',
-  locked_until datetime(6),
+  status enum('active','inactive','deleted') not null default 'active',
   role_slugs json not null default (json_array()),
   two_factor_enabled tinyint(1) not null default '0',
   created_at datetime(6) not null default (utc_timestamp(6)),
   updated_at datetime(6) not null default (utc_timestamp(6)),
   primary key (id),
-  key users_created_at_idx (created_at),
   unique key users_email_unique (email),
-  key users_role_slugs_idx ((cast(role_slugs as char(64) array))),
-  key users_status_idx (status),
   constraint users_role_slugs_schema_check check (json_schema_valid(_utf8mb4'{"type":"array","items":{"type":"string"}}', role_slugs))
 );
 
@@ -158,10 +108,6 @@ create table verifications (
 
 alter table accounts add constraint accounts_user_id_fk foreign key (user_id) references users (id) on delete cascade;
 
-alter table audit_logs add constraint audit_logs_actor_id_fk foreign key (actor_id) references users (id) on delete set null;
-
-alter table notification_preferences add constraint notification_preferences_user_id_fk foreign key (user_id) references users (id) on delete cascade;
-
 alter table notifications add constraint notifications_user_id_fk foreign key (user_id) references users (id) on delete cascade;
 
 alter table push_tokens add constraint push_tokens_session_id_fk foreign key (session_id) references sessions (id) on delete set null;
@@ -172,13 +118,7 @@ alter table sessions add constraint sessions_user_id_fk foreign key (user_id) re
 
 alter table two_factors add constraint two_factors_user_id_fk foreign key (user_id) references users (id) on delete cascade;
 
-alter table users add constraint users_deactivated_by_fk foreign key (deactivated_by) references users (id) on delete set null;
-
 create trigger accounts_set_updated_at before update on accounts for each row set new.updated_at = if(new.updated_at <=> old.updated_at, utc_timestamp(6), new.updated_at);
-
-create trigger notification_preferences_set_updated_at before update on notification_preferences for each row set new.updated_at = if(new.updated_at <=> old.updated_at, utc_timestamp(6), new.updated_at);
-
-create trigger notifications_set_updated_at before update on notifications for each row set new.updated_at = if(new.updated_at <=> old.updated_at, utc_timestamp(6), new.updated_at);
 
 create trigger push_tokens_set_updated_at before update on push_tokens for each row set new.updated_at = if(new.updated_at <=> old.updated_at, utc_timestamp(6), new.updated_at);
 

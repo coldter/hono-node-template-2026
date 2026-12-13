@@ -5,7 +5,6 @@ import { env } from "@/env";
 import type { Env } from "@/lib/context";
 import { resolveClientIp } from "@/lib/ip";
 import { logger } from "@/lib/logger";
-import { getActiveTraceId } from "@/lib/otel-utils";
 
 const BASE_PATH = env.BASE_PATH || "";
 
@@ -43,7 +42,6 @@ const recordCompletedRequest = (c: Context<Env>, startedAt: number): void => {
     request_id: c.get("requestId") ?? null,
     route: c.req.routePath,
     status,
-    trace_id: getActiveTraceId(),
   });
 };
 

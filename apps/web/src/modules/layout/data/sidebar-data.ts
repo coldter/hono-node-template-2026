@@ -1,12 +1,4 @@
-import {
-  Bell,
-  FileText,
-  LayoutDashboard,
-  Palette,
-  Settings,
-  UserCog,
-  Users,
-} from "lucide-react";
+import { LayoutDashboard, Palette, Settings, UserCog } from "lucide-react";
 
 import type { SidebarData } from "@/modules/layout/types";
 
@@ -25,23 +17,6 @@ export const sidebarData: SidebarData = {
     {
       items: [
         {
-          icon: Users,
-          permission: "user:list",
-          title: "Users",
-          url: "/users",
-        },
-        {
-          icon: FileText,
-          permission: "audit-log:list",
-          title: "Audit Logs",
-          url: "/audit-logs",
-        },
-      ],
-      title: "System",
-    },
-    {
-      items: [
-        {
           icon: Settings,
           items: [
             {
@@ -53,11 +28,6 @@ export const sidebarData: SidebarData = {
               icon: Palette,
               title: "Appearance",
               url: "/settings/appearance",
-            },
-            {
-              icon: Bell,
-              title: "Notifications",
-              url: "/settings/notifications",
             },
           ],
           title: "Settings",

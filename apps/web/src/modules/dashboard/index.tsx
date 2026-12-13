@@ -1,26 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  Bell,
-  FileText,
-  Settings,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
+import { ArrowRight, Bell, Settings, ShieldCheck } from "lucide-react";
 
 import { getMyAccount } from "@/api.gen/sdk.gen";
-import { Authorized } from "@/components/authorized";
 import { Main } from "@/modules/layout/main";
 import { Badge } from "@/modules/ui/badge";
 import { Button } from "@/modules/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/modules/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/modules/ui/card";
 import { Skeleton } from "@/modules/ui/skeleton";
 import { sessionQueryOptions } from "@/query/session-query";
 
@@ -42,7 +28,7 @@ export const Dashboard = () => {
           Welcome back{user?.name ? `, ${user.name}` : ""}
         </h1>
         <p className="text-muted-foreground text-sm">
-          Here is a quick overview of your account and available tools.
+          Here is a quick overview of your account.
         </p>
       </div>
 
@@ -83,7 +69,7 @@ export const Dashboard = () => {
               <div className="text-2xl font-bold">{unreadCount}</div>
             )}
             <p className="text-muted-foreground text-xs">
-              Unread push notifications
+              Unread notifications
             </p>
           </CardContent>
         </Card>
@@ -95,7 +81,7 @@ export const Dashboard = () => {
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-muted-foreground text-xs">
-              Update your profile, password, theme, and notification channels.
+              Update your profile, password, 2FA, and theme.
             </p>
             <Button asChild size="sm" variant="outline">
               <Link to="/settings">
@@ -105,54 +91,6 @@ export const Dashboard = () => {
             </Button>
           </CardContent>
         </Card>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Authorized permission="user:list">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Users className="size-4" />
-                User Management
-              </CardTitle>
-              <CardDescription>
-                Create users, manage role assignments, and handle account
-                lockouts or deactivations.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button asChild size="sm">
-                <Link to="/users">
-                  Manage users
-                  <ArrowRight className="ms-1 size-3.5" />
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </Authorized>
-
-        <Authorized permission="audit-log:list">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <FileText className="size-4" />
-                Audit Logs
-              </CardTitle>
-              <CardDescription>
-                Inspect authentication, user lifecycle, and role change events
-                across the platform.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button asChild size="sm" variant="outline">
-                <Link to="/audit-logs">
-                  View audit logs
-                  <ArrowRight className="ms-1 size-3.5" />
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </Authorized>
       </div>
     </Main>
   );

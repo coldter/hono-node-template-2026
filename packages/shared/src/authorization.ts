@@ -1,10 +1,3 @@
-import { createAuthorizer } from "@repo/authorization";
-import type {
-  PermissionName,
-  TargetOf,
-  UntargetedPermission,
-} from "@repo/authorization";
-
 import { isSystemRole, SYSTEM_ROLES } from "./roles";
 import type { SystemRoleSlug } from "./roles";
 import { isUserStatus } from "./users";
@@ -22,59 +15,107 @@ export interface ActorInput {
   readonly status?: string | null;
 }
 
-export const buildActor = (input: ActorInput): AppActor => {
-  const roles = (input.roleSlugs ?? []).filter(isSystemRole);
-
-  const status =
-    input.status !== undefined &&
-    input.status !== null &&
-    isUserStatus(input.status)
-      ? input.status
-      : "deleted";
-
-  return {
-    id: input.id,
-    roles,
-    status,
-  };
-};
-
-export interface UserTarget {
-  readonly id: string;
-}
-
-const isAdmin = (actor: AppActor) =>
-  actor.roles.includes(SYSTEM_ROLES.ADMIN.slug);
-
-const hasAnyRole = (actor: AppActor) => actor.roles.length > 0;
-const isSelf = (actor: AppActor, target: UserTarget) => target.id === actor.id;
-
-export const authorization = createAuthorizer({
-  isActive: (actor: AppActor) => actor.status === "active",
-  policies: {
-    "audit-log:list": isAdmin,
-    "notification:manage": () => true,
-    "notification:read": () => true,
-    "role:list": hasAnyRole,
-    "user:activate": isAdmin,
-    "user:assign-roles": (actor: AppActor, target: UserTarget) =>
-      isAdmin(actor) && !isSelf(actor, target),
-    "user:create": isAdmin,
-    "user:deactivate": (actor: AppActor, target: UserTarget) =>
-      isAdmin(actor) && !isSelf(actor, target),
-    "user:list": isAdmin,
-    "user:unlock": isAdmin,
-    "user:update": (actor: AppActor, target: UserTarget) =>
-      hasAnyRole(actor) && (isAdmin(actor) || isSelf(actor, target)),
-    "user:view": (actor: AppActor, target: UserTarget) =>
-      hasAnyRole(actor) && (isAdmin(actor) || isSelf(actor, target)),
-  },
+export const buildActor = (input: ActorInput): AppActor => ({
+  id: input.id,
+  roles: (input.roleSlugs ?? []).filter(isSystemRole),
+  status: input.status && isUserStatus(input.status) ? input.status : "deleted",
 });
 
-type AppPolicies = typeof authorization.policies;
+export const isAdmin = (actor: AppActor): boolean =>
+  actor.roles.includes(SYSTEM_ROLES.ADMIN.slug);
 
-export type AppPermission = PermissionName<AppPolicies>;
+// Add app permissions here.
+// Untargeted rules take `(actor)` and targeted rules take `(actor, target)`.
+export const POLICIES = {
+  "account:read": (_actor: AppActor) => true,
+  "admin:access": (actor: AppActor) => isAdmin(actor),
+  "notification:manage": (_actor: AppActor) => true,
+  "notification:read": (_actor: AppActor) => true,
+} as const;
 
-export type AppUntargetedPermission = UntargetedPermission<AppPolicies>;
+export type AppPermission = keyof typeof POLICIES;
 
-export type AppTarget<P extends AppPermission> = TargetOf<AppPolicies[P]>;
+type PolicyFn<P extends AppPermission> = (typeof POLICIES)[P];
+
+export type PermissionTarget<P extends AppPermission> =
+  Parameters<PolicyFn<P>> extends [AppActor, infer T] ? T : never;
+
+export type AppUntargetedPermission = {
+  [P in AppPermission]: PermissionTarget<P> extends never ? P : never;
+}[AppPermission];
+
+export type AppTargetedPermission = Exclude<
+  AppPermission,
+  AppUntargetedPermission
+>;
+
+export type AuthzDecision =
+  | { readonly allowed: true }
+  | {
+      readonly allowed: false;
+      readonly cause?: unknown;
+      readonly reason: "UNAUTHENTICATED" | "INACTIVE" | "FORBIDDEN" | "ERROR";
+    };
+
+type AnyPolicy = (actor: AppActor, target?: never) => boolean;
+
+export const evaluatePolicy = (
+  actor: AppActor | null | undefined,
+  policy: (actor: AppActor, target?: unknown) => boolean,
+  target?: unknown
+): AuthzDecision => {
+  if (!actor) {
+    return { allowed: false, reason: "UNAUTHENTICATED" };
+  }
+
+  if (actor.status !== "active") {
+    return { allowed: false, reason: "INACTIVE" };
+  }
+
+  if (policy.length >= 2 && target === undefined) {
+    return { allowed: false, reason: "FORBIDDEN" };
+  }
+
+  try {
+    return policy(actor, target)
+      ? { allowed: true }
+      : { allowed: false, reason: "FORBIDDEN" };
+  } catch (error) {
+    return { allowed: false, cause: error, reason: "ERROR" };
+  }
+};
+
+export const evaluatePermission = (
+  actor: AppActor | null | undefined,
+  permission: AppPermission,
+  target?: unknown
+): AuthzDecision => {
+  if (!Object.hasOwn(POLICIES, permission)) {
+    return { allowed: false, reason: "FORBIDDEN" };
+  }
+
+  const policy = POLICIES[permission] as AnyPolicy;
+
+  return evaluatePolicy(
+    actor,
+    policy as (actor: AppActor, target?: unknown) => boolean,
+    target
+  );
+};
+
+export function can<P extends AppUntargetedPermission>(
+  actor: AppActor | null | undefined,
+  permission: P
+): boolean;
+export function can<P extends AppTargetedPermission>(
+  actor: AppActor | null | undefined,
+  permission: P,
+  target: PermissionTarget<P>
+): boolean;
+export function can(
+  actor: AppActor | null | undefined,
+  permission: AppPermission,
+  target?: unknown
+): boolean {
+  return evaluatePermission(actor, permission, target).allowed;
+}

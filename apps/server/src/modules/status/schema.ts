@@ -7,10 +7,7 @@ export const statusResponseSchema = z.object({
 export const readinessResponseSchema = z.object({
   checks: z.object({
     database: z.boolean(),
-    redis: z
-      .boolean()
-      .nullable()
-      .openapi({ description: "null when Redis is not configured" }),
+    redis: z.boolean(),
   }),
   status: z.enum(["ok", "unavailable"]),
 });

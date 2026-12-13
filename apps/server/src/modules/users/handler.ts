@@ -1,180 +1,48 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { createPaginatedResponse } from "@repo/shared/pagination";
-import type { Context } from "hono";
+import { toUtcIso } from "@repo/db/client";
+import { getAccountSummaryById } from "@repo/db/queries/users";
 import { HTTPException } from "hono/http-exception";
 
-import { getAuditContext } from "@/lib/audit-context";
+import { db } from "@/db";
 import type { Env } from "@/lib/context";
-import { EVENTS, pushEvent } from "@/lib/events";
-import { notificationQueryService } from "@/modules/notifications/query-service";
+import { notificationService } from "@/modules/notifications/service";
 import { defaultHook } from "@/utils/default-hook";
 
-import {
-  toMyAccountResponse,
-  toUserDetailResponse,
-  toUserSummaryResponse,
-} from "./presenter";
 import usersRoutes from "./routes";
-import { userService } from "./service";
 
 const app = new OpenAPIHono<Env>({ defaultHook });
 
-const requireCurrentUser = (
-  c: Context<Env>
-): NonNullable<Env["Variables"]["user"]> => {
+const usersHandler = app.openapi(usersRoutes.getMyAccount, async (c) => {
   const currentUser = c.get("user");
 
   if (!currentUser) {
     throw new HTTPException(401, { message: "Unauthorized" });
   }
 
-  return currentUser;
-};
+  const [account, unreadCount] = await Promise.all([
+    getAccountSummaryById.run(db, { id: currentUser.id }),
+    notificationService.getUnreadCount(currentUser.id),
+  ]);
 
-const presentOrThrow = <T extends { status: string }, R>(
-  user: T,
-  presenter: (u: T) => R | null
-): R => {
-  const presented = presenter(user);
-
-  if (presented === null) {
-    throw new HTTPException(500, {
-      message: `User status "${user.status}" is not a recognised value`,
-    });
+  if (!account) {
+    throw new HTTPException(404, { message: "User not found" });
   }
 
-  return presented;
-};
-
-const usersHandler = app
-  .openapi(usersRoutes.listUsers, async (c) => {
-    const query = c.req.valid("query");
-    const result = await userService.find(query);
-
-    const paginated = createPaginatedResponse({
-      data: result.data,
-      formatter: toUserSummaryResponse,
-      query,
-      total: result.total,
-    });
-
-    return c.json(paginated, 200);
-  })
-
-  .openapi(usersRoutes.getMyAccount, async (c) => {
-    const currentUser = requireCurrentUser(c);
-
-    const [account, unreadCount] = await Promise.all([
-      userService.findAccountSummaryById(currentUser.id),
-      notificationQueryService.getUnreadCount(currentUser.id),
-    ]);
-
-    if (!account) {
-      throw new HTTPException(404, { message: "User not found" });
-    }
-
-    return c.json(
-      {
-        notifications: {
-          unreadCount,
-        },
-        profile: toMyAccountResponse(account),
+  return c.json(
+    {
+      notifications: { unreadCount },
+      profile: {
+        createdAt: toUtcIso(account.createdAt),
+        email: account.email,
+        emailVerified: Boolean(account.emailVerified),
+        id: account.id,
+        image: account.image,
+        name: account.name,
+        updatedAt: toUtcIso(account.updatedAt),
       },
-      200
-    );
-  })
-
-  .openapi(usersRoutes.getUser, async (c) => {
-    const { userId } = c.req.valid("param");
-    const user = await userService.findById(userId);
-
-    if (!user) {
-      throw new HTTPException(404, { message: "User not found" });
-    }
-
-    return c.json({ user: presentOrThrow(user, toUserDetailResponse) }, 200);
-  })
-
-  .openapi(usersRoutes.createUser, async (c) => {
-    const body = c.req.valid("json");
-    const currentUser = requireCurrentUser(c);
-
-    const user = await userService.create(
-      body,
-      currentUser.id,
-      getAuditContext(c)
-    );
-
-    await pushEvent(EVENTS.USER_CREATED, {
-      email: user.email,
-      name: user.name,
-      userId: user.id,
-    });
-
-    return c.json({ user: presentOrThrow(user, toUserSummaryResponse) }, 201);
-  })
-
-  .openapi(usersRoutes.updateUser, async (c) => {
-    const { userId } = c.req.valid("param");
-    const body = c.req.valid("json");
-    const currentUser = requireCurrentUser(c);
-
-    const user = await userService.update(
-      userId,
-      body,
-      currentUser.id,
-      getAuditContext(c)
-    );
-
-    return c.json({ user: presentOrThrow(user, toUserSummaryResponse) }, 200);
-  })
-
-  .openapi(usersRoutes.updateUserRoles, async (c) => {
-    const { userId } = c.req.valid("param");
-    const body = c.req.valid("json");
-    const currentUser = requireCurrentUser(c);
-
-    const user = await userService.updateRoles(
-      userId,
-      body,
-      currentUser.id,
-      getAuditContext(c)
-    );
-
-    return c.json({ user: presentOrThrow(user, toUserSummaryResponse) }, 200);
-  })
-
-  .openapi(usersRoutes.deactivateUser, async (c) => {
-    const { userId } = c.req.valid("param");
-    const body = c.req.valid("json");
-    const currentUser = requireCurrentUser(c);
-
-    await userService.deactivate(
-      userId,
-      body.reason ?? null,
-      currentUser.id,
-      getAuditContext(c)
-    );
-
-    return c.json({ success: true }, 200);
-  })
-
-  .openapi(usersRoutes.activateUser, async (c) => {
-    const { userId } = c.req.valid("param");
-    const currentUser = requireCurrentUser(c);
-
-    await userService.activate(userId, currentUser.id, getAuditContext(c));
-
-    return c.json({ success: true }, 200);
-  })
-
-  .openapi(usersRoutes.unlockUser, async (c) => {
-    const { userId } = c.req.valid("param");
-    const currentUser = requireCurrentUser(c);
-
-    await userService.unlock(userId, currentUser.id, getAuditContext(c));
-
-    return c.json({ success: true }, 200);
-  });
+    },
+    200
+  );
+});
 
 export default usersHandler;

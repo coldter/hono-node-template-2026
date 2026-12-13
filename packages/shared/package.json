@@ -8,21 +8,15 @@
     "./users": "./src/users.ts",
     "./roles": "./src/roles.ts",
     "./pagination": "./src/pagination.ts",
-    "./audit": "./src/audit.ts",
     "./brand": "./src/brand.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
-    "test:watch": "vitest"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@repo/authorization": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "^7.1.1-rc",
-    "vitest": "^5.1.2"
+    "typescript": "^7.1.1-rc"
   }
 }

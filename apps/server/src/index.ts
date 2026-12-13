@@ -8,12 +8,8 @@ import { closeDb } from "@/db";
 import { env } from "@/env";
 import { docs } from "@/lib/docs";
 import { logger } from "@/lib/logger";
-import { initializeOpenTelemetry, shutdownOpenTelemetry } from "@/lib/otel-sdk";
-import { closeRedis, getRedis, isRedisEnabled } from "@/lib/redis";
+import { closeRedis, getRedis } from "@/lib/redis";
 import { app } from "@/server";
-import { startWorker, stopWorker } from "@/worker";
-
-await initializeOpenTelemetry();
 
 process.on("uncaughtException", (error) => {
   logger.error("Uncaught exception", {
@@ -41,23 +37,15 @@ if (env.NODE_ENV !== "production") {
   });
 }
 
-if (isRedisEnabled()) {
-  await getRedis();
-} else if (env.NODE_ENV === "production") {
-  logger.warn(
-    "REDIS_URL is not set: rate-limit counters are per-process and not shared across instances"
-  );
-}
+await getRedis();
 
 const server = serve(
   {
     fetch: app.fetch,
     port: env.PORT,
   },
-  async (info) => {
+  (info) => {
     logger.info(`Server is running on http://${info.address}:${info.port}`);
-
-    await startWorker();
   }
 );
 
@@ -105,11 +93,9 @@ const shutdown = async (signal: string): Promise<void> => {
   forceExitTimer.unref();
 
   await runShutdownPhase("http server", closeHttpServer);
-  await runShutdownPhase("job worker", stopWorker);
   await runShutdownPhase("email transport", closeEmailTransport);
   await runShutdownPhase("redis", closeRedis);
   await runShutdownPhase("mysql pool", closeDb);
-  await runShutdownPhase("opentelemetry", shutdownOpenTelemetry);
 
   process.exit(0);
 };

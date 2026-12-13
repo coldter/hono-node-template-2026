@@ -1,11 +1,9 @@
-import { auditLogsSeed } from "./audit-logs/seed";
 import { userSeed } from "./users/seed";
 
 const seed = async (): Promise<void> => {
   console.info("Starting database seeding...\n");
 
   await userSeed();
-  await auditLogsSeed();
 
   console.info("\nDatabase seeding complete.");
 };
