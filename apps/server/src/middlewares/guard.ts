@@ -155,7 +155,6 @@ export function authorize(
 
   Object.defineProperty(middleware, AUTHZ_GUARD, { value: true });
 
-  // SAFETY: AUTHZ_GUARD brand property was just attached above.
   return middleware as AuthorizationGuard;
 }
 
@@ -167,5 +166,4 @@ Object.defineProperty(publicAccessMiddleware, PUBLIC_ACCESS_GUARD, {
   value: true,
 });
 
-// SAFETY: PUBLIC_ACCESS_GUARD brand property was just attached above.
 export const isPublicAccess = publicAccessMiddleware as PublicAccessGuard;

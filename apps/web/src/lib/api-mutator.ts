@@ -35,25 +35,21 @@ export const customFetch = async <T>(
     response.status === 205 ||
     response.status === 304
   ) {
-    // SAFETY: 204/205/304 responses have no body, matching void/empty Orval return types.
     return undefined as T;
   }
 
   const text = await response.text();
 
   if (!text) {
-    // SAFETY: Empty response bodies correspond to void/empty Orval return types.
     return undefined as T;
   }
 
   const contentType = response.headers.get("content-type") ?? "";
 
   if (contentType.includes("json")) {
-    // SAFETY: Response JSON matches the OpenAPI-generated type T.
     return JSON.parse(text) as T;
   }
 
-  // SAFETY: Non-JSON responses (e.g. text/plain) match the OpenAPI-generated type T.
   return text as T;
 };
 

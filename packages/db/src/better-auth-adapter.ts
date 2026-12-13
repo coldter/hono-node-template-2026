@@ -373,7 +373,6 @@ export const compileWhereClause = (
 
 const normalizeRecord = (value: unknown): Record<string, unknown> => {
   if (typeof value === "object" && value !== null) {
-    // SAFETY: Better Auth adapter factory passes plain field-value records for writes.
     return value as Record<string, unknown>;
   }
 
@@ -464,7 +463,6 @@ const createMysqlCustomAdapter =
             return null;
           }
 
-          // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
           return row as T;
         });
       },
@@ -534,7 +532,6 @@ const createMysqlCustomAdapter =
             throw new Error(`Insert into ${resolved.dbTable} returned no row`);
           }
 
-          // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
           return row as T;
         });
       },
@@ -613,7 +610,6 @@ const createMysqlCustomAdapter =
           params
         );
 
-        // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
         return rows as T[];
       },
 
@@ -641,7 +637,6 @@ const createMysqlCustomAdapter =
 
         const [row] = rows;
 
-        // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
         return (row as T | undefined) ?? null;
       },
 
@@ -718,7 +713,6 @@ const createMysqlCustomAdapter =
 
           const [row] = rows;
 
-          // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
           return (row as T | undefined) ?? null;
         });
       },
@@ -754,7 +748,6 @@ const createMysqlCustomAdapter =
             params
           );
 
-          // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
           return (row as T | undefined) ?? null;
         }
 
@@ -797,7 +790,6 @@ const createMysqlCustomAdapter =
 
           const [row] = rows;
 
-          // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
           return (row as T | undefined) ?? null;
         });
       },

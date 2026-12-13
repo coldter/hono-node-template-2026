@@ -1,6 +1,5 @@
 # syntax=docker/dockerfile:1
 
-# Pinned base images (exact versions + immutable multi-arch digests)
 ARG BUN_IMAGE=oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b
 ARG BUN_SLIM_IMAGE=oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643
 ARG MYSQL_IMAGE=mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
@@ -9,9 +8,6 @@ ARG CADDY_IMAGE=caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099
 
 FROM ${BUN_SLIM_IMAGE} AS bun-glibc
 
-# =============================================================================
-# Server production dependencies (runs in parallel with server-build)
-# =============================================================================
 FROM ${BUN_IMAGE} AS server-prod-deps
 WORKDIR /app
 
@@ -22,11 +18,8 @@ COPY packages/shared/package.json ./packages/shared/
 COPY packages/email/package.json ./packages/email/
 COPY packages/db/package.json ./packages/db/
 
-# 1. Install only server production deps (--ignore-scripts skips root postinstall).
-# 2. Extract standalone Reylo CLI binary for the migrator target.
-# 3. Prune Bun's isolated store to only packages reachable from apps/server/node_modules,
-#    excluding @repo/* (bundled by tsdown), better-auth's optional vitest peer (test-only),
-#    and @reylosql/engine-* (36MB; bundled server imports pure-JS reylo/module only).
+# Prune Bun's isolated store to runtime deps, excluding workspace packages (bundled by tsdown),
+# better-auth's optional vitest peer, and @reylosql/engine-* (server only uses pure-JS reylo/module).
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --production --frozen-lockfile --ignore-scripts --filter=server && \
     cp node_modules/.bun/@reylosql+engine-linux-*-musl*/node_modules/@reylosql/engine-linux-*-musl/bin/reylo /usr/local/bin/reylo && \
@@ -74,9 +67,6 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
       } \
     '
 
-# =============================================================================
-# Server build stage (compiles TS, @repo/* workspaces & Reylo .sql via tsdown)
-# =============================================================================
 # Ephemeral MySQL 8.4 inside the build stage lets Reylo analyze .sql queries
 # against packages/db/reylo/schema.sql with zero external DB or secrets.
 FROM ${MYSQL_IMAGE} AS server-build
@@ -135,9 +125,6 @@ RUN mkdir -p /tmp/mysqldata /tmp/mysqlrun && \
     rm -rf /tmp/mysqldata /tmp/mysqlrun /tmp/mysql.log; \
     exit $status
 
-# =============================================================================
-# Migrator target (standalone Reylo CLI + locked migrations; shares NODE_IMAGE)
-# =============================================================================
 FROM ${NODE_IMAGE} AS migrator
 WORKDIR /app/packages/db
 
@@ -153,9 +140,6 @@ USER node
 ENTRYPOINT ["reylo"]
 CMD ["migrate", "deploy"]
 
-# =============================================================================
-# Server target (Node.js 26 production runtime; prebuilt ESM bundle only)
-# =============================================================================
 FROM ${NODE_IMAGE} AS server
 WORKDIR /app
 
@@ -181,9 +165,6 @@ USER node
 
 CMD ["node", "dist/index.mjs"]
 
-# =============================================================================
-# Web build stage (isolated from server deps; precompresses SPA assets)
-# =============================================================================
 FROM ${BUN_IMAGE} AS web-build
 WORKDIR /app
 
@@ -222,9 +203,6 @@ RUN bun run build && \
       -o -name '*.json' -o -name '*.txt' -o -name '*.xml' -o -name '*.webmanifest' \) -print0 | \
     xargs -0 -r -P "$(nproc)" -I {} sh -c 'gzip -9 -k -f "$1" && zstd -19 -q -f "$1"' _ {}
 
-# =============================================================================
-# Caddy target (serves precompressed web SPA + reverse proxies API services)
-# =============================================================================
 FROM ${CADDY_IMAGE} AS caddy
 
 LABEL org.opencontainers.image.title="app-web" \

@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import type { JSX } from "react";
 
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/modules/ui/button";
+import { Button } from "@/modules/ui/button";
 import { ScrollArea, ScrollBar } from "@/modules/ui/scroll-area";
 import {
   Select,
@@ -61,20 +61,22 @@ export const SidebarNav = ({ className, items, ...props }: SidebarNavProps) => {
           {...props}
         >
           {items.map((item) => (
-            <Link
+            <Button
+              asChild
               className={cn(
-                buttonVariants({ variant: "ghost" }),
                 pathname === item.href
                   ? "bg-muted hover:bg-accent"
                   : "hover:bg-accent hover:underline",
                 "justify-start"
               )}
               key={item.href}
-              to={item.href}
+              variant="ghost"
             >
-              <span className="me-2">{item.icon}</span>
-              {item.title}
-            </Link>
+              <Link to={item.href}>
+                <span className="me-2">{item.icon}</span>
+                {item.title}
+              </Link>
+            </Button>
           ))}
         </nav>
         <ScrollBar orientation="horizontal" />

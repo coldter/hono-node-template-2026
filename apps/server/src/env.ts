@@ -3,7 +3,6 @@ import path from "node:path";
 import { BRAND_DEFAULTS } from "@repo/shared/brand";
 import { z } from "zod";
 
-// Load the single workspace root .env outside tests without overriding process env vars.
 if (process.env.NODE_ENV !== "test") {
   try {
     process.loadEnvFile(path.resolve(import.meta.dirname, "../../../.env"));

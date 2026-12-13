@@ -36,12 +36,9 @@ export const TwoFactorVerifyStep = ({
 
       if (error) {
         toast.error(error.message || "Failed to send verification code");
-        setIsSending(false);
-
-        return;
+      } else {
+        toast.success(`Verification code sent to ${email}`);
       }
-
-      toast.success(`Verification code sent to ${email}`);
     } catch {
       toast.error("Failed to send verification code");
     }
@@ -80,14 +77,11 @@ export const TwoFactorVerifyStep = ({
         toast.error(error.message || "Invalid verification code");
         setCode("");
         inputRef.current?.focus();
-        setIsVerifying(false);
-
-        return;
+      } else {
+        await refreshSession();
+        toast.success("Signed in successfully");
+        onSuccess();
       }
-
-      await refreshSession();
-      toast.success("Signed in successfully");
-      onSuccess();
     } catch {
       toast.error("Verification failed");
       setCode("");

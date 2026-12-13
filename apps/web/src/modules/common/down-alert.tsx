@@ -67,7 +67,7 @@ const activeAlertFor = (
 };
 
 export const DownAlert = () => {
-  const [isOnline, setIsOnline] = useState(onlineManager.isOnline());
+  const [isOnline, setIsOnline] = useState(() => onlineManager.isOnline());
   const { downAlert, setDownAlert } = useAlertStore();
   const [dismissedOffline, setDismissedOffline] = useState(false);
 

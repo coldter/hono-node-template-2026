@@ -24,7 +24,6 @@ const Toaster = ({ ...props }: ToasterProps) => {
         error: <OctagonXIcon className="size-4" />,
         loading: <Loader2Icon className="size-4 animate-spin" />,
       }}
-      // SAFETY: React's CSSProperties has no index signature for CSS custom properties, so the cast supplies only the `--*` variables Sonner reads at runtime.
       style={
         {
           "--normal-bg": "var(--popover)",

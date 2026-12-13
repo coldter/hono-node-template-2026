@@ -24,7 +24,6 @@ export const buildActor = (input: ActorInput): AppActor => ({
 export const isAdmin = (actor: AppActor): boolean =>
   actor.roles.includes(SYSTEM_ROLES.ADMIN.slug);
 
-// Add app permissions here.
 // Untargeted rules take `(actor)` and targeted rules take `(actor, target)`.
 export const POLICIES = {
   "account:read": (_actor: AppActor) => true,

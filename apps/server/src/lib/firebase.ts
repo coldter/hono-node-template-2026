@@ -56,8 +56,11 @@ class FirebasePushProvider implements PushProvider {
       return this.messagingInstance;
     }
 
-    const { initializeApp, cert, getApps } = await import("firebase-admin/app");
-    const { getMessaging } = await import("firebase-admin/messaging");
+    const [{ initializeApp, cert, getApps }, { getMessaging }] =
+      await Promise.all([
+        import("firebase-admin/app"),
+        import("firebase-admin/messaging"),
+      ]);
 
     if (getApps().length === 0) {
       const serviceAccountKeyBase64 = env.FIREBASE_SERVICE_ACCOUNT_KEY_BASE64;

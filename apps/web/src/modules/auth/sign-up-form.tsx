@@ -34,15 +34,12 @@ export const SignUpForm = ({ onVerificationRequired }: SignUpFormProps) => {
 
       if (result.error) {
         toast.error(result.error.message ?? "Sign up failed");
-        setIsLoading(false);
-
-        return;
+      } else {
+        toast.success(
+          "Account created. Check your email for a verification code."
+        );
+        onVerificationRequired(email, password);
       }
-
-      toast.success(
-        "Account created. Check your email for a verification code."
-      );
-      onVerificationRequired(email, password);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Sign up failed";
       toast.error(message);

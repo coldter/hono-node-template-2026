@@ -46,25 +46,17 @@ export const SignInForm = ({
       if (result.error) {
         toast.error(result.error.message ?? "Sign in failed");
         setPassword("");
-        setIsLoading(false);
-
-        return;
-      }
-
-      if (
+      } else if (
         result.data &&
         "twoFactorRedirect" in result.data &&
         result.data.twoFactorRedirect
       ) {
         onTwoFactorRequired?.(email);
-        setIsLoading(false);
-
-        return;
+      } else {
+        await refreshSession();
+        toast.success("Signed in successfully");
+        onSuccess?.();
       }
-
-      await refreshSession();
-      toast.success("Signed in successfully");
-      onSuccess?.();
     } catch (error) {
       const message = error instanceof Error ? error.message : "Sign in failed";
       toast.error(message);

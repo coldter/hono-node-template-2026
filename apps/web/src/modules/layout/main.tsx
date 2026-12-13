@@ -6,13 +6,7 @@ type MainProps = React.HTMLAttributes<HTMLElement> & {
   ref?: React.Ref<HTMLElement>;
 };
 
-export const Main = ({
-  fixed,
-  className,
-  fluid,
-  id = "content",
-  ...props
-}: MainProps) => (
+export const Main = ({ fixed, className, fluid, ...props }: MainProps) => (
   <main
     className={cn(
       "px-4 py-6 sm:px-6",
@@ -22,7 +16,7 @@ export const Main = ({
       className
     )}
     data-layout={fixed ? "fixed" : "auto"}
-    id={id}
+    id="content"
     {...props}
   />
 );

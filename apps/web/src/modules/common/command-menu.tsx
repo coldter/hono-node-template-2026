@@ -69,11 +69,11 @@ export const CommandMenu = () => {
           <CommandEmpty>No results found.</CommandEmpty>
           {visibleGroups.map((group) => (
             <CommandGroup heading={group.title} key={group.title}>
-              {group.items.map((navItem, i) => {
+              {group.items.map((navItem) => {
                 if (navItem.url) {
                   return (
                     <CommandItem
-                      key={`${navItem.url}-${i}`}
+                      key={`${group.title}-${navItem.url}-${navItem.title}`}
                       onSelect={() => {
                         runCommand(() => navigate({ to: navItem.url }));
                       }}
@@ -87,9 +87,9 @@ export const CommandMenu = () => {
                   );
                 }
 
-                return navItem.items?.map((subItem, j) => (
+                return navItem.items?.map((subItem) => (
                   <CommandItem
-                    key={`${navItem.title}-${subItem.url}-${j}`}
+                    key={`${group.title}-${navItem.title}-${subItem.url}`}
                     onSelect={() => {
                       runCommand(() => navigate({ to: subItem.url }));
                     }}

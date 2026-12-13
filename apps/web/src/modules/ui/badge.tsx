@@ -57,7 +57,6 @@ const badgeVariants = cva(
         lg: "h-5.5 min-w-5.5 gap-1 px-1.5 py-0.5 text-xs",
         xl: "h-6 min-w-6 gap-1.5 px-2 py-0.75 text-sm",
       },
-      /** `default`: active style radius. `full`: pill radius. */
       radius: {
         default: "rounded-sm",
         full: "rounded-full",
@@ -95,4 +94,4 @@ const Badge = ({
   );
 };
 
-export { Badge, badgeVariants, type BadgeProps };
+export { Badge, type BadgeProps };

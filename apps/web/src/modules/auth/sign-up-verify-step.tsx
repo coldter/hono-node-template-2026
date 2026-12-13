@@ -57,24 +57,18 @@ export const SignUpVerifyStep = ({
         toast.error(verifyResult.error.message ?? "Verification failed");
         setOtp("");
         inputRef.current?.focus();
-        setIsLoading(false);
+      } else {
+        const signInResult = await authClient.signIn.email({ email, password });
 
-        return;
+        if (signInResult.error) {
+          toast.success("Email verified. Please sign in.");
+          (onSignInFallback ?? onBack)();
+        } else {
+          await refreshSession();
+          toast.success("Welcome!");
+          onSuccess();
+        }
       }
-
-      const signInResult = await authClient.signIn.email({ email, password });
-
-      if (signInResult.error) {
-        toast.success("Email verified. Please sign in.");
-        (onSignInFallback ?? onBack)();
-        setIsLoading(false);
-
-        return;
-      }
-
-      await refreshSession();
-      toast.success("Welcome!");
-      onSuccess();
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Verification failed";
@@ -97,12 +91,9 @@ export const SignUpVerifyStep = ({
 
       if (error) {
         toast.error(error.message ?? "Failed to send verification code");
-        setIsSending(false);
-
-        return;
+      } else {
+        toast.success(`Verification code sent to ${email}`);
       }
-
-      toast.success(`Verification code sent to ${email}`);
     } catch {
       toast.error("Failed to send verification code");
     }
