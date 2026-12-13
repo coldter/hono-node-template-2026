@@ -1,4 +1,4 @@
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 
 import { env } from "@/env";
 import type { Env } from "@/lib/context";
@@ -9,7 +9,7 @@ const AUTH_ROUTE_PREFIX = `${env.BASE_PATH || ""}/api/auth`;
 const isAuthRoute = (path: string): boolean =>
   path === AUTH_ROUTE_PREFIX || path.startsWith(`${AUTH_ROUTE_PREFIX}/`);
 
-export const authContextMiddleware = createMiddleware<Env>(async (c, next) => {
+export const authContextMiddleware = defineMiddleware<Env>(async (c, next) => {
   if (isAuthRoute(c.req.path)) {
     return next();
   }

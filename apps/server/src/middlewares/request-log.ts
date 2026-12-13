@@ -1,5 +1,6 @@
 import type { Context } from "hono";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
+import { routePath } from "hono/route";
 
 import { env } from "@/env";
 import type { Env } from "@/lib/context";
@@ -40,12 +41,12 @@ const recordCompletedRequest = (c: Context<Env>, startedAt: number): void => {
     method: c.req.method,
     path: c.req.path,
     request_id: c.get("requestId") ?? null,
-    route: c.req.routePath,
+    route: routePath(c, -1),
     status,
   });
 };
 
-export const requestLogMiddleware = createMiddleware<Env>((c, next) => {
+export const requestLogMiddleware = defineMiddleware<Env>((c, next) => {
   const startedAt = performance.now();
 
   return next().then(() => recordCompletedRequest(c, startedAt));

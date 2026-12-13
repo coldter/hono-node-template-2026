@@ -12,18 +12,18 @@
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",
-    "@react-email/render": "^2.3.1",
+    "@react-email/render": "^2.3.2",
     "@repo/shared": "workspace:*",
-    "nodemailer": "^10.6.4",
+    "nodemailer": "^10.6.7",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@react-email/ui": "6.11.19",
-    "@types/node": "^26.6.11",
+    "@react-email/ui": "6.11.20",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-email": "^6.11.19",
+    "react-email": "^6.11.20",
     "typescript": "^7.1.1-rc"
   },
   "peerDependencies": {

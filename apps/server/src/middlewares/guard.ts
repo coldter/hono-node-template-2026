@@ -8,7 +8,7 @@ import type {
   PermissionTarget,
 } from "@repo/shared/authorization";
 import type { Context, MiddlewareHandler } from "hono";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { HTTPException } from "hono/http-exception";
 
 import type { Env } from "@/lib/context";
@@ -105,7 +105,7 @@ export function authorize(
   permission: AppPermission,
   loadTarget?: TargetLoader<unknown>
 ): AuthorizationGuard {
-  const middleware: MiddlewareHandler<Env> = createMiddleware<Env>(
+  const middleware: MiddlewareHandler<Env> = defineMiddleware<Env>(
     async (c, next) => {
       const actor = resolveActor(c);
 
@@ -159,7 +159,7 @@ export function authorize(
   return middleware as AuthorizationGuard;
 }
 
-const publicAccessMiddleware: MiddlewareHandler<Env> = createMiddleware<Env>(
+const publicAccessMiddleware: MiddlewareHandler<Env> = defineMiddleware<Env>(
   (_, next): Promise<void> => next()
 );
 

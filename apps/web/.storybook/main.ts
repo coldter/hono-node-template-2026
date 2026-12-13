@@ -11,9 +11,6 @@ const config: StorybookConfig = {
     options: {},
   },
   stories: ["../src/**/*.mdx", "../src/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
-  typescript: {
-    reactDocgen: "react-docgen",
-  },
 };
 
 export default config;

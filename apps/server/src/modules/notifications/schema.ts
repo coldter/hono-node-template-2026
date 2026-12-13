@@ -48,10 +48,7 @@ export const listNotificationsQuerySchema = z
 
 const notificationSummarySchema = z.object({
   body: z.string().openapi({ description: "Notification body text" }),
-  createdAt: z
-    .string()
-    .datetime()
-    .openapi({ description: "Created timestamp" }),
+  createdAt: z.iso.datetime().openapi({ description: "Created timestamp" }),
   data: z
     .record(z.string(), z.unknown())
     .nullable()
@@ -60,8 +57,7 @@ const notificationSummarySchema = z.object({
   isRead: z
     .boolean()
     .openapi({ description: "Whether the notification is read" }),
-  readAt: z
-    .string()
+  readAt: z.iso
     .datetime()
     .nullable()
     .openapi({ description: "When the notification was read" }),
@@ -96,16 +92,12 @@ export const markReadResponseSchema = z.object({
 });
 
 const pushTokenSummarySchema = z.object({
-  createdAt: z
-    .string()
-    .datetime()
-    .openapi({ description: "Created timestamp" }),
+  createdAt: z.iso.datetime().openapi({ description: "Created timestamp" }),
   deviceId: z.string().nullable().openapi({ description: "Device identifier" }),
   deviceName: z.string().nullable().openapi({ description: "Device name" }),
   id: z.string().openapi({ description: "Push token ID" }),
   isActive: z.boolean().openapi({ description: "Whether token is active" }),
-  lastUsedAt: z
-    .string()
+  lastUsedAt: z.iso
     .datetime()
     .nullable()
     .openapi({ description: "Last time token was used" }),

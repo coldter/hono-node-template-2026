@@ -23,6 +23,9 @@ const preview: Preview = {
       },
     }),
   ],
+  initialGlobals: {
+    backgrounds: { value: "app" },
+  },
   parameters: {
     a11y: {
       config: {
@@ -33,12 +36,11 @@ const preview: Preview = {
       },
     },
     backgrounds: {
-      default: "app",
-      values: [
-        { name: "app", value: "var(--background)" },
-        { name: "white", value: "#ffffff" },
-        { name: "dark", value: "#0a0a0a" },
-      ],
+      options: {
+        app: { name: "app", value: "var(--background)" },
+        dark: { name: "dark", value: "#0a0a0a" },
+        white: { name: "white", value: "#ffffff" },
+      },
     },
     controls: {
       matchers: {

@@ -1,7 +1,7 @@
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { ChevronLeft, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
@@ -58,7 +58,7 @@ export const TwoFactorVerifyStep = ({
     }
   }, [sendOtp]);
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const trimmed = code.trim();

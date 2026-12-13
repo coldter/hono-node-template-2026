@@ -41,7 +41,7 @@ export const Header = ({
       className={cn(
         "z-50 h-16",
         fixed && "header-fixed peer/header sticky top-0 w-[inherit]",
-        offset > 10 && fixed ? "shadow" : "shadow-none",
+        offset > 10 && fixed ? "shadow-sm" : "shadow-none",
         className
       )}
       {...props}

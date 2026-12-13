@@ -1,7 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 const myAccountProfileSchema = z.object({
-  createdAt: z.string().datetime().openapi({
+  createdAt: z.iso.datetime().openapi({
     description: "Account creation timestamp",
   }),
   email: z.email().openapi({
@@ -22,7 +22,7 @@ const myAccountProfileSchema = z.object({
     description: "User display name",
     example: "John Doe",
   }),
-  updatedAt: z.string().datetime().openapi({
+  updatedAt: z.iso.datetime().openapi({
     description: "Last profile update timestamp",
   }),
 });
