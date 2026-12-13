@@ -1,11 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import {
   createRootRouteWithContext,
   HeadContent,
   Outlet,
 } from "@tanstack/react-router";
-import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
+import { lazy, Suspense } from "react";
 
 import { ThemeProvider } from "@/context/theme-provider";
 import type { Session } from "@/lib/auth-client";
@@ -26,6 +25,25 @@ interface RouterAppContext {
 
 initErrorReporting();
 
+const Devtools = import.meta.env.DEV
+  ? lazy(async () => {
+      const [{ ReactQueryDevtools }, { TanStackRouterDevtools }] =
+        await Promise.all([
+          import("@tanstack/react-query-devtools"),
+          import("@tanstack/react-router-devtools"),
+        ]);
+
+      return {
+        default: () => (
+          <>
+            <ReactQueryDevtools initialIsOpen={false} />
+            <TanStackRouterDevtools position="bottom-left" />
+          </>
+        ),
+      };
+    })
+  : () => null;
+
 const RootComponent = () => (
   <>
     <HeadContent />
@@ -38,8 +56,9 @@ const RootComponent = () => (
         <DownAlert />
       </TooltipProvider>
     </ThemeProvider>
-    <ReactQueryDevtools initialIsOpen={false} />
-    <TanStackRouterDevtools position="bottom-left" />
+    <Suspense fallback={null}>
+      <Devtools />
+    </Suspense>
   </>
 );
 

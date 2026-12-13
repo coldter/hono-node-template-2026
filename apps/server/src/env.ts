@@ -1,15 +1,20 @@
 import path from "node:path";
 
 import { BRAND_DEFAULTS } from "@repo/shared/brand";
-import dotenv from "dotenv";
 import { z } from "zod";
 
 // Load the single workspace root .env outside tests without overriding process env vars.
 if (process.env.NODE_ENV !== "test") {
-  dotenv.config({
-    path: path.resolve(import.meta.dirname, "../../../.env"),
-    quiet: true,
-  });
+  try {
+    process.loadEnvFile(path.resolve(import.meta.dirname, "../../../.env"));
+  } catch (error) {
+    const isMissing =
+      error instanceof Error && "code" in error && error.code === "ENOENT";
+
+    if (!isMissing) {
+      throw error;
+    }
+  }
 }
 
 const booleanEnv = (defaultValue: "true" | "false") =>
