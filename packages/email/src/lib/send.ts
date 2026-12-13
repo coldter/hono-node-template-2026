@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { render } from "@react-email/render";
+import { render, toPlainText } from "@react-email/render";
 import type { ReactElement } from "react";
 
 import { createTransport } from "../transports";
@@ -25,19 +25,24 @@ const transportKey = (config: EmailConfig): string => {
   }
 
   if (config.smtp) {
-    const passHash = createHash("sha256")
-      .update(config.smtp.auth.pass)
-      .digest("hex");
+    const passHash = config.smtp.auth?.pass
+      ? createHash("sha256").update(config.smtp.auth.pass).digest("hex")
+      : "";
 
-    return `nodemailer:${config.smtp.host}:${config.smtp.port}:${String(config.smtp.secure)}:${config.smtp.auth.user}:${passHash}`;
+    return `nodemailer:${config.smtp.host}:${config.smtp.port}:${String(config.smtp.secure)}:${config.smtp.auth?.user ?? ""}:${passHash}`;
   }
 
   return "fallback";
 };
 
+export interface EmailSender {
+  <T>(params: SendEmailParams<T>): Promise<{ messageId?: string }>;
+  close: () => void;
+}
+
 export const createEmailSender = (
   createEmailTransport: CreateEmailTransport = createTransport
-) => {
+): EmailSender => {
   let cachedTransport: EmailTransport | undefined;
   let cachedTransportKey: string | undefined;
 
@@ -56,14 +61,14 @@ export const createEmailSender = (
     return transport;
   };
 
-  return async function sendEmail<T>(
+  const sendEmail = async <T>(
     params: SendEmailParams<T>
-  ): Promise<{ messageId?: string }> {
+  ): Promise<{ messageId?: string }> => {
     const config = getEmailConfig();
     const transport = getTransport(config);
     const reactElement = params.template(params.props);
     const html = await render(reactElement);
-    const text = await render(reactElement, { plainText: true });
+    const text = toPlainText(html);
 
     const result = await transport.send({
       ...params.options,
@@ -83,6 +88,18 @@ export const createEmailSender = (
 
     return { messageId: result.messageId };
   };
+
+  sendEmail.close = () => {
+    cachedTransport?.close();
+    cachedTransport = undefined;
+    cachedTransportKey = undefined;
+  };
+
+  return sendEmail;
 };
 
 export const sendEmail = createEmailSender();
+
+export const closeEmailTransport = (): void => {
+  sendEmail.close();
+};

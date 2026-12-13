@@ -36,11 +36,18 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
       const fs = require("node:fs"), path = require("node:path"); \
       const bunDir = "/app/node_modules/.bun"; \
       const keep = new Set(), queue = []; \
-      const scan = (dir, skip) => { \
+      const pkgJson = JSON.parse(fs.readFileSync("/app/apps/server/package.json", "utf8")); \
+      const workspaceDeps = new Set( \
+        Object.entries(pkgJson.dependencies ?? {}) \
+          .filter(([, version]) => typeof version === "string" && version.startsWith("workspace:")) \
+          .map(([name]) => name) \
+      ); \
+      const scan = (dir, skip, prefix = "") => { \
         let entries; \
         try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; } \
         for (const e of entries) { \
-          if (e.name === ".bin" || skip.has(e.name)) continue; \
+          const pkgName = prefix ? `${prefix}/${e.name}` : e.name; \
+          if (e.name === ".bin" || skip.has(e.name) || skip.has(pkgName)) continue; \
           const full = path.join(dir, e.name); \
           if (e.isSymbolicLink()) { \
             const rel = path.relative(bunDir, path.resolve(dir, fs.readlinkSync(full))); \
@@ -49,11 +56,11 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
               if (pkg && !keep.has(pkg)) { keep.add(pkg); queue.push(pkg); } \
             } \
           } else if (e.isDirectory() && e.name.startsWith("@")) { \
-            scan(full, skip); \
+            scan(full, skip, e.name); \
           } \
         } \
       }; \
-      scan("/app/apps/server/node_modules", new Set(["@repo"])); \
+      scan("/app/apps/server/node_modules", workspaceDeps); \
       while (queue.length) { \
         const cur = queue.shift(); \
         const skip = new Set(["vitest"]); \
@@ -63,7 +70,9 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
       for (const entry of fs.readdirSync(bunDir)) { \
         if (!keep.has(entry)) fs.rmSync(path.join(bunDir, entry), { force: true, recursive: true }); \
       } \
-      fs.rmSync("/app/apps/server/node_modules/@repo", { force: true, recursive: true }); \
+      for (const dep of workspaceDeps) { \
+        fs.rmSync(path.join("/app/apps/server/node_modules", dep), { force: true, recursive: true }); \
+      } \
     '
 
 # =============================================================================
@@ -120,6 +129,10 @@ RUN mkdir -p /tmp/mysqldata /tmp/mysqlrun && \
       (cd apps/server && bun run build) \
     ); \
     status=$?; \
+    if [ "$status" -ne 0 ] && [ -f /tmp/mysql.log ]; then \
+      echo "--- Ephemeral MySQL log ---" >&2; \
+      cat /tmp/mysql.log >&2; \
+    fi; \
     mysqladmin --socket=/tmp/mysqlrun/mysqld.sock -u root shutdown >/dev/null 2>&1 || kill "$MYSQL_PID" 2>/dev/null || true; \
     wait "$MYSQL_PID" 2>/dev/null || true; \
     rm -rf /tmp/mysqldata /tmp/mysqlrun /tmp/mysql.log; \
@@ -223,7 +236,7 @@ LABEL org.opencontainers.image.title="app-web" \
       org.opencontainers.image.description="Application web frontend"
 
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
-RUN API_DOMAIN=api.example.com APP_DOMAIN=app.example.com MAIL_DOMAIN=mail.example.com \
+RUN API_DOMAIN=api.example.com APP_DOMAIN=app.example.com \
     caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
 
 COPY --from=web-build /app/apps/web/dist /srv/web

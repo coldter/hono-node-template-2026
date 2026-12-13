@@ -1,5 +1,4 @@
 import { Check, Monitor, Moon, Sun } from "lucide-react";
-import { useEffect } from "react";
 
 import { useTheme } from "@/context/theme-provider";
 import { cn } from "@/lib/utils";
@@ -13,15 +12,6 @@ import {
 
 export const ThemeSwitch = () => {
   const { theme, setTheme } = useTheme();
-
-  useEffect(() => {
-    const themeColor = theme === "dark" ? "#020817" : "#fff";
-    const metaThemeColor = document.querySelector("meta[name='theme-color']");
-
-    if (metaThemeColor) {
-      metaThemeColor.setAttribute("content", themeColor);
-    }
-  }, [theme]);
 
   return (
     <DropdownMenu modal={false}>
@@ -44,9 +34,6 @@ export const ThemeSwitch = () => {
         <DropdownMenuItem onClick={() => setTheme("dark")}>
           <Moon size={14} />
           <span>Dark</span>
-          <span className="text-muted-foreground/60 ml-1 text-[10px] font-medium uppercase">
-            (Beta)
-          </span>
           <Check
             className={cn("ms-auto", theme !== "dark" && "hidden")}
             size={14}

@@ -16,7 +16,10 @@ const sendConsoleEmail = (
     `To: ${Array.isArray(options.to) ? options.to.join(", ") : options.to}`
   );
   console.log(`Subject: ${options.subject}`);
-  console.log(`From: ${options.from?.name} <${options.from?.address}>`);
+
+  if (options.from) {
+    console.log(`From: ${options.from.name} <${options.from.address}>`);
+  }
 
   if (options.replyTo) {
     console.log(`Reply-To: ${options.replyTo}`);
@@ -25,6 +28,12 @@ const sendConsoleEmail = (
   if (options.cc) {
     console.log(
       `Cc: ${Array.isArray(options.cc) ? options.cc.join(", ") : options.cc}`
+    );
+  }
+
+  if (options.bcc) {
+    console.log(
+      `Bcc: ${Array.isArray(options.bcc) ? options.bcc.join(", ") : options.bcc}`
     );
   }
 

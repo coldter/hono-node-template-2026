@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck, ShieldOff } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -9,7 +9,6 @@ import { Badge } from "@/modules/ui/badge";
 import { Button } from "@/modules/ui/button";
 import { Label } from "@/modules/ui/label";
 import { sessionQueryOptions } from "@/query/session-query";
-import { useUserStore } from "@/store/user";
 
 type ConfirmAction = "enable" | "disable" | null;
 
@@ -25,10 +24,9 @@ const getConfirmButtonLabel = (
 };
 
 export const TwoFactorSection = () => {
-  const user = useUserStore((s) => s.user);
-  const updateUser = useUserStore((s) => s.updateUser);
+  const { data: session } = useQuery(sessionQueryOptions);
   const queryClient = useQueryClient();
-  const isEnabled = user?.twoFactorEnabled ?? false;
+  const isEnabled = session?.user?.twoFactorEnabled ?? false;
 
   const [isLoading, setIsLoading] = useState(false);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
@@ -56,7 +54,6 @@ export const TwoFactorSection = () => {
       if (error) {
         toast.error(error.message || "Failed to enable 2FA");
       } else {
-        updateUser({ twoFactorEnabled: true });
         await queryClient.invalidateQueries({
           queryKey: sessionQueryOptions.queryKey,
         });
@@ -87,7 +84,6 @@ export const TwoFactorSection = () => {
       if (error) {
         toast.error(error.message || "Failed to disable 2FA");
       } else {
-        updateUser({ twoFactorEnabled: false });
         await queryClient.invalidateQueries({
           queryKey: sessionQueryOptions.queryKey,
         });

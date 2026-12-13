@@ -1,6 +1,5 @@
 import { parseUtcTimestamp, toMysqlUtcDatetime } from "@repo/db/client";
 import {
-  getUserIdByEmail,
   getUserSecurityByEmail,
   recordFailedLogin,
   resetLoginFailuresByEmail,
@@ -11,7 +10,7 @@ import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { z } from "zod";
 
-import { db } from "@/db";
+import { db, withTransaction } from "@/db";
 
 import {
   calculateLockoutExpiry,
@@ -19,15 +18,13 @@ import {
   LOCKOUT_CONFIG,
 } from "../constants";
 
-type UserEmail = string;
-
 const hookBodySchema = z.object({ email: z.string() });
 
 interface HookCtxWithBody {
   body?: unknown;
 }
 
-const extractEmailFromHookBody = (ctx: HookCtxWithBody): UserEmail | null => {
+const extractEmailFromHookBody = (ctx: HookCtxWithBody): string | null => {
   const parsed = hookBodySchema.safeParse(ctx.body);
 
   return parsed.success ? parsed.data.email.trim().toLowerCase() : null;
@@ -81,27 +78,29 @@ export const loginSecurityPlugin = () =>
               return;
             }
 
-            const user = await getUserSecurityByEmail.run(db, { email });
+            const updated = await withTransaction(db, async (tx) => {
+              const user = await getUserSecurityByEmail.run(tx, { email });
 
-            if (!user) {
+              if (!user) {
+                return null;
+              }
+
+              await recordFailedLogin.run(tx, {
+                id: user.id,
+                locked_until: toMysqlUtcDatetime(calculateLockoutExpiry()),
+                max_attempts: LOCKOUT_CONFIG.maxFailedAttempts,
+              });
+
+              return getUserSecurityByEmail.run(tx, { email });
+            });
+
+            if (!updated) {
               return;
             }
 
-            const newFailedAttempts = user.failedLoginAttempts + 1;
-
-            const shouldLock =
-              newFailedAttempts >= LOCKOUT_CONFIG.maxFailedAttempts;
-
-            await recordFailedLogin.run(db, {
-              failed_login_attempts: newFailedAttempts,
-              id: user.id,
-              locked_until: shouldLock
-                ? toMysqlUtcDatetime(calculateLockoutExpiry())
-                : null,
-              status: shouldLock ? "locked" : null,
-            });
-
-            if (shouldLock) {
+            if (
+              updated.failedLoginAttempts >= LOCKOUT_CONFIG.maxFailedAttempts
+            ) {
               throw new APIError("TOO_MANY_REQUESTS", {
                 code: AUTH_ERROR_CODES.ACCOUNT_LOCKED,
                 message: `Account locked after ${LOCKOUT_CONFIG.maxFailedAttempts} failed attempts. Try again in ${LOCKOUT_CONFIG.lockoutDurationMinutes} minutes.`,
@@ -109,7 +108,7 @@ export const loginSecurityPlugin = () =>
             }
 
             const remainingAttempts =
-              LOCKOUT_CONFIG.maxFailedAttempts - newFailedAttempts;
+              LOCKOUT_CONFIG.maxFailedAttempts - updated.failedLoginAttempts;
 
             throw new APIError("UNAUTHORIZED", {
               code: AUTH_ERROR_CODES.INVALID_CREDENTIALS,
@@ -119,27 +118,32 @@ export const loginSecurityPlugin = () =>
           }),
           matcher: (context) => context.path === "/sign-in/email",
         },
-      ],
-      before: [
         {
           handler: createAuthMiddleware(async (ctx) => {
+            if (ctx.context.returned instanceof APIError) {
+              return;
+            }
+
             const email = extractEmailFromHookBody(ctx);
 
             if (!email) {
               return;
             }
 
-            const existingUser = await getUserIdByEmail.run(db, { email });
+            const user = await getUserSecurityByEmail.run(db, { email });
 
-            if (existingUser) {
-              throw new APIError("BAD_REQUEST", {
-                message:
-                  "A user with this email already exists. Please sign in instead.",
-              });
+            if (!user) {
+              return;
             }
+
+            await (user.status === "locked"
+              ? unlockUser.run(db, { id: user.id })
+              : resetLoginFailuresByEmail.run(db, { email }));
           }),
-          matcher: (context) => context.path === "/sign-up/email",
+          matcher: (context) => context.path === "/email-otp/reset-password",
         },
+      ],
+      before: [
         {
           handler: createAuthMiddleware(async (ctx) => {
             const email = extractEmailFromHookBody(ctx);

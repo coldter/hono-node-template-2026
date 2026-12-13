@@ -3,7 +3,7 @@ import type { AuthorizationGuard } from "@repo/authorization/hono";
 import type { MiddlewareHandler } from "hono";
 
 import type { Env } from "@/lib/context";
-import type { PublicAccessGuard } from "@/middlewares/guard/is-public-access";
+import type { PublicAccessGuard } from "@/middlewares/guard";
 
 type RouteGuard = AuthorizationGuard<Env> | PublicAccessGuard;
 

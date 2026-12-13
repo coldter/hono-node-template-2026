@@ -1,11 +1,14 @@
-import { authorize } from "@/auth/middleware";
+import type { UserTarget } from "@repo/shared/authorization";
+import type { Context } from "hono";
+
 import {
   commonErrorResponses,
   successResponseSchema,
 } from "@/lib/common-response";
+import type { Env } from "@/lib/context";
 import { createRouteConfig } from "@/lib/route-config";
+import { authorize } from "@/middlewares/guard";
 
-import { loadCurrentUserTarget, loadUserTarget } from "./auth-loader";
 import {
   createUserBodySchema,
   deactivateUserBodySchema,
@@ -18,6 +21,18 @@ import {
   userParamsSchema,
   userResponseSchema,
 } from "./schema";
+
+const loadCurrentUserTarget = (c: Context<Env>): UserTarget | null => {
+  const currentUser = c.get("user");
+
+  return currentUser ? { id: currentUser.id } : null;
+};
+
+const loadUserTarget = (c: Context<Env>): UserTarget | null => {
+  const userId = c.req.param("userId");
+
+  return userId ? { id: userId } : null;
+};
 
 const usersRoutes = {
   activateUser: createRouteConfig({
@@ -117,6 +132,7 @@ const usersRoutes = {
     summary: "Get user by ID",
     tags: ["users"],
   }),
+
   listUsers: createRouteConfig({
     description: "Returns a paginated list of users with optional filters",
     guard: authorize("user:list"),

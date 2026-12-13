@@ -16,7 +16,6 @@ export const Logo = ({
     className={cn("size-6", className)}
     fill="none"
     height="24"
-    id="app-logo"
     stroke="currentColor"
     strokeLinecap="round"
     strokeLinejoin="round"

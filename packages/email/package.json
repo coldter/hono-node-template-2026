@@ -1,6 +1,6 @@
 {
   "name": "@repo/email",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -9,7 +9,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "dev": "email dev --dir ./src/templates --port 3003",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",

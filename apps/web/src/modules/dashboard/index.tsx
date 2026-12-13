@@ -1,9 +1,18 @@
-import { ProfileDropdown } from "@/modules/common/profile-dropdown";
-import { Search } from "@/modules/common/search";
-import { ThemeSwitch } from "@/modules/common/theme-switch";
-import { Header } from "@/modules/layout/header";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  Bell,
+  FileText,
+  Settings,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+
+import { getMyAccount } from "@/api.gen/sdk.gen";
+import { Authorized } from "@/components/authorized";
 import { Main } from "@/modules/layout/main";
-import { TopNav } from "@/modules/layout/top-nav";
+import { Badge } from "@/modules/ui/badge";
 import { Button } from "@/modules/ui/button";
 import {
   Card,
@@ -12,104 +21,139 @@ import {
   CardHeader,
   CardTitle,
 } from "@/modules/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/modules/ui/tabs";
+import { Skeleton } from "@/modules/ui/skeleton";
+import { sessionQueryOptions } from "@/query/session-query";
 
-import { Analytics } from "./components/analytics";
-import { Overview } from "./components/overview";
-import { RecentSales } from "./components/recent-sales";
+export const Dashboard = () => {
+  const { data: session } = useQuery(sessionQueryOptions);
 
-const topNav = [
-  {
-    disabled: false,
-    href: "dashboard/overview",
-    isActive: true,
-    title: "Overview",
-  },
-  {
-    disabled: true,
-    href: "dashboard/customers",
-    isActive: false,
-    title: "Customers",
-  },
-  {
-    disabled: true,
-    href: "dashboard/products",
-    isActive: false,
-    title: "Products",
-  },
-  {
-    disabled: true,
-    href: "dashboard/settings",
-    isActive: false,
-    title: "Settings",
-  },
-];
+  const { data: account, isLoading } = useQuery({
+    queryFn: ({ signal }) => getMyAccount({ signal }),
+    queryKey: ["account", "me"] as const,
+  });
 
-export const Dashboard = () => (
-  <>
-    {/* ===== Top Heading ===== */}
-    <Header>
-      <TopNav links={topNav} />
-      <div className="ms-auto flex items-center space-x-4">
-        <Search />
-        <ThemeSwitch />
-        <ProfileDropdown />
+  const user = session?.user;
+  const unreadCount = account?.notifications.unreadCount ?? 0;
+
+  return (
+    <Main className="space-y-6">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold tracking-tight">
+          Welcome back{user?.name ? `, ${user.name}` : ""}
+        </h1>
+        <p className="text-muted-foreground text-sm">
+          Here is a quick overview of your account and available tools.
+        </p>
       </div>
-    </Header>
 
-    {/* ===== Main ===== */}
-    <Main>
-      <div className="mb-2 flex items-center justify-between space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <div className="flex items-center space-x-2">
-          <Button>Download</Button>
-        </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Account</CardTitle>
+            <ShieldCheck className="text-muted-foreground size-4" />
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {isLoading ? (
+              <Skeleton className="h-6 w-32" />
+            ) : (
+              <div className="text-lg font-semibold">
+                {account?.profile.name ?? user?.name ?? "User"}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={user?.emailVerified ? "secondary" : "outline"}>
+                {user?.emailVerified ? "Email verified" : "Email unverified"}
+              </Badge>
+              <Badge variant={user?.twoFactorEnabled ? "default" : "outline"}>
+                {user?.twoFactorEnabled ? "2FA enabled" : "2FA off"}
+              </Badge>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Notifications</CardTitle>
+            <Bell className="text-muted-foreground size-4" />
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {isLoading ? (
+              <Skeleton className="h-7 w-16" />
+            ) : (
+              <div className="text-2xl font-bold">{unreadCount}</div>
+            )}
+            <p className="text-muted-foreground text-xs">
+              Unread push notifications
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Settings</CardTitle>
+            <Settings className="text-muted-foreground size-4" />
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-muted-foreground text-xs">
+              Update your profile, password, theme, and notification channels.
+            </p>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/settings">
+                Open settings
+                <ArrowRight className="ms-1 size-3.5" />
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
-      <Tabs
-        className="space-y-4"
-        defaultValue="overview"
-        orientation="vertical"
-      >
-        <div className="w-full overflow-x-auto pb-2">
-          <TabsList>
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="analytics">Analytics</TabsTrigger>
-            <TabsTrigger disabled value="reports">
-              Reports
-            </TabsTrigger>
-            <TabsTrigger disabled value="notifications">
-              Notifications
-            </TabsTrigger>
-          </TabsList>
-        </div>
-        <TabsContent className="space-y-4" value="overview">
-          {/* Add your dashboard metrics here */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-7">
-            <Card className="col-span-1 lg:col-span-4">
-              <CardHeader>
-                <CardTitle>Overview</CardTitle>
-              </CardHeader>
-              <CardContent className="ps-2">
-                <Overview />
-              </CardContent>
-            </Card>
-            <Card className="col-span-1 lg:col-span-3">
-              <CardHeader>
-                <CardTitle>Recent Activity</CardTitle>
-                <CardDescription>
-                  Recent activity in your application.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <RecentSales />
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-        <TabsContent className="space-y-4" value="analytics">
-          <Analytics />
-        </TabsContent>
-      </Tabs>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Authorized permission="user:list">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Users className="size-4" />
+                User Management
+              </CardTitle>
+              <CardDescription>
+                Create users, manage role assignments, and handle account
+                lockouts or deactivations.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild size="sm">
+                <Link to="/users">
+                  Manage users
+                  <ArrowRight className="ms-1 size-3.5" />
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </Authorized>
+
+        <Authorized permission="audit-log:list">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <FileText className="size-4" />
+                Audit Logs
+              </CardTitle>
+              <CardDescription>
+                Inspect authentication, user lifecycle, and role change events
+                across the platform.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/audit-logs">
+                  View audit logs
+                  <ArrowRight className="ms-1 size-3.5" />
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </Authorized>
+      </div>
     </Main>
-  </>
-);
+  );
+};

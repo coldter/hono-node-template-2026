@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 
 import { handleGlobalError, handleGlobalSuccess } from "./on-error";
+import { sessionQueryOptions } from "./session-query";
 
 const syncOnlineStatus = () => {
   onlineManager.setOnline(navigator.onLine);
@@ -17,22 +18,7 @@ if (typeof window !== "undefined") {
   syncOnlineStatus();
 }
 
-interface SessionCacheControl {
-  reset?: () => void;
-}
-
-const sessionCacheControl: SessionCacheControl = {};
-
-const cacheConfig = {
-  onError: async (error: Error) => {
-    if (await handleGlobalError(error)) {
-      sessionCacheControl.reset?.();
-    }
-  },
-  onSuccess: handleGlobalSuccess,
-};
-
-export const queryClient = new QueryClient({
+export const queryClient: QueryClient = new QueryClient({
   defaultOptions: {
     mutations: {
       retry: false,
@@ -45,10 +31,38 @@ export const queryClient = new QueryClient({
       staleTime: 1000 * 30,
     },
   },
-  mutationCache: new MutationCache(cacheConfig),
-  queryCache: new QueryCache(cacheConfig),
-});
+  mutationCache: new MutationCache({
+    onError: async (error, _variables, _context, mutation) => {
+      const hasSession = Boolean(
+        queryClient.getQueryData(sessionQueryOptions.queryKey)
+      );
 
-sessionCacheControl.reset = () => {
-  queryClient.clear();
-};
+      if (
+        await handleGlobalError(error, {
+          hasLocalErrorHandler: Boolean(mutation.options.onError),
+          hasSession,
+        })
+      ) {
+        queryClient.clear();
+      }
+    },
+    onSuccess: handleGlobalSuccess,
+  }),
+  queryCache: new QueryCache({
+    onError: async (error, query) => {
+      const hasSession = Boolean(
+        queryClient.getQueryData(sessionQueryOptions.queryKey)
+      );
+
+      if (
+        await handleGlobalError(error, {
+          hasSession,
+          isSessionQuery: query.queryKey[0] === sessionQueryOptions.queryKey[0],
+        })
+      ) {
+        queryClient.clear();
+      }
+    },
+    onSuccess: handleGlobalSuccess,
+  }),
+});

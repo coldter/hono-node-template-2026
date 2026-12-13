@@ -42,8 +42,8 @@ export const NotificationEmail = ({
 };
 
 NotificationEmail.PreviewProps = {
-  actionLabel: "View Invitation",
-  actionUrl: "https://example.com/shares/123",
-  body: "John wants to share a card ending in 4242 with you.",
-  subject: "Card share invitation",
+  actionLabel: "Review Activity",
+  actionUrl: "https://example.com/settings/security",
+  body: "A new sign-in was detected on your account.",
+  subject: "New sign-in detected",
 } satisfies NotificationEmailProps;

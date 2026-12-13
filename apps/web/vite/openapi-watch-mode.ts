@@ -5,55 +5,43 @@ import { promisify } from "node:util";
 
 import type { UserConfig } from "@hey-api/openapi-ts";
 import type { Plugin, ViteDevServer } from "vite";
-import * as z from "zod/mini";
+import { z } from "zod";
 
 import { openApiConfig } from "../openapi-ts.config.ts";
 
 const execAsync = promisify(exec);
 
-const fileExists = (path: string) => {
-  try {
-    return fs.existsSync(path);
-  } catch {
-    return false;
-  }
-};
-
 const stringPathSchema = z.string();
 const objectPathSchema = z.object({ path: z.string() });
 
-const validateConfigPath = (path: string): string => {
-  if (!fileExists(path)) {
-    throw new Error("Invalid path in openapi Config");
-  }
-
-  return path;
-};
-
-const getConfigInputPath = (
+const getConfigPath = (
   config: UserConfig["input"] | UserConfig["output"]
 ): string => {
   const objectPath = objectPathSchema.safeParse(config);
 
   if (objectPath.success) {
-    return validateConfigPath(objectPath.data.path);
+    return objectPath.data.path;
   }
 
   const stringPath = stringPathSchema.safeParse(config);
 
   if (!stringPath.success) {
-    throw new Error("Path missing path in openapi Config");
+    throw new Error("Missing path in openapi-ts config");
   }
 
-  return validateConfigPath(stringPath.data);
+  return stringPath.data;
 };
 
 export const watchBackendOpenApi = (): Plugin => {
-  let inputFilePath: string;
-  let outputPath: string;
+  let inputFilePath = "";
+  let outputPath = "";
   let viteServer: ViteDevServer | null = null;
 
-  const hashFile = () => {
+  const hashFile = (): string => {
+    if (!fs.existsSync(inputFilePath)) {
+      return "";
+    }
+
     const content = readFileSync(inputFilePath);
 
     return createHash("sha256").update(content).digest("hex");
@@ -82,7 +70,7 @@ export const watchBackendOpenApi = (): Plugin => {
     apply: "serve",
 
     buildStart() {
-      if (!(inputFilePath && outputPath)) {
+      if (!(inputFilePath && outputPath) || !fs.existsSync(inputFilePath)) {
         return;
       }
 
@@ -92,7 +80,7 @@ export const watchBackendOpenApi = (): Plugin => {
       }
 
       watcher = fs.watch(inputFilePath, (eventType) => {
-        if (eventType === "change") {
+        if (eventType === "change" || eventType === "rename") {
           if (debounceTimer) {
             clearTimeout(debounceTimer);
           }
@@ -101,9 +89,8 @@ export const watchBackendOpenApi = (): Plugin => {
             try {
               const newHash = hashFile();
 
-              if (newHash !== previousHash) {
+              if (newHash && newHash !== previousHash) {
                 previousHash = newHash;
-
                 void regenerateClient();
               }
             } catch (error) {
@@ -115,17 +102,24 @@ export const watchBackendOpenApi = (): Plugin => {
     },
 
     closeBundle() {
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+
       if (watcher) {
         watcher.close();
         watcher = null;
       }
     },
+
     configureServer(server) {
       viteServer = server;
-      inputFilePath = getConfigInputPath(openApiConfig.input);
-      outputPath = getConfigInputPath(openApiConfig.output);
+      inputFilePath = getConfigPath(openApiConfig.input);
+      outputPath = getConfigPath(openApiConfig.output);
       previousHash = hashFile();
     },
+
     name: "watch-backend-openapi",
   };
 };

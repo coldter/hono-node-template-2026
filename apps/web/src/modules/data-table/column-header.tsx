@@ -1,10 +1,5 @@
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  CaretSortIcon,
-  EyeNoneIcon,
-} from "@radix-ui/react-icons";
 import type { Column, RowData } from "@tanstack/react-table";
+import { ArrowDown, ArrowUp, ChevronsUpDown, EyeOff } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/modules/ui/button";
@@ -34,14 +29,14 @@ const SortIcon = <TData extends RowData, TValue>({
   const isSorted = column.getIsSorted();
 
   if (isSorted === "desc") {
-    return <ArrowDownIcon className="ms-2 h-4 w-4" />;
+    return <ArrowDown className="ms-2 size-4" />;
   }
 
   if (isSorted === "asc") {
-    return <ArrowUpIcon className="ms-2 h-4 w-4" />;
+    return <ArrowUp className="ms-2 size-4" />;
   }
 
-  return <CaretSortIcon className="ms-2 h-4 w-4" />;
+  return <ChevronsUpDown className="ms-2 size-4" />;
 };
 
 export const DataTableColumnHeader = <TData extends RowData, TValue>({
@@ -68,18 +63,18 @@ export const DataTableColumnHeader = <TData extends RowData, TValue>({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuItem onClick={() => column.toggleSorting(false)}>
-            <ArrowUpIcon className="text-muted-foreground/70 size-3.5" />
+            <ArrowUp className="text-muted-foreground/70 size-3.5" />
             Asc
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => column.toggleSorting(true)}>
-            <ArrowDownIcon className="text-muted-foreground/70 size-3.5" />
+            <ArrowDown className="text-muted-foreground/70 size-3.5" />
             Desc
           </DropdownMenuItem>
           {column.getCanHide() && (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => column.toggleVisibility(false)}>
-                <EyeNoneIcon className="text-muted-foreground/70 size-3.5" />
+                <EyeOff className="text-muted-foreground/70 size-3.5" />
                 Hide
               </DropdownMenuItem>
             </>

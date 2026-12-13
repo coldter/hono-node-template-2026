@@ -24,17 +24,33 @@ export const getRedis = (): Promise<RedisClient> => {
     return clientPromise;
   }
 
-  const pending = (async () => {
+  const pending = (async (): Promise<RedisClient> => {
     const client = createRedisClient(url);
     client.on("error", (error: Error) => {
       logger.error("Redis client error", { error: error.message });
     });
-    await client.connect();
 
-    return client;
+    try {
+      await client.connect();
+
+      return client;
+    } catch (error) {
+      if (client.isOpen) {
+        await client.close().catch(() => {
+          // Ignore close failures while unwinding a failed connect.
+        });
+      }
+
+      throw error;
+    }
   })();
 
   clientPromise = pending;
+  void pending.catch(() => {
+    if (clientPromise === pending) {
+      clientPromise = null;
+    }
+  });
 
   return pending;
 };
@@ -46,6 +62,11 @@ export const closeRedis = async (): Promise<void> => {
 
   const pending = clientPromise;
   clientPromise = null;
-  const client = await pending;
-  await client.close();
+
+  try {
+    const client = await pending;
+    await client.close();
+  } catch {
+    // Ignore failures from an already-failed initial connection during shutdown.
+  }
 };

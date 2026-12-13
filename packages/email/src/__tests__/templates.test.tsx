@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { NotificationEmail } from "../templates/notification";
 import { TwoFactorOtpEmail } from "../templates/two-factor-otp";
 import { VerificationOtpEmail } from "../templates/verification-otp";
+import { WelcomeEmail } from "../templates/welcome";
 
 describe("Email templates", () => {
   it("NotificationEmail renders the action button when actionUrl is set", async () => {
@@ -79,5 +80,15 @@ describe("Email templates", () => {
     expect(html).toContain("Verify Your Email");
     expect(html).toContain("Use the code below to verify your email address.");
     expect(html).toContain(">123456<");
+    expect(html).not.toContain("123 Street Address");
+  });
+
+  it("WelcomeEmail renders greeting and login link", async () => {
+    const html = await render(
+      <WelcomeEmail loginUrl="https://app.example.com/login" userName="Ada" />
+    );
+
+    expect(html).toContain("Ada");
+    expect(html).toContain("https://app.example.com/login");
   });
 });

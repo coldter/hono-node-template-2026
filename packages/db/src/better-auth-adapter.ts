@@ -1,4 +1,3 @@
-/* oxlint-disable anti-slop/no-unsafe-dictionary-type, anti-slop/no-unknown-parameters, anti-slop/no-runtime-typeof -- Better Auth's CustomAdapter interface passes untyped model field dictionaries and union values */
 import type { BetterAuthOptions } from "better-auth";
 import { createAdapterFactory } from "better-auth/adapters";
 import type {
@@ -9,7 +8,7 @@ import type {
 } from "better-auth/adapters";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 
-import { withTransaction } from "./client";
+import { escapeLikePattern, withTransaction } from "./client";
 import type { Executor } from "./client";
 
 const CAMEL_BOUNDARY = /(?<prev>[a-z0-9])(?<next>[A-Z])/gu;
@@ -23,6 +22,7 @@ const quoteIdent = (ident: string): string =>
 interface ResolvedModel {
   readonly dbTable: string;
   readonly fieldToColumn: ReadonlyMap<string, string>;
+  readonly fieldToAlias: ReadonlyMap<string, string>;
   readonly jsonColumns: ReadonlySet<string>;
   readonly allSelectSql: string;
 }
@@ -53,6 +53,7 @@ const buildModelRegistry = (
     const pluralOrMappedName = getModelName(modelKey);
     const dbTable = quoteIdent(camelToSnake(pluralOrMappedName));
     const fieldToColumn = new Map<string, string>();
+    const fieldToAlias = new Map<string, string>();
     const jsonColumns = new Set<string>();
     const selectParts: string[] = [];
 
@@ -64,6 +65,8 @@ const buildModelRegistry = (
       const dbCol = quoteIdent(camelToSnake(mappedField));
       fieldToColumn.set(logicalField, dbCol);
       fieldToColumn.set(mappedField, dbCol);
+      fieldToAlias.set(logicalField, mappedField);
+      fieldToAlias.set(mappedField, mappedField);
 
       if (isJson) {
         jsonColumns.add(dbCol);
@@ -82,6 +85,7 @@ const buildModelRegistry = (
     const resolved: ResolvedModel = {
       allSelectSql: selectParts.join(", "),
       dbTable,
+      fieldToAlias,
       fieldToColumn,
       jsonColumns,
     };
@@ -120,31 +124,33 @@ const resolveColumn = (resolved: ResolvedModel, field: string): string => {
   return column;
 };
 
+const serializeParam = (
+  resolved: ResolvedModel,
+  column: string,
+  val: unknown
+): unknown => {
+  if (val === null || val === undefined) {
+    return val;
+  }
+
+  if (resolved.jsonColumns.has(column)) {
+    return JSON.stringify(val);
+  }
+
+  if (Array.isArray(val)) {
+    return JSON.stringify(val);
+  }
+
+  return val;
+};
+
 const pushWriteParam = (
   resolved: ResolvedModel,
   column: string,
   val: unknown,
   params: unknown[]
 ): void => {
-  if (val === null || val === undefined) {
-    params.push(val);
-
-    return;
-  }
-
-  if (resolved.jsonColumns.has(column)) {
-    params.push(typeof val === "string" ? val : JSON.stringify(val));
-
-    return;
-  }
-
-  if (Array.isArray(val)) {
-    params.push(JSON.stringify(val));
-
-    return;
-  }
-
-  params.push(val);
+  params.push(serializeParam(resolved, column, val));
 };
 
 const buildSelectSql = (
@@ -159,13 +165,15 @@ const buildSelectSql = (
   const parts: string[] = [];
 
   for (const field of select) {
-    if (seen.has(field)) {
+    const column = resolveColumn(resolved, field);
+    const alias = resolved.fieldToAlias.get(field) ?? field;
+
+    if (seen.has(alias)) {
       continue;
     }
 
-    seen.add(field);
-    const column = resolveColumn(resolved, field);
-    parts.push(`${column} as ${quoteIdent(field)}`);
+    seen.add(alias);
+    parts.push(`${column} as ${quoteIdent(alias)}`);
   }
 
   return parts.join(", ");
@@ -177,10 +185,11 @@ const isStringArray = (
   Array.isArray(value) && value.every((item) => typeof item === "string");
 
 const compileInCondition = (
+  resolved: ResolvedModel,
   column: string,
   operator: "in" | "not_in",
   value: CleanedWhere["value"],
-  isInsensitive: boolean,
+  mode: CleanedWhere["mode"],
   pushParam: (val: unknown) => string
 ): string => {
   const items = Array.isArray(value) ? value : [value];
@@ -190,8 +199,13 @@ const compileInCondition = (
   }
 
   const op = operator === "in" ? "in" : "not in";
+  const allStrings = isStringArray(items);
 
-  if (isInsensitive && isStringArray(items)) {
+  if (
+    mode === "insensitive" &&
+    allStrings &&
+    !resolved.jsonColumns.has(column)
+  ) {
     const placeholders = items
       .map((item) => pushParam(item.toLowerCase()))
       .join(", ");
@@ -199,7 +213,9 @@ const compileInCondition = (
     return `lower(${column}) ${op} (${placeholders})`;
   }
 
-  const placeholders = items.map((item) => pushParam(item)).join(", ");
+  const placeholders = items
+    .map((item) => pushParam(serializeParam(resolved, column, item)))
+    .join(", ");
 
   return `${column} ${op} (${placeholders})`;
 };
@@ -208,32 +224,33 @@ const compilePatternCondition = (
   column: string,
   operator: "contains" | "starts_with" | "ends_with",
   value: CleanedWhere["value"],
-  isInsensitive: boolean,
+  mode: CleanedWhere["mode"],
   pushParam: (val: unknown) => string
 ): string => {
-  const strValue = String(value);
+  const escaped = escapeLikePattern(String(value));
   let pattern: string;
 
   if (operator === "contains") {
-    pattern = `%${strValue}%`;
+    pattern = `%${escaped}%`;
   } else if (operator === "starts_with") {
-    pattern = `${strValue}%`;
+    pattern = `${escaped}%`;
   } else {
-    pattern = `%${strValue}`;
+    pattern = `%${escaped}`;
   }
 
-  if (isInsensitive) {
-    return `lower(${column}) like ${pushParam(pattern.toLowerCase())}`;
+  if (mode === "insensitive") {
+    return `lower(${column}) like ${pushParam(pattern.toLowerCase())} escape '\\\\'`;
   }
 
-  return `${column} like ${pushParam(pattern)}`;
+  return `${column} like ${pushParam(pattern)} escape '\\\\'`;
 };
 
 const compileEqualityCondition = (
+  resolved: ResolvedModel,
   column: string,
   operator: "eq" | "ne",
   value: CleanedWhere["value"],
-  isInsensitive: boolean,
+  mode: CleanedWhere["mode"],
   pushParam: (val: unknown) => string
 ): string => {
   if (value === null) {
@@ -242,11 +259,15 @@ const compileEqualityCondition = (
 
   const op = operator === "eq" ? "=" : "<>";
 
-  if (isInsensitive && typeof value === "string") {
+  if (
+    mode === "insensitive" &&
+    typeof value === "string" &&
+    !resolved.jsonColumns.has(column)
+  ) {
     return `lower(${column}) ${op} ${pushParam(value.toLowerCase())}`;
   }
 
-  return `${column} ${op} ${pushParam(value)}`;
+  return `${column} ${op} ${pushParam(serializeParam(resolved, column, value))}`;
 };
 
 const COMPARISON_SQL_OPS: Record<"gt" | "gte" | "lt" | "lte", string> = {
@@ -257,22 +278,20 @@ const COMPARISON_SQL_OPS: Record<"gt" | "gte" | "lt" | "lte", string> = {
 };
 
 const compileCondition = (
+  resolved: ResolvedModel,
   column: string,
   condition: CleanedWhere,
   pushParam: (val: unknown) => string
 ): string => {
   const { operator, value, mode } = condition;
 
-  const isInsensitive =
-    mode === "insensitive" &&
-    (typeof value === "string" || isStringArray(value));
-
   if (operator === "in" || operator === "not_in") {
     return compileInCondition(
+      resolved,
       column,
       operator,
       value,
-      isInsensitive,
+      mode,
       pushParam
     );
   }
@@ -282,29 +301,24 @@ const compileCondition = (
     operator === "starts_with" ||
     operator === "ends_with"
   ) {
-    return compilePatternCondition(
-      column,
-      operator,
-      value,
-      isInsensitive,
-      pushParam
-    );
+    return compilePatternCondition(column, operator, value, mode, pushParam);
   }
 
   if (operator === "eq" || operator === "ne") {
     return compileEqualityCondition(
+      resolved,
       column,
       operator,
       value,
-      isInsensitive,
+      mode,
       pushParam
     );
   }
 
-  return `${column} ${COMPARISON_SQL_OPS[operator]} ${pushParam(value)}`;
+  return `${column} ${COMPARISON_SQL_OPS[operator]} ${pushParam(serializeParam(resolved, column, value))}`;
 };
 
-const compileWhereClause = (
+export const compileWhereClause = (
   resolved: ResolvedModel,
   where: readonly CleanedWhere[] | undefined,
   params: unknown[]
@@ -313,23 +327,32 @@ const compileWhereClause = (
     return "";
   }
 
-  const pushParam = (val: unknown): string => {
-    params.push(val);
+  const andParts: string[] = [];
+  const andParams: unknown[] = [];
+  const orParts: string[] = [];
+  const orParams: unknown[] = [];
+
+  const pushAndParam = (val: unknown): string => {
+    andParams.push(val);
 
     return "?";
   };
 
-  const andParts: string[] = [];
-  const orParts: string[] = [];
+  const pushOrParam = (val: unknown): string => {
+    orParams.push(val);
+
+    return "?";
+  };
 
   for (const condition of where) {
     const column = resolveColumn(resolved, condition.field);
-    const sqlExpr = compileCondition(column, condition, pushParam);
 
     if (condition.connector === "OR") {
-      orParts.push(sqlExpr);
+      orParts.push(compileCondition(resolved, column, condition, pushOrParam));
     } else {
-      andParts.push(sqlExpr);
+      andParts.push(
+        compileCondition(resolved, column, condition, pushAndParam)
+      );
     }
   }
 
@@ -337,10 +360,12 @@ const compileWhereClause = (
 
   if (andParts.length > 0) {
     groups.push(`(${andParts.join(" and ")})`);
+    params.push(...andParams);
   }
 
   if (orParts.length > 0) {
     groups.push(`(${orParts.join(" or ")})`);
+    params.push(...orParams);
   }
 
   return ` where ${groups.join(" and ")}`;
@@ -375,8 +400,18 @@ const runExec = async (
   return result;
 };
 
+interface CustomAdapterState {
+  registry?: ReadonlyMap<string, ResolvedModel>;
+}
+
+const runAtomic = <T>(
+  executor: Executor,
+  inTransaction: boolean,
+  fn: (tx: Executor) => Promise<T>
+): Promise<T> => (inTransaction ? fn(executor) : withTransaction(executor, fn));
+
 const createMysqlCustomAdapter =
-  (executor: Executor) =>
+  (executor: Executor, inTransaction: boolean, state: CustomAdapterState) =>
   ({
     schema,
     getModelName,
@@ -384,7 +419,8 @@ const createMysqlCustomAdapter =
     schema: SchemaLike;
     getModelName: (model: string) => string;
   }): CustomAdapter => {
-    const registry = buildModelRegistry(schema, getModelName);
+    const registry = state.registry ?? buildModelRegistry(schema, getModelName);
+    state.registry = registry;
 
     return {
       consumeOne<T>({
@@ -402,7 +438,7 @@ const createMysqlCustomAdapter =
 
         const resolved = resolveModel(registry, model, modelKey);
 
-        return withTransaction(executor, async (tx) => {
+        return runAtomic(executor, inTransaction, async (tx) => {
           const params: unknown[] = [];
           const whereSql = compileWhereClause(resolved, where, params);
 
@@ -418,11 +454,15 @@ const createMysqlCustomAdapter =
             return null;
           }
 
-          await runExec(
+          const deleted = await runExec(
             tx,
             `delete from ${resolved.dbTable} where \`id\` = ?`,
             [row.id]
           );
+
+          if (deleted.affectedRows === 0) {
+            return null;
+          }
 
           // SAFETY: SELECT projects columns matching the requested Better Auth model shape.
           return row as T;
@@ -478,7 +518,7 @@ const createMysqlCustomAdapter =
             ? `insert into ${resolved.dbTable} (${columns.join(", ")}) values (${placeholders.join(", ")})`
             : `insert into ${resolved.dbTable} () values ()`;
 
-        return withTransaction(executor, async (tx) => {
+        return runAtomic(executor, inTransaction, async (tx) => {
           const header = await runExec(tx, insertSql, params);
           const lookupId = data.id ?? header.insertId;
 
@@ -629,7 +669,7 @@ const createMysqlCustomAdapter =
         for (const [field, delta] of Object.entries(increment)) {
           const column = resolveColumn(resolved, field);
           updateParams.push(delta);
-          assignments.push(`${column} = ${column} + ?`);
+          assignments.push(`${column} = coalesce(${column}, 0) + ?`);
         }
 
         if (set) {
@@ -648,7 +688,7 @@ const createMysqlCustomAdapter =
           return Promise.resolve(null);
         }
 
-        return withTransaction(executor, async (tx) => {
+        return runAtomic(executor, inTransaction, async (tx) => {
           const whereParams: unknown[] = [];
           const whereSql = compileWhereClause(resolved, where, whereParams);
 
@@ -727,7 +767,7 @@ const createMysqlCustomAdapter =
           assignments.push(`${column} = ?`);
         }
 
-        return withTransaction(executor, async (tx) => {
+        return runAtomic(executor, inTransaction, async (tx) => {
           const whereParams: unknown[] = [];
           const whereSql = compileWhereClause(resolved, where, whereParams);
 
@@ -810,15 +850,17 @@ export const createMysqlBetterAuthAdapter = (
     usePlural: true,
   };
 
-  return (options: BetterAuthOptions) =>
-    createAdapterFactory({
-      adapter: createMysqlCustomAdapter(executor),
+  return (options: BetterAuthOptions) => {
+    const state: CustomAdapterState = {};
+
+    return createAdapterFactory({
+      adapter: createMysqlCustomAdapter(executor, false, state),
       config: {
         ...baseConfig,
         transaction: (runInTx) =>
           withTransaction(executor, (tx) => {
             const txAdapter = createAdapterFactory({
-              adapter: createMysqlCustomAdapter(tx),
+              adapter: createMysqlCustomAdapter(tx, true, state),
               config: {
                 ...baseConfig,
                 transaction: false,
@@ -829,4 +871,5 @@ export const createMysqlBetterAuthAdapter = (
           }),
       },
     })(options);
+  };
 };

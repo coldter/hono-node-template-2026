@@ -1,12 +1,12 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "stream",
-  "globalDependencies": ["bun.lock"],
+  "globalDependencies": ["bun.lock", ".env", ".env.local"],
   "globalEnv": ["SKIP_ENV_VALIDATION"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "../../.env*"],
       "outputs": ["dist/**"],
       "env": ["VITE_*", "NODE_ENV", "DATABASE_URL"]
     },
@@ -34,48 +34,11 @@
       "cache": false,
       "persistent": true
     },
-    "db:push": {
-      "cache": false,
-      "env": ["DATABASE_URL"]
-    },
-    "db:play": {
-      "cache": false,
-      "persistent": true,
-      "env": ["DATABASE_URL"]
-    },
-    "db:migrate": {
-      "cache": false,
-      "env": ["DATABASE_URL"]
-    },
-    "db:migrate:dev": {
-      "cache": false,
-      "env": ["DATABASE_URL"]
-    },
-    "db:migrate:dry-run": {
-      "cache": false,
-      "env": ["DATABASE_URL"]
-    },
-    "db:migrate:status": {
-      "cache": false,
-      "env": ["DATABASE_URL"]
-    },
-    "db:reset": {
-      "cache": false,
-      "env": ["DATABASE_URL"]
-    },
-    "db:lint": {
-      "cache": false,
-      "env": ["DATABASE_URL"]
-    },
-    "db:seed": {
-      "cache": false,
-      "env": ["DATABASE_URL"]
-    },
     "generate-openapi": {
       "cache": true,
       "inputs": ["$TURBO_DEFAULT$", "../../packages/*/src/**"],
       "outputs": ["openapi.cache.json"],
-      "env": ["DATABASE_URL", "BETTER_AUTH_SECRET", "SERVER_URL"]
+      "env": ["BASE_PATH", "DATABASE_URL", "SERVER_URL"]
     },
     "generate-client": {
       "dependsOn": ["server#generate-openapi"],

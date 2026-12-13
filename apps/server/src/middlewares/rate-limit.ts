@@ -1,46 +1,86 @@
-import type { HonoConfigProps, Store } from "hono-rate-limiter";
-import { rateLimiter } from "hono-rate-limiter";
+import type {
+  HonoConfigProps,
+  HonoConfigType,
+  RedisClient,
+  Store,
+} from "hono-rate-limiter";
+import { rateLimiter, RedisStore } from "hono-rate-limiter";
 import { HTTPException } from "hono/http-exception";
-import type { RedisReply } from "rate-limit-redis";
-import { RedisStore } from "rate-limit-redis";
 
 import { env } from "@/env";
 import type { Env } from "@/lib/context";
-import { resolveClientIpFromParts } from "@/lib/ip";
+import {
+  getClientAddressInfo,
+  resolveClientIp,
+  resolveClientIpFromParts,
+} from "@/lib/ip";
 import { logger } from "@/lib/logger";
 import { recordRateLimitRejection } from "@/lib/metrics";
 import { getRedis, isRedisEnabled } from "@/lib/redis";
-import {
-  getClientAddressInfo,
-  isHealthCheckPath,
-  resolveClientIp,
-} from "@/middlewares/request-log";
+import { isHealthCheckPath } from "@/middlewares/request-log";
 
 const REJECTION_LOG_SAMPLE_RATE = 50;
 let rejectionCount = 0;
 
-const createRedisRateLimitStore = (): Store<Env> => {
-  const store = new RedisStore({
-    prefix: "global-rl:",
-    sendCommand: async (...args: string[]) => {
-      const client = await getRedis();
+const createLazyRedisClient = (): RedisClient => ({
+  decr: async (key) => {
+    const client = await getRedis();
 
-      return client.sendCommand<RedisReply>(args);
-    },
-  });
+    return client.decr(key);
+  },
+  del: async (key) => {
+    const client = await getRedis();
+
+    return client.del(key);
+  },
+  evalsha: async <TArgs extends unknown[], TData = unknown>(
+    sha1: string,
+    keys: string[],
+    args: TArgs
+  ) => {
+    const client = await getRedis();
+
+    // SAFETY: Redis Lua scripts return structured replies matching hono-rate-limiter's RedisStore expectations.
+    return (await client.evalSha(sha1, {
+      arguments: args.map(String),
+      keys,
+    })) as TData;
+  },
+  scriptLoad: async (script) => {
+    const client = await getRedis();
+
+    return client.scriptLoad(script);
+  },
+});
+
+const createRedisRateLimitStore = (): Store<Env> => {
+  let store: RedisStore<Env> | null = null;
+  let capturedOptions: HonoConfigType<Env> | null = null;
+
+  const ensureStore = (): RedisStore<Env> => {
+    if (!store) {
+      store = new RedisStore<Env>({
+        client: createLazyRedisClient(),
+        prefix: "global-rl:",
+      });
+
+      if (capturedOptions) {
+        store.init(capturedOptions);
+      }
+    }
+
+    return store;
+  };
 
   return {
-    decrement: (key) => store.decrement(key),
-    get: (key) => store.get(key),
-    increment: (key) => store.increment(key),
-    init: async (options) => {
-      store.windowMs = options.windowMs;
-      store.incrementScriptSha = store.loadIncrementScript();
-      store.getScriptSha = store.loadGetScript();
-
-      await Promise.all([store.incrementScriptSha, store.getScriptSha]);
+    decrement: (key) => ensureStore().decrement(key),
+    get: (key) => ensureStore().get(key),
+    increment: (key) => ensureStore().increment(key),
+    init: (options) => {
+      capturedOptions = options;
     },
-    resetKey: (key) => store.resetKey(key),
+    prefix: "global-rl:",
+    resetKey: (key) => ensureStore().resetKey(key),
   };
 };
 
@@ -63,10 +103,11 @@ const baseRateLimitOptions = {
     });
   },
   keyGenerator: (c) => {
-    const { forwardedFor, remoteAddress } = getClientAddressInfo(c);
+    const { forwardedFor, realIp, remoteAddress } = getClientAddressInfo(c);
 
     const key = resolveClientIpFromParts({
       forwardedFor: forwardedFor ?? null,
+      realIp: realIp ?? null,
       remoteAddress: remoteAddress ?? null,
       trustProxy: env.TRUST_PROXY,
     });
@@ -88,7 +129,6 @@ const baseRateLimitOptions = {
     });
   },
   limit: 1000,
-
   skip: (c) => isHealthCheckPath(c.req.path),
   windowMs: 60_000,
 } satisfies HonoConfigProps<Env>;

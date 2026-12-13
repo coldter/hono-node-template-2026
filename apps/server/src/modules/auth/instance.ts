@@ -24,8 +24,8 @@ import { resolveClientIpFromHeaders } from "@/lib/ip";
 import { logger } from "@/lib/logger";
 import { getRedis, isRedisEnabled } from "@/lib/redis";
 import { loginSecurityPlugin } from "@/modules/auth/plugins/login-security";
-import { enhancedUserPlugin } from "@/modules/auth/plugins/user-status";
 import { createRedisRateLimitStorage } from "@/modules/auth/rate-limit-storage";
+import { NOTIFICATION_TYPES } from "@/modules/notifications/constants";
 
 import { RATE_LIMIT_CONFIG, TWO_FACTOR_CONFIG } from "./constants";
 import { hashPassword, verifyPasswordHash } from "./helpers/argon2id";
@@ -33,13 +33,8 @@ import { hashPassword, verifyPasswordHash } from "./helpers/argon2id";
 const platformSchema = z.enum(["web", "mobile"]);
 
 const SESSION_CONFIG = {
-  mobile: {
-    expiresIn: 604_800,
-    updateAge: 86_400,
-  },
-  web: {
-    expiresIn: 3600,
-  },
+  expiresIn: 604_800,
+  updateAge: 86_400,
 } as const;
 
 type Platform = z.infer<typeof platformSchema>;
@@ -53,22 +48,19 @@ const maskEmail = (email: string): string => {
 
   const localPart = email.slice(0, atIndex);
   const domain = email.slice(atIndex);
-  const visible = localPart.slice(0, 2);
 
-  return `${visible}***${domain}`;
+  return `${localPart.slice(0, 2)}***${domain}`;
 };
 
 const sanitizeHeaderText = (
-  value: string | undefined,
+  value: string | null | undefined,
   maxLength: number
 ): string | undefined => {
-  if (value === undefined) {
+  if (!value) {
     return;
   }
 
-  const stripped = value.replaceAll(/[\r\n<>]/gu, "");
-
-  return stripped.slice(0, maxLength);
+  return value.replaceAll(/[\r\n<>]/gu, "").slice(0, maxLength);
 };
 
 interface EndpointContext {
@@ -136,9 +128,23 @@ const queueNewDeviceNotification = async (params: {
   platform: Platform;
 }): Promise<void> => {
   try {
-    const { notifyLoginNewDevice } = await import("./auth-notifications");
+    const { notificationDeliveryService } =
+      await import("@/modules/notifications/delivery-service");
 
-    await notifyLoginNewDevice(params);
+    const deviceDesc =
+      params.platform === "mobile" ? "a mobile device" : "a web browser";
+
+    await notificationDeliveryService.send({
+      body: `A new sign-in was detected from ${deviceDesc}.`,
+      props: {
+        ipAddress: params.ipAddress,
+        platform: params.platform,
+        userAgent: params.userAgent,
+      },
+      subject: "New device sign-in",
+      type: NOTIFICATION_TYPES.SECURITY_LOGIN_NEW_DEVICE,
+      userId: params.userId,
+    });
   } catch (error) {
     logger.warn("Failed to queue new-device notification", {
       error: error instanceof Error ? error.message : String(error),
@@ -160,14 +166,17 @@ const authConfig = {
     database: {
       generateId: (options) => generateIdForModel(options.model),
     },
-
     defaultCookieAttributes: {
       httpOnly: true,
       sameSite: "lax",
     },
     disableOriginCheck: false,
+    ipAddress: {
+      ipAddressHeaders: env.TRUST_PROXY ? ["x-forwarded-for", "x-real-ip"] : [],
+    },
   },
   appName: env.APP_NAME,
+  basePath: `${env.BASE_PATH || ""}/api/auth`,
   baseURL: env.BETTER_AUTH_URL,
   database: createMysqlBetterAuthAdapter(db),
   databaseHooks: {
@@ -182,7 +191,6 @@ const authConfig = {
           );
 
           const platform = detectPlatform(userAgent);
-          const config = SESSION_CONFIG[platform];
 
           const previousSession = env.AUTH_SINGLE_SESSION
             ? await withTransaction(db, async (tx) => {
@@ -206,7 +214,7 @@ const authConfig = {
               previousSession.ipAddress !== ipAddress;
 
             if (isNewDevice) {
-              queueNewDeviceNotification({
+              void queueNewDeviceNotification({
                 ipAddress,
                 platform,
                 userAgent,
@@ -215,39 +223,12 @@ const authConfig = {
             }
           }
 
-          const expiresAt = new Date(Date.now() + config.expiresIn * 1000);
-
           return {
             data: {
               ...session,
-              expiresAt,
               platform,
             },
           };
-        },
-      },
-      update: {
-        before: (session) => {
-          if (!session.expiresAt) {
-            return Promise.resolve({ data: session });
-          }
-
-          const persistedPlatform = platformSchema
-            .catch("web")
-            .parse(session.platform);
-
-          if (persistedPlatform === "web") {
-            return Promise.resolve({
-              data: {
-                ...session,
-                expiresAt: new Date(
-                  Date.now() + SESSION_CONFIG.web.expiresIn * 1000
-                ),
-              },
-            });
-          }
-
-          return Promise.resolve({ data: session });
         },
       },
     },
@@ -307,7 +288,6 @@ const authConfig = {
   emailAndPassword: {
     disableSignUp: !env.ENABLE_SIGNUP,
     enabled: true,
-
     password: {
       hash: (password: string) => hashPassword(password),
       verify: ({ hash, password }: { hash: string; password: string }) =>
@@ -317,7 +297,6 @@ const authConfig = {
   },
 
   plugins: [
-    enhancedUserPlugin(),
     loginSecurityPlugin(),
 
     emailOTP({
@@ -379,12 +358,12 @@ const authConfig = {
           logger.info(`Sending 2FA OTP to ${maskEmail(user.email)}`);
 
           const ipAddress = sanitizeHeaderText(
-            ctx?.headers?.get("x-forwarded-for") ?? undefined,
+            resolveClientIpFromHeaders(ctx?.headers, env.TRUST_PROXY),
             64
           );
 
           const userAgent = sanitizeHeaderText(
-            ctx?.headers?.get("user-agent") ?? undefined,
+            ctx?.headers?.get("user-agent"),
             200
           );
 
@@ -455,16 +434,64 @@ const authConfig = {
         type: [...platformSchema.options],
       },
     },
-
     cookieCache: {
       enabled: false,
     },
-
-    expiresIn: SESSION_CONFIG.mobile.expiresIn,
-    updateAge: SESSION_CONFIG.mobile.updateAge,
+    expiresIn: SESSION_CONFIG.expiresIn,
+    updateAge: SESSION_CONFIG.updateAge,
   },
 
   trustedOrigins: env.CORS_ORIGIN,
+
+  user: {
+    additionalFields: {
+      deactivatedAt: {
+        fieldName: "deactivatedAt",
+        input: false,
+        required: false,
+        type: "date",
+      },
+      deactivatedBy: {
+        fieldName: "deactivatedBy",
+        input: false,
+        required: false,
+        type: "string",
+      },
+      deactivatedReason: {
+        fieldName: "deactivatedReason",
+        input: false,
+        required: false,
+        type: "string",
+      },
+      failedLoginAttempts: {
+        defaultValue: 0,
+        fieldName: "failedLoginAttempts",
+        input: false,
+        required: true,
+        type: "number",
+      },
+      lockedUntil: {
+        fieldName: "lockedUntil",
+        input: false,
+        required: false,
+        type: "date",
+      },
+      roleSlugs: {
+        defaultValue: [],
+        fieldName: "roleSlugs",
+        input: false,
+        required: true,
+        type: "string[]",
+      },
+      status: {
+        defaultValue: "active",
+        fieldName: "status",
+        input: false,
+        required: true,
+        type: "string",
+      },
+    },
+  },
 } satisfies BetterAuthOptions;
 
 export const auth = betterAuth(authConfig);

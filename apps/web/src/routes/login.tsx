@@ -2,11 +2,10 @@ import {
   createFileRoute,
   Link,
   redirect,
-  useNavigate,
-  useSearch,
+  useRouter,
 } from "@tanstack/react-router";
 import { useState } from "react";
-import * as z from "zod/mini";
+import { z } from "zod";
 
 import { Logo } from "@/assets/logo";
 import {
@@ -16,17 +15,18 @@ import {
   TwoFactorVerifyStep,
   WelcomeBackCard,
 } from "@/modules/auth";
-import { resetSessionQuery } from "@/modules/auth/helpers";
+import { sanitizeRedirectPath } from "@/modules/auth/helpers";
 import { LoginLeftPanel } from "@/modules/auth/login-left-panel";
 import { Skeleton } from "@/modules/ui/skeleton";
 import { sessionQueryOptions } from "@/query/session-query";
+import { useAlertStore } from "@/store/alert";
 import { useLastUserStore } from "@/store/last-user";
 
 type LoginStep = "welcome" | "password" | "fresh" | "verify-otp";
 
 const RouteComponent = () => {
-  const navigate = useNavigate();
-  const { redirect: redirectTo } = useSearch({ strict: false });
+  const router = useRouter();
+  const { redirect: redirectTo } = Route.useSearch();
   const { clearLastUser, lastUser } = useLastUserStore();
 
   const [step, setStep] = useState<LoginStep>(() =>
@@ -36,8 +36,9 @@ const RouteComponent = () => {
   const [twoFactorEmail, setTwoFactorEmail] = useState("");
 
   const handleSuccess = () => {
-    resetSessionQuery();
-    navigate({ to: redirectTo ?? "/dashboard" });
+    useAlertStore.getState().clearDownAlert();
+    const safeTarget = sanitizeRedirectPath(redirectTo);
+    router.history.push(safeTarget);
   };
 
   const handleTwoFactorRequired = (email: string) => {
@@ -51,7 +52,7 @@ const RouteComponent = () => {
   };
 
   return (
-    <div className="grid min-h-screen md:grid-cols-2">
+    <main className="grid min-h-screen md:grid-cols-2">
       <div className="hidden md:block">
         <LoginLeftPanel />
       </div>
@@ -112,7 +113,7 @@ const RouteComponent = () => {
           </AuthStepTransition>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 
@@ -123,12 +124,12 @@ export const Route = createFileRoute("/login")({
       .catch(() => null);
 
     if (session) {
-      throw redirect({ to: search.redirect ?? "/dashboard" });
+      throw redirect({ href: sanitizeRedirectPath(search.redirect) });
     }
   },
   component: RouteComponent,
   pendingComponent: () => <Skeleton className="h-full w-full" />,
   validateSearch: z.object({
-    redirect: z.optional(z.string()),
+    redirect: z.string().optional(),
   }),
 });

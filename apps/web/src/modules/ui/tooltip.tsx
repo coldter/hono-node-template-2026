@@ -17,9 +17,7 @@ const TooltipProvider = ({
 const Tooltip = ({
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Root>) => (
-  <TooltipProvider>
-    <TooltipPrimitive.Root data-slot="tooltip" {...props} />
-  </TooltipProvider>
+  <TooltipPrimitive.Root data-slot="tooltip" {...props} />
 );
 
 const TooltipTrigger = ({

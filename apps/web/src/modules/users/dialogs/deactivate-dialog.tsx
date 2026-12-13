@@ -51,9 +51,11 @@ export const DeactivateDialog = ({
   });
 
   const onSubmit = async (values: DeactivateFormValues) => {
+    const trimmedReason = values.reason?.trim();
+
     try {
       await deactivateMutation.mutateAsync({
-        reason: values.reason,
+        reason: trimmedReason || undefined,
         userId: user.id,
       });
     } catch {
@@ -64,8 +66,16 @@ export const DeactivateDialog = ({
     onOpenChange(false);
   };
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      form.reset();
+    }
+
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
+    <Dialog onOpenChange={handleOpenChange} open={open}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Deactivate User</DialogTitle>

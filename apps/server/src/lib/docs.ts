@@ -9,8 +9,8 @@ import type { Env } from "@/lib/context";
 import { logger } from "@/lib/logger";
 import { auth } from "@/modules/auth/instance";
 
-const DOCS_REGEX = /\/docs*$/u;
-const DOCS_AUTH_REGEX = /\/docs\/auth*$/u;
+const DOCS_REGEX = /\/docs\/?$/u;
+const DOCS_AUTH_REGEX = /\/docs\/auth\/?$/u;
 
 const openApiConfig = {
   info: {
@@ -27,19 +27,7 @@ export const docs = async (
   enable: boolean,
   skipScalar = false
 ) => {
-  const shouldGenerate = enable || skipScalar;
-
-  if (!shouldGenerate) {
-    return;
-  }
-
-  const isProduction = env.NODE_ENV === "production";
-
-  if (isProduction && !env.ENABLE_DOCS_IN_PRODUCTION && !skipScalar) {
-    logger.info(
-      "Skipping public OpenAPI/docs endpoints in production (set ENABLE_DOCS_IN_PRODUCTION=true to override)"
-    );
-
+  if (!(enable || skipScalar)) {
     return;
   }
 
@@ -55,7 +43,7 @@ export const docs = async (
 
   app.doc31("/openapi.json", openApiConfig);
 
-  if (!isProduction || skipScalar) {
+  if (env.NODE_ENV !== "production" || skipScalar) {
     const openApiDoc = app.getOpenAPI31Document(openApiConfig);
     await fs.writeFile(
       "./openapi.cache.json",
@@ -70,65 +58,46 @@ export const docs = async (
     return;
   }
 
+  const basePath = env.BASE_PATH || "";
+  const openApiUrl = `${basePath}/openapi.json`;
+  let cachedAuthSchema: ReturnType<
+    typeof auth.api.generateOpenAPISchema
+  > | null = null;
+
   app.get(
     "/docs",
     Scalar<Env>((c) => ({
       servers: [
         {
           description: "Current",
-          url: `${new URL(c.req.url).origin}`,
-        },
-        {
-          description: "Current_With_Params",
-          url: `${c.req.url.replace(DOCS_REGEX, "/api")}`,
+          url: c.req.url.replace(DOCS_REGEX, ""),
         },
         {
           description: "Localhost",
-          url: "http://localhost:3000",
-        },
-        {
-          description: "Custom",
-          url: "{CUSTOM_URL}",
-          variables: {
-            CUSTOM_URL: {
-              default: "http://localhost:3000",
-            },
-          },
+          url: `http://localhost:${env.PORT}${basePath}`,
         },
       ],
       theme: "deepSpace",
-      url: "openapi.json",
+      url: openApiUrl,
     }))
   );
 
   app.get(
     "/docs/auth",
     Scalar<Env>(async (c) => {
-      const authSchema = await auth.api.generateOpenAPISchema();
+      cachedAuthSchema ??= auth.api.generateOpenAPISchema();
+      const authSchema = await cachedAuthSchema;
 
       return {
         content: authSchema,
         servers: [
           {
             description: "Current",
-            url: `${new URL(c.req.url).origin}`,
-          },
-          {
-            description: "Current_With_Params",
-            url: `${c.req.url.replace(DOCS_AUTH_REGEX, "/api/auth")}`,
+            url: c.req.url.replace(DOCS_AUTH_REGEX, "/api/auth"),
           },
           {
             description: "Localhost",
-            url: "http://localhost:3000/api/auth",
-          },
-          {
-            description: "Custom",
-            url: "{CUSTOM_URL}",
-            variables: {
-              CUSTOM_URL: {
-                default: "http://localhost:3000/api/auth",
-              },
-            },
+            url: `http://localhost:${env.PORT}${basePath}/api/auth`,
           },
         ],
         theme: "deepSpace",

@@ -1,17 +1,25 @@
-import { BRAND_DEFAULTS, getBrandConfig } from "@repo/shared/brand";
+import { getBrandConfig } from "@repo/shared/brand";
 import { z } from "zod";
 
-const brand = getBrandConfig(process.env);
+const LOCALHOST_EMAIL_PATTERN = /^[^\s@]+@localhost$/iu;
+
+const nonEmpty = (value: string | undefined): string | undefined => {
+  const trimmed = value?.trim();
+
+  return trimmed || undefined;
+};
 
 const parseBooleanString = (
   name: string,
   value: string | undefined
 ): boolean | undefined => {
-  if (value === undefined || value.trim() === "") {
+  const trimmed = nonEmpty(value);
+
+  if (!trimmed) {
     return;
   }
 
-  const normalized = value.trim().toLowerCase();
+  const normalized = trimmed.toLowerCase();
 
   if (["true", "1", "yes", "on"].includes(normalized)) {
     return true;
@@ -27,11 +35,13 @@ const parseBooleanString = (
 };
 
 const parseSmtpPort = (value: string | undefined): number | undefined => {
-  if (value === undefined || value.trim() === "") {
+  const trimmed = nonEmpty(value);
+
+  if (!trimmed) {
     return;
   }
 
-  const parsed = Number(value);
+  const parsed = Number(trimmed);
 
   if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65_535) {
     throw new Error(
@@ -42,37 +52,54 @@ const parseSmtpPort = (value: string | undefined): number | undefined => {
   return parsed;
 };
 
-const emailConfigSchema = z.object({
-  from: z.object({
-    default: z.email().default("noreply@example.com"),
-    name: z.string().default(BRAND_DEFAULTS.appName),
-  }),
-  provider: z.enum(["nodemailer", "console"]).optional(),
-  smtp: z
-    .object({
-      auth: z.object({
-        pass: z.string(),
-        user: z.string(),
-      }),
-      host: z.string(),
-      port: z.coerce.number().default(587),
-      secure: z.boolean().default(false),
-    })
-    .optional(),
-});
+const isValidFromAddress = (value: string, isProd: boolean): boolean => {
+  if (z.email().safeParse(value).success) {
+    return true;
+  }
 
-export type EmailConfig = z.infer<typeof emailConfigSchema>;
+  return !isProd && LOCALHOST_EMAIL_PATTERN.test(value);
+};
+
+const createEmailConfigSchema = (defaultName: string, isProd: boolean) =>
+  z.object({
+    from: z.object({
+      default: z
+        .string()
+        .refine((v) => isValidFromAddress(v, isProd), "Invalid email address")
+        .default("noreply@example.com"),
+      name: z.string().default(defaultName),
+    }),
+    provider: z.enum(["nodemailer", "console"]).optional(),
+    smtp: z
+      .object({
+        auth: z
+          .object({
+            pass: z.string(),
+            user: z.string(),
+          })
+          .optional(),
+        host: z.string().min(1),
+        port: z.coerce.number().default(587),
+        secure: z.boolean().default(false),
+      })
+      .optional(),
+  });
+
+export type EmailConfig = z.infer<ReturnType<typeof createEmailConfigSchema>>;
 
 export const getEmailConfig = (): EmailConfig => {
+  const isProd = process.env.NODE_ENV === "production";
+  const brand = getBrandConfig(process.env);
   const smtpPort = parseSmtpPort(process.env.SMTP_PORT);
-
   const secureFromEnv = parseBooleanString(
     "SMTP_SECURE",
     process.env.SMTP_SECURE
   );
 
-  const isMailpitHost =
-    process.env.SMTP_HOST?.trim().toLowerCase() === "mailpit";
+  const smtpHost = nonEmpty(process.env.SMTP_HOST);
+  const smtpUser = nonEmpty(process.env.SMTP_USER);
+  const smtpPass = nonEmpty(process.env.SMTP_PASS);
+  const isMailpitHost = smtpHost?.toLowerCase() === "mailpit";
 
   const usesSubmissionPortWithImplicitTls =
     smtpPort === 587 && secureFromEnv === true;
@@ -92,19 +119,20 @@ export const getEmailConfig = (): EmailConfig => {
     );
   }
 
-  const parsed = emailConfigSchema.safeParse({
+  const schema = createEmailConfigSchema(brand.appName, isProd);
+
+  const parsed = schema.safeParse({
     from: {
-      default: process.env.EMAIL_FROM,
-      name: process.env.EMAIL_FROM_NAME,
+      default: nonEmpty(process.env.EMAIL_FROM),
+      name: nonEmpty(process.env.EMAIL_FROM_NAME),
     },
-    provider: process.env.EMAIL_PROVIDER,
-    smtp: process.env.SMTP_HOST
+    provider: nonEmpty(process.env.EMAIL_PROVIDER),
+    smtp: smtpHost
       ? {
-          auth: {
-            pass: process.env.SMTP_PASS,
-            user: process.env.SMTP_USER,
-          },
-          host: process.env.SMTP_HOST,
+          ...(smtpUser || smtpPass
+            ? { auth: { pass: smtpPass ?? "", user: smtpUser ?? "" } }
+            : {}),
+          host: smtpHost,
           port: smtpPort,
           secure: isMailpitHost ? false : resolvedSecure,
         }
@@ -112,7 +140,7 @@ export const getEmailConfig = (): EmailConfig => {
   });
 
   if (!parsed.success) {
-    if (process.env.NODE_ENV === "production") {
+    if (isProd) {
       console.error(
         "[error] Invalid email environment variables:",
         z.treeifyError(parsed.error)
@@ -120,7 +148,12 @@ export const getEmailConfig = (): EmailConfig => {
       throw new Error("Invalid email configuration");
     }
 
-    return emailConfigSchema.parse({
+    console.warn(
+      "[warn] Invalid email configuration; falling back to ConsoleTransport:",
+      z.treeifyError(parsed.error)
+    );
+
+    return schema.parse({
       from: {
         default: "noreply@example.com",
         name: `${brand.appName} (Dev)`,

@@ -3,6 +3,7 @@ name: repo
 volumes:
   mysql_data:
   redis_data:
+  mailpit_data:
 
 services:
   db:
@@ -48,3 +49,32 @@ services:
       timeout: 5s
       retries: 5
       start_period: 5s
+
+  # Optional local SMTP catch-all: docker compose --profile mail up -d
+  mailpit:
+    profiles: ["mail"]
+    image: axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    volumes:
+      - mailpit_data:/data
+    tmpfs:
+      - /tmp
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: 5000
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

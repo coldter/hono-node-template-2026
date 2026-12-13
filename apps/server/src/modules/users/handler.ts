@@ -1,12 +1,12 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { createPaginatedResponse } from "@repo/shared/pagination";
-import { isSystemRole, SYSTEM_ROLE_SLUG_VALUES } from "@repo/shared/roles";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 
+import { getAuditContext } from "@/lib/audit-context";
 import type { Env } from "@/lib/context";
 import { EVENTS, pushEvent } from "@/lib/events";
-import { notificationService } from "@/modules/notifications/service";
+import { notificationQueryService } from "@/modules/notifications/query-service";
 import { defaultHook } from "@/utils/default-hook";
 
 import {
@@ -29,16 +29,6 @@ const requireCurrentUser = (
   }
 
   return currentUser;
-};
-
-const assertValidSystemRoles = (roleSlugs: readonly string[]): void => {
-  const invalidRoles = roleSlugs.filter((role) => !isSystemRole(role));
-
-  if (invalidRoles.length > 0) {
-    throw new HTTPException(400, {
-      message: `Invalid roles: ${invalidRoles.join(", ")}. Valid: ${SYSTEM_ROLE_SLUG_VALUES.join(", ")}`,
-    });
-  }
 };
 
 const presentOrThrow = <T extends { status: string }, R>(
@@ -65,7 +55,7 @@ const usersHandler = app
       data: result.data,
       formatter: toUserSummaryResponse,
       query,
-      total: result.meta.total,
+      total: result.total,
     });
 
     return c.json(paginated, 200);
@@ -76,7 +66,7 @@ const usersHandler = app
 
     const [account, unreadCount] = await Promise.all([
       userService.findAccountSummaryById(currentUser.id),
-      notificationService.getUnreadCount(currentUser.id),
+      notificationQueryService.getUnreadCount(currentUser.id),
     ]);
 
     if (!account) {
@@ -109,12 +99,10 @@ const usersHandler = app
     const body = c.req.valid("json");
     const currentUser = requireCurrentUser(c);
 
-    assertValidSystemRoles(body.roleSlugs);
-
     const user = await userService.create(
       body,
       currentUser.id,
-      c.var.auditContext
+      getAuditContext(c)
     );
 
     await pushEvent(EVENTS.USER_CREATED, {
@@ -135,7 +123,7 @@ const usersHandler = app
       userId,
       body,
       currentUser.id,
-      c.var.auditContext
+      getAuditContext(c)
     );
 
     return c.json({ user: presentOrThrow(user, toUserSummaryResponse) }, 200);
@@ -146,13 +134,11 @@ const usersHandler = app
     const body = c.req.valid("json");
     const currentUser = requireCurrentUser(c);
 
-    assertValidSystemRoles(body.roleSlugs);
-
     const user = await userService.updateRoles(
       userId,
       body,
       currentUser.id,
-      c.var.auditContext
+      getAuditContext(c)
     );
 
     return c.json({ user: presentOrThrow(user, toUserSummaryResponse) }, 200);
@@ -167,7 +153,7 @@ const usersHandler = app
       userId,
       body.reason ?? null,
       currentUser.id,
-      c.var.auditContext
+      getAuditContext(c)
     );
 
     return c.json({ success: true }, 200);
@@ -177,7 +163,7 @@ const usersHandler = app
     const { userId } = c.req.valid("param");
     const currentUser = requireCurrentUser(c);
 
-    await userService.activate(userId, currentUser.id, c.var.auditContext);
+    await userService.activate(userId, currentUser.id, getAuditContext(c));
 
     return c.json({ success: true }, 200);
   })
@@ -186,7 +172,7 @@ const usersHandler = app
     const { userId } = c.req.valid("param");
     const currentUser = requireCurrentUser(c);
 
-    await userService.unlock(userId, currentUser.id, c.var.auditContext);
+    await userService.unlock(userId, currentUser.id, getAuditContext(c));
 
     return c.json({ success: true }, 200);
   });

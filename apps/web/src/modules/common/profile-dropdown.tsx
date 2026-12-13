@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 
-import useDialogState from "@/hooks/use-dialog-state";
 import { SignOutDialog } from "@/modules/common/sign-out-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
 import { Button } from "@/modules/ui/button";
@@ -17,7 +17,7 @@ import {
 import { sessionQueryOptions } from "@/query/session-query";
 
 export const ProfileDropdown = () => {
-  const [open, setOpen] = useDialogState();
+  const [open, setOpen] = useState(false);
   const { data: session } = useQuery(sessionQueryOptions);
   const user = session?.user;
 
@@ -25,7 +25,11 @@ export const ProfileDropdown = () => {
     <>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button className="relative h-8 w-8 rounded-full" variant="ghost">
+          <Button
+            aria-label="Open account menu"
+            className="relative h-8 w-8 rounded-full"
+            variant="ghost"
+          >
             <Avatar className="h-8 w-8">
               <AvatarImage alt={user?.name || ""} src={user?.image || ""} />
               <AvatarFallback>
@@ -58,7 +62,7 @@ export const ProfileDropdown = () => {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <SignOutDialog onOpenChange={setOpen} open={!!open} />
+      <SignOutDialog onOpenChange={setOpen} open={open} />
     </>
   );
 };

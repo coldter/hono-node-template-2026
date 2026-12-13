@@ -1,23 +1,17 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { flexRender, useTable } from "@tanstack/react-table";
+import { useTable } from "@tanstack/react-table";
 import { useEffect, useState } from "react";
 
 import {
   createTableNavigate,
   useTableUrlState,
 } from "@/hooks/use-table-url-state";
-import { DataTablePagination, dataTableFeatures } from "@/modules/data-table";
-import { TableEmpty } from "@/modules/data-table/table-empty";
-import { TableError } from "@/modules/data-table/table-error";
-import { TableSkeleton } from "@/modules/data-table/table-skeleton";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/modules/ui/table";
+  DataTable,
+  DataTablePagination,
+  dataTableFeatures,
+} from "@/modules/data-table";
+import { Main } from "@/modules/layout/main";
 
 import { AuditLogDetailSheet } from "../detail/audit-log-detail-sheet";
 import { useAuditLogsQuery } from "../query";
@@ -89,76 +83,22 @@ export const AuditLogsTable = () => {
     setDetailOpen(true);
   };
 
-  const renderContent = () => {
-    if (isError) {
-      return <TableError colSpan={auditLogsColumns.length} />;
-    }
-
-    if (isLoading) {
-      return <TableSkeleton columnCount={auditLogsColumns.length} />;
-    }
-
-    const { rows } = table.getRowModel();
-
-    if (rows.length === 0) {
-      return (
-        <TableEmpty
-          colSpan={auditLogsColumns.length}
-          message="No audit logs found."
-        />
-      );
-    }
-
-    return rows.map((row) => (
-      <TableRow
-        aria-label={`View audit log ${row.original.id}`}
-        className="cursor-pointer transition-colors"
-        key={row.id}
-        onClick={() => handleRowClick(row.original)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            handleRowClick(row.original);
-          }
-        }}
-        tabIndex={0}
-      >
-        {row.getVisibleCells().map((cell) => (
-          <TableCell key={cell.id}>
-            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-          </TableCell>
-        ))}
-      </TableRow>
-    ));
-  };
-
   return (
-    <div className="@container/content space-y-4 p-6">
+    <Main className="space-y-4">
       <AuditLogsHeader totalCount={data?.meta.total} />
 
       <AuditLogsFilters navigate={tableNavigate} search={search} />
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>{renderContent()}</TableBody>
-        </Table>
-      </div>
+      <DataTable
+        columns={auditLogsColumns}
+        data={data?.data ?? []}
+        emptyMessage="No audit logs found."
+        getRowAriaLabel={(log) => `View audit log ${log.id}`}
+        isError={isError}
+        isLoading={isLoading}
+        onRowClick={handleRowClick}
+        table={table}
+      />
 
       <DataTablePagination table={table} />
 
@@ -167,6 +107,6 @@ export const AuditLogsTable = () => {
         onOpenChange={setDetailOpen}
         open={detailOpen}
       />
-    </div>
+    </Main>
   );
 };

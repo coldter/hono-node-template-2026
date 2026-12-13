@@ -1,5 +1,5 @@
-import { Cross2Icon } from "@radix-ui/react-icons";
 import type { ReactTable, RowData } from "@tanstack/react-table";
+import { X } from "lucide-react";
 
 import { Button } from "@/modules/ui/button";
 import { Input } from "@/modules/ui/input";
@@ -86,7 +86,7 @@ export const DataTableToolbar = <TData extends RowData>({
             variant="ghost"
           >
             Reset
-            <Cross2Icon className="ms-2 h-4 w-4" />
+            <X className="ms-2 size-4" />
           </Button>
         ) : null}
       </div>

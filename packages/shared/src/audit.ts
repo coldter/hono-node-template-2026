@@ -1,4 +1,4 @@
-export const ACTOR_TYPES = {
+const ACTOR_TYPES = {
   API: "api",
   SYSTEM: "system",
   USER: "user",

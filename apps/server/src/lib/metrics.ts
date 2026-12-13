@@ -1,10 +1,9 @@
-import { metrics, ValueType } from "@opentelemetry/api";
+import { metrics } from "@opentelemetry/api";
 import type { Meter } from "@opentelemetry/api";
 
 import { SERVICE_NAME } from "./otel-config";
 
 interface Instruments {
-  httpRequestDuration: ReturnType<Meter["createHistogram"]>;
   rateLimitRejections: ReturnType<Meter["createCounter"]>;
   jobEventPushes: ReturnType<Meter["createCounter"]>;
 }
@@ -17,22 +16,6 @@ interface PoolStats {
 
 let instruments: Instruments | null = null;
 let pendingPoolStats: PoolStats | null = null;
-
-const HTTP_DURATION_BUCKETS_SECONDS = [
-  0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10,
-];
-
-const KNOWN_HTTP_METHODS = new Set([
-  "GET",
-  "HEAD",
-  "POST",
-  "PUT",
-  "DELETE",
-  "CONNECT",
-  "OPTIONS",
-  "TRACE",
-  "PATCH",
-]);
 
 const createPoolGauges = (meter: Meter, pool: PoolStats): void => {
   meter
@@ -61,12 +44,6 @@ export const initializeMetrics = (): void => {
 
   const meter = metrics.getMeter(SERVICE_NAME);
   instruments = {
-    httpRequestDuration: meter.createHistogram("http.server.request.duration", {
-      advice: { explicitBucketBoundaries: HTTP_DURATION_BUCKETS_SECONDS },
-      description: "Duration of HTTP server requests",
-      unit: "s",
-      valueType: ValueType.DOUBLE,
-    }),
     jobEventPushes: meter.createCounter("jobs.events.pushed", {
       description: "Background job event dispatch attempts",
     }),
@@ -79,25 +56,6 @@ export const initializeMetrics = (): void => {
     createPoolGauges(meter, pendingPoolStats);
     pendingPoolStats = null;
   }
-};
-
-export const recordHttpRequestDuration = (input: {
-  method: string;
-  route: string;
-  statusCode: number;
-  durationMs: number;
-}): void => {
-  if (!instruments) {
-    return;
-  }
-
-  instruments.httpRequestDuration.record(input.durationMs / 1000, {
-    "http.request.method": KNOWN_HTTP_METHODS.has(input.method)
-      ? input.method
-      : "_OTHER",
-    "http.response.status_code": input.statusCode,
-    "http.route": input.route,
-  });
 };
 
 export const recordRateLimitRejection = (

@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { SYSTEM_ROLE_SLUG_VALUES } from "@repo/shared/roles";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -28,8 +29,13 @@ import { useCreateUserMutation } from "../query";
 const createUserSchema = z.object({
   email: z.string().email("Invalid email address"),
   name: z.string().min(1, "Name is required").max(100),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-  roleSlugs: z.array(z.string()).min(1, "At least one role is required"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(72, "Password must not exceed 72 characters"),
+  roleSlugs: z
+    .array(z.enum(SYSTEM_ROLE_SLUG_VALUES))
+    .min(1, "At least one role is required"),
 });
 
 type CreateUserFormValues = z.infer<typeof createUserSchema>;
@@ -66,8 +72,16 @@ export const CreateUserDialog = ({
     onOpenChange(false);
   };
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      form.reset();
+    }
+
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
+    <Dialog onOpenChange={handleOpenChange} open={open}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Create User</DialogTitle>

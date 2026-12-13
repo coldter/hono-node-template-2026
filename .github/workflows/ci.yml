@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - mysql
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -17,7 +18,7 @@ jobs:
     timeout-minutes: 15
     services:
       mysql:
-        image: mysql:8.4
+        image: mysql:8.4.13
         env:
           MYSQL_DATABASE: app
           MYSQL_ROOT_PASSWORD: mysql
@@ -49,14 +50,6 @@ jobs:
           restore-keys: |
             bun-${{ runner.os }}-
 
-      - name: Cache Turbo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .turbo/cache
-          key: turbo-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            turbo-${{ runner.os }}-
-
       - name: Cache Reylo analysis
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -74,6 +67,9 @@ jobs:
       - name: Apply migrations
         run: bun run db:migrate
 
+      - name: Verify migration status
+        run: bun run db:migrate:status
+
       - name: Lint SQL queries
         run: bun run db:lint
 
@@ -89,11 +85,11 @@ jobs:
       - name: Build
         run: bun run build
 
-      - name: Generated client drift check
+      - name: Generated files drift check
         run: |
           bun run generate-client
-          git add -N apps/web/src/api.gen
-          git diff --exit-code -- apps/web/src/api.gen
+          git add -N apps/web/src/api.gen apps/web/src/routeTree.gen.ts
+          git diff --exit-code -- apps/web/src/api.gen apps/web/src/routeTree.gen.ts
 
       - name: Test
         run: bun run test

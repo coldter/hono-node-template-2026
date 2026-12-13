@@ -11,11 +11,14 @@ const DRY_RUN = process.argv.includes("--dry-run");
 const APP_NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/u;
 const PACKAGE_SCOPE_PATTERN = /^@[a-z0-9][a-z0-9-]*$/u;
 const EMAIL_PATTERN = /.+@.+\..+/u;
-const SCOPE_PATTERN = /@repo\//gu;
+const SCOPE_PATTERN = /@repo\\?\//gu;
 const ROOT_NAME_PATTERN = /"name"\s*:\s*"repo"/gu;
 const QUOTE_OR_SPACE_PATTERN = /\s|"/u;
 const QUOTE_PATTERN = /"/gu;
 const README_HEADING_PATTERN = /^#\s+.*$/mu;
+const TEMPLATE_INIT_LINE_PATTERN = /^bun run template:init.*\n/gmu;
+const COMPOSE_NAME_PATTERN = /^name:\s*repo$/gmu;
+const COMPOSE_PROD_NAME_PATTERN = /^name:\s*app-prod$/gmu;
 
 interface Answers {
   appName: string;
@@ -45,7 +48,13 @@ const ask = (
 ): string => {
   while (true) {
     const raw = prompt(message);
-    const answer = (raw ?? "").trim();
+
+    if (raw === null) {
+      console.error("\nAborted.");
+      process.exit(1);
+    }
+
+    const answer = raw.trim();
     const error = validator?.(answer);
 
     if (error) {
@@ -174,6 +183,12 @@ const rewriteFile = async (
   file: string,
   transform: (content: string) => string
 ): Promise<boolean> => {
+  try {
+    await stat(file);
+  } catch {
+    return false;
+  }
+
   const original = await readFile(file, "utf-8");
   const updated = transform(original);
 
@@ -194,7 +209,11 @@ const rewriteFile = async (
 const makeReplacer =
   (answers: Answers) =>
   (content: string, file: string): string => {
-    let next = content.replaceAll(SCOPE_PATTERN, `${answers.packageScope}/`);
+    let next = content.replaceAll(SCOPE_PATTERN, (match) =>
+      match.includes("\\/")
+        ? `${answers.packageScope}\\/`
+        : `${answers.packageScope}/`
+    );
 
     if (file === path.join(ROOT, "package.json")) {
       next = next.replaceAll(ROOT_NAME_PATTERN, `"name": "${answers.appName}"`);
@@ -223,43 +242,61 @@ const setEnvVar = (content: string, key: string, value: string): string => {
   });
 };
 
-const updateEnvExample = async (
-  envPath: string,
-  answers: Answers
-): Promise<void> => {
-  try {
-    await stat(envPath);
-  } catch {
-    return;
-  }
-
-  await rewriteFile(envPath, (content) => {
+const updateEnvExample = (envPath: string, answers: Answers) =>
+  rewriteFile(envPath, (content) => {
     let next = content;
     next = setEnvVar(next, "APP_NAME", answers.appName);
     next = setEnvVar(next, "COMPANY_NAME", answers.companyName);
     next = setEnvVar(next, "SUPPORT_EMAIL", answers.supportEmail);
     next = setEnvVar(next, "VITE_APP_NAME", answers.appName);
     next = setEnvVar(next, "VITE_COMPANY_NAME", answers.companyName);
+    next = setEnvVar(next, "VITE_LOGO_TEXT", answers.appName);
     next = setEnvVar(next, "VITE_SUPPORT_EMAIL", answers.supportEmail);
     next = setEnvVar(next, "EMAIL_FROM_NAME", answers.appName);
 
     return next;
   });
-};
 
-const updateReadme = async (answers: Answers): Promise<void> => {
-  const readmePath = path.join(ROOT, "README.md");
+const updateBrandDefaults = (answers: Answers) =>
+  rewriteFile(path.join(ROOT, "packages/shared/src/brand.ts"), (content) =>
+    content
+      .replace(
+        /appName:\s*"[^"]*"/u,
+        `appName: ${JSON.stringify(answers.appName)}`
+      )
+      .replace(
+        /companyName:\s*"[^"]*"/u,
+        `companyName: ${JSON.stringify(answers.companyName)}`
+      )
+      .replace(
+        /logoText:\s*"[^"]*"/u,
+        `logoText: ${JSON.stringify(answers.appName)}`
+      )
+      .replace(
+        /supportEmail:\s*"[^"]*"/u,
+        `supportEmail: ${JSON.stringify(answers.supportEmail)}`
+      )
+  );
 
-  try {
-    await stat(readmePath);
-  } catch {
-    return;
-  }
+const updateComposeFiles = async (answers: Answers): Promise<void> => {
+  await rewriteFile(path.join(ROOT, "compose.yaml"), (content) =>
+    content.replaceAll(COMPOSE_NAME_PATTERN, `name: ${answers.appName}`)
+  );
 
-  await rewriteFile(readmePath, (content) =>
-    content.replace(README_HEADING_PATTERN, `# ${answers.appName}`)
+  await rewriteFile(path.join(ROOT, "compose.prod.yaml"), (content) =>
+    content.replaceAll(
+      COMPOSE_PROD_NAME_PATTERN,
+      `name: ${answers.appName}-prod`
+    )
   );
 };
+
+const updateReadme = (answers: Answers) =>
+  rewriteFile(path.join(ROOT, "README.md"), (content) =>
+    content
+      .replace(README_HEADING_PATTERN, `# ${answers.appName}`)
+      .replaceAll(TEMPLATE_INIT_LINE_PATTERN, "")
+  );
 
 interface PackageJson {
   scripts?: Record<string, string>;
@@ -307,12 +344,11 @@ const main = async (): Promise<void> => {
   const touched = results.filter(Boolean).length;
   console.info(`Rewrote scope/name in ${touched} files.`);
 
-  console.info("Updating env examples...");
-  await updateEnvExample(path.join(ROOT, "apps/server/.env.example"), answers);
-  await updateEnvExample(path.join(ROOT, "apps/web/.env.example"), answers);
+  console.info("Updating env examples, compose, brand, and README...");
+  await updateEnvExample(path.join(ROOT, ".env.example"), answers);
   await updateEnvExample(path.join(ROOT, ".env.production.example"), answers);
-
-  console.info("Updating README...");
+  await updateBrandDefaults(answers);
+  await updateComposeFiles(answers);
   await updateReadme(answers);
 
   console.info("Cleaning up template scaffolding...");
@@ -320,9 +356,9 @@ const main = async (): Promise<void> => {
 
   console.info("");
   console.info("Done. Next steps:");
-  console.info("  1. cp apps/server/.env.example apps/server/.env");
-  console.info("  2. cp apps/web/.env.example apps/web/.env");
-  console.info("  3. openssl rand -hex 32  # use as BETTER_AUTH_SECRET");
+  console.info("  1. cp .env.example .env");
+  console.info("  2. openssl rand -hex 32  # set BETTER_AUTH_SECRET in .env");
+  console.info("  3. docker compose up -d");
   console.info("  4. bun install && bun run db:migrate:dev && bun run db:seed");
 };
 

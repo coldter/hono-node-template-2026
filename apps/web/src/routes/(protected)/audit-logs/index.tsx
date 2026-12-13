@@ -1,8 +1,7 @@
 import { TARGET_TYPE_VALUES } from "@repo/shared/audit";
 import { PAGINATION_DEFAULTS } from "@repo/shared/pagination";
 import { createFileRoute } from "@tanstack/react-router";
-import * as z from "zod/mini";
-import { catch as catchSchema } from "zod/mini";
+import { z } from "zod";
 
 import { Authorized } from "@/components/authorized";
 import { authorizerForUser } from "@/hooks/use-authorization";
@@ -11,13 +10,13 @@ import { AuditLogsTable } from "@/modules/audit-logs/table/audit-logs-table";
 import { PermissionDenied } from "@/modules/permissions/permission-denied";
 
 const auditLogsSearchSchema = z.object({
-  actorId: z.optional(z.string()),
-  event: z.optional(z.string()),
-  order: z.optional(z.enum(["asc", "desc"])),
-  page: catchSchema(z.optional(z.number()), PAGINATION_DEFAULTS.PAGE),
-  perPage: catchSchema(z.optional(z.number()), PAGINATION_DEFAULTS.PER_PAGE),
-  sort: z.optional(z.string()),
-  targetType: z.optional(z.enum(TARGET_TYPE_VALUES)),
+  actorId: z.string().optional(),
+  event: z.string().optional(),
+  order: z.enum(["asc", "desc"]).optional(),
+  page: z.number().optional().catch(PAGINATION_DEFAULTS.PAGE),
+  perPage: z.number().optional().catch(PAGINATION_DEFAULTS.PER_PAGE),
+  sort: z.string().optional(),
+  targetType: z.enum(TARGET_TYPE_VALUES).optional(),
 });
 
 export type AuditLogsSearch = z.infer<typeof auditLogsSearchSchema>;
@@ -27,7 +26,7 @@ const auditLogsListParams = (search: AuditLogsSearch) => ({
   event: search.event,
   order: search.order ?? PAGINATION_DEFAULTS.ORDER,
   page: Math.max(1, search.page ?? PAGINATION_DEFAULTS.PAGE),
-  perPage: PAGINATION_DEFAULTS.PER_PAGE,
+  perPage: search.perPage ?? PAGINATION_DEFAULTS.PER_PAGE,
   sort: search.sort ?? "createdAt",
   targetType: search.targetType,
 });

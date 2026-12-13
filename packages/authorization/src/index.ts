@@ -67,6 +67,7 @@ interface AuthorizerConfig<TActor, TPolicies extends PolicyRecord<TActor>> {
 }
 
 interface BoundAuthorizer<TPolicies extends AnyPolicyRecord> {
+  readonly actorDecision: PolicyDecision;
   readonly assertCan: <P extends PermissionName<TPolicies>>(
     ...args: CheckArgs<TPolicies, P>
   ) => void;
@@ -169,7 +170,7 @@ export const createAuthorizer = <
       return DENY_FORBIDDEN;
     }
 
-    if (policy.length >= 2 && target === undefined) {
+    if (policy.length >= 2 && (target === undefined || target === null)) {
       return DENY_FORBIDDEN;
     }
 
@@ -230,6 +231,7 @@ export const createAuthorizer = <
     };
 
     return {
+      actorDecision,
       assertCan: (...args) => {
         const decision = boundEvaluate(...args);
 

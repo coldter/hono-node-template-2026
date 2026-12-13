@@ -20,22 +20,3 @@ export const isUserStatus = (value: string): value is UserStatus =>
   USER_STATUS_SET.has(value);
 
 export const userStatusSchema = z.enum(USER_STATUS_VALUES);
-
-export const USER_STATUS_CONFIG = {
-  [USER_STATUS.ACTIVE]: {
-    className:
-      "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
-    label: "Active",
-    variant: "default",
-  },
-  [USER_STATUS.INACTIVE]: {
-    className: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200",
-    label: "Inactive",
-    variant: "secondary",
-  },
-  [USER_STATUS.LOCKED]: {
-    className: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
-    label: "Locked",
-    variant: "destructive",
-  },
-} as const;

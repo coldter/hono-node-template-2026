@@ -101,7 +101,8 @@ const DENY_FORBIDDEN: DeniedDecision = Object.freeze({
 
 const isLoadOptions = <TActor, TTarget, TEnv extends Env>(
   input: TargetInput<TActor, TTarget, TEnv>
-): input is TargetLoadOptions<TActor, TTarget, TEnv> => "load" in input;
+): input is TargetLoadOptions<TActor, TTarget, TEnv> =>
+  typeof input !== "function";
 
 const toHttpException = (
   decision: DeniedDecision,
@@ -143,11 +144,11 @@ export const createAuthorize = <
     const middleware: MiddlewareHandler<TEnv> = targetInput
       ? async (c, next) => {
           const actor = options.resolveActor(c);
-          const actorDecision = authorizer.checkActor(actor);
+          const bound = authorizer.forActor(actor);
 
-          if (!actorDecision.allowed) {
+          if (!bound.actorDecision.allowed) {
             throw toHttpException(
-              actorDecision,
+              bound.actorDecision,
               permission,
               c.req.path,
               options.onError
@@ -158,14 +159,28 @@ export const createAuthorize = <
             ? targetInput
             : { load: targetInput, precheck: undefined };
 
-          // SAFETY: checkActor already verified actor is defined.
-          if (precheck && !precheck(actor as TActor)) {
-            throw toHttpException(
-              DENY_FORBIDDEN,
-              permission,
-              c.req.path,
-              options.onError
-            );
+          if (precheck) {
+            let precheckAllowed: boolean;
+
+            try {
+              precheckAllowed = precheck(actor as TActor);
+            } catch (error) {
+              throw toHttpException(
+                { allowed: false, cause: error, reason: "EVALUATION_ERROR" },
+                permission,
+                c.req.path,
+                options.onError
+              );
+            }
+
+            if (!precheckAllowed) {
+              throw toHttpException(
+                DENY_FORBIDDEN,
+                permission,
+                c.req.path,
+                options.onError
+              );
+            }
           }
 
           const target = await load(c);
@@ -179,9 +194,8 @@ export const createAuthorize = <
             );
           }
 
-          // SAFETY: load returns TargetOf<TPolicies[P]>, matching CheckArgs<TPolicies, P>.
           const evalArgs = [permission, target] as CheckArgs<TPolicies, P>;
-          const decision = authorizer.evaluate(actor, ...evalArgs);
+          const decision = bound.evaluate(...evalArgs);
 
           if (!decision.allowed) {
             throw toHttpException(

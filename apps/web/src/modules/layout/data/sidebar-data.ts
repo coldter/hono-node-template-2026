@@ -1,7 +1,6 @@
 import {
   Bell,
   FileText,
-  HelpCircle,
   LayoutDashboard,
   Palette,
   Settings,
@@ -63,13 +62,8 @@ export const sidebarData: SidebarData = {
           ],
           title: "Settings",
         },
-        {
-          icon: HelpCircle,
-          title: "Help Center",
-          url: "/help-center",
-        },
       ],
-      title: "Other",
+      title: "Preferences",
     },
   ],
 };

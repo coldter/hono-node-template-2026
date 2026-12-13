@@ -1,21 +1,14 @@
 node_modules
 .turbo
-.env
-.env.local
+.env*
+!.env.example
+!.env.production.example
 dist
 coverage
 storybook-static
 .DS_Store
 *.db
 *.tsbuildinfo
-*temp.md
 
-# Production env (contains secrets)
-.env.production
-
-.claude/worktrees
-
-# Generated OpenAPI cache (regenerated via postinstall / generate-openapi)
+# Generated OpenAPI cache (regenerated via generate-openapi)
 apps/server/openapi.cache.json
-
-.local-docs

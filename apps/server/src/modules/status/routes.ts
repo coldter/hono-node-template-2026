@@ -1,5 +1,5 @@
 import { createRouteConfig } from "@/lib/route-config";
-import { isPublicAccess } from "@/middlewares/guard/is-public-access";
+import { isPublicAccess } from "@/middlewares/guard";
 
 import { readinessResponseSchema, statusResponseSchema } from "./schema";
 

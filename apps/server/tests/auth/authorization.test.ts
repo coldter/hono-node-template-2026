@@ -31,7 +31,6 @@ const sessionUser: Env["Variables"]["user"] = {
   image: null,
   lockedUntil: null,
   name: "Self",
-  onboardingCompletedAt: null,
   roleSlugs: ["user"],
   status: "active",
   twoFactorEnabled: false,

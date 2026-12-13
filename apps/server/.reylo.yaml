@@ -1,5 +1,4 @@
 direct_url: ${DATABASE_URL}
-env:
-  [../../packages/db/.env.local, .env.local, .env, ../../.env.local, ../../.env]
+env: [../../.env.local, ../../.env]
 dir: ../../packages/db/reylo
 sqlcommenter: true

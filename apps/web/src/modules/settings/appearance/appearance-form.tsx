@@ -1,9 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 
 import { useTheme } from "@/context/theme-provider";
-import { showSubmittedData } from "@/lib/show-submitted-data";
 import { Button } from "@/modules/ui/button";
 import {
   Form,
@@ -17,29 +18,29 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/modules/ui/radio-group";
 
 const appearanceFormSchema = z.object({
-  theme: z.enum(["light", "dark"]),
+  theme: z.enum(["light", "dark", "system"]),
 });
 
 type AppearanceFormValues = z.infer<typeof appearanceFormSchema>;
 
 export const AppearanceForm = () => {
-  const { resolvedTheme, setTheme, theme } = useTheme();
-
-  const defaultValues: Partial<AppearanceFormValues> = {
-    theme: resolvedTheme,
-  };
+  const { setTheme, theme } = useTheme();
 
   const form = useForm<AppearanceFormValues>({
-    defaultValues,
+    defaultValues: { theme },
     resolver: zodResolver(appearanceFormSchema),
   });
+
+  useEffect(() => {
+    form.reset({ theme });
+  }, [theme, form]);
 
   const onSubmit = (data: AppearanceFormValues) => {
     if (data.theme !== theme) {
       setTheme(data.theme);
     }
 
-    showSubmittedData(data);
+    toast.success("Appearance preferences updated");
   };
 
   return (
@@ -52,13 +53,13 @@ export const AppearanceForm = () => {
             <FormItem>
               <FormLabel>Theme</FormLabel>
               <FormDescription>
-                Select the theme for the dashboard.
+                Select the theme for the application.
               </FormDescription>
               <FormMessage />
               <RadioGroup
-                className="grid max-w-md grid-cols-2 gap-8 pt-2"
-                defaultValue={field.value}
+                className="grid max-w-xl grid-cols-1 gap-6 pt-2 sm:grid-cols-3"
                 onValueChange={(value) => field.onChange(value)}
+                value={field.value}
               >
                 <FormItem>
                   <FormLabel className="[&:has([data-state=checked])>div]:border-primary">
@@ -69,10 +70,6 @@ export const AppearanceForm = () => {
                       <div className="space-y-2 rounded-sm bg-[#ecedef] p-2">
                         <div className="space-y-2 rounded-md bg-white p-2 shadow-xs">
                           <div className="h-2 w-[80px] rounded-lg bg-[#ecedef]" />
-                          <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
-                        </div>
-                        <div className="flex items-center space-x-2 rounded-md bg-white p-2 shadow-xs">
-                          <div className="h-4 w-4 rounded-full bg-[#ecedef]" />
                           <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
                         </div>
                         <div className="flex items-center space-x-2 rounded-md bg-white p-2 shadow-xs">
@@ -101,14 +98,32 @@ export const AppearanceForm = () => {
                           <div className="h-4 w-4 rounded-full bg-slate-400" />
                           <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
                         </div>
-                        <div className="flex items-center space-x-2 rounded-md bg-slate-800 p-2 shadow-xs">
-                          <div className="h-4 w-4 rounded-full bg-slate-400" />
-                          <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
-                        </div>
                       </div>
                     </div>
                     <span className="block w-full p-2 text-center font-normal">
                       Dark
+                    </span>
+                  </FormLabel>
+                </FormItem>
+                <FormItem>
+                  <FormLabel className="[&:has([data-state=checked])>div]:border-primary">
+                    <FormControl>
+                      <RadioGroupItem className="sr-only" value="system" />
+                    </FormControl>
+                    <div className="border-muted hover:border-accent items-center rounded-md border-2 p-1">
+                      <div className="grid grid-cols-2 overflow-hidden rounded-sm">
+                        <div className="space-y-2 bg-[#ecedef] p-2">
+                          <div className="h-6 rounded-sm bg-white shadow-xs" />
+                          <div className="h-6 rounded-sm bg-white shadow-xs" />
+                        </div>
+                        <div className="space-y-2 bg-slate-950 p-2">
+                          <div className="h-6 rounded-sm bg-slate-800 shadow-xs" />
+                          <div className="h-6 rounded-sm bg-slate-800 shadow-xs" />
+                        </div>
+                      </div>
+                    </div>
+                    <span className="block w-full p-2 text-center font-normal">
+                      System
                     </span>
                   </FormLabel>
                 </FormItem>

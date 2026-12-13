@@ -1,4 +1,4 @@
-import { asStringArray } from "@repo/db/client";
+import { asStringArray, escapeLikePattern } from "@repo/db/client";
 import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
 import { deleteSessionsByUser } from "@repo/db/queries/auth";
 import {
@@ -17,7 +17,6 @@ import {
 import { AUDIT_EVENTS, TARGET_TYPES } from "@repo/shared/audit";
 import type { AuditLogMetadata } from "@repo/shared/audit";
 import {
-  createPaginatedResponse,
   createSortValidator,
   getPaginationParams,
 } from "@repo/shared/pagination";
@@ -29,8 +28,6 @@ import type { AuditContext } from "@/lib/audit-context";
 import { auditLogService } from "@/modules/audit-logs/service";
 import { hashPassword } from "@/modules/auth/helpers/argon2id";
 
-import { UserNotFoundError } from "./errors";
-import { createChangeMetadata } from "./helpers";
 import type {
   CreateUserInput,
   ListUsersQuery,
@@ -47,6 +44,20 @@ const toUserSort = createSortValidator([
   "updatedAt",
 ]);
 
+const throwTransitionError = async (
+  tx: Executor,
+  id: string,
+  conflictMessage: string
+): Promise<never> => {
+  const existing = await getUserById.run(tx, { id });
+
+  if (!existing) {
+    throw new HTTPException(404, { message: "User not found" });
+  }
+
+  throw new HTTPException(409, { message: conflictMessage });
+};
+
 export const userService = {
   async activate(
     id: string,
@@ -58,7 +69,7 @@ export const userService = {
       await activateUser.run(tx, { id });
 
       if ((await getAffectedRows(tx)) === 0) {
-        throw new UserNotFoundError(id);
+        await throwTransitionError(tx, id, "User is not inactive");
       }
 
       await auditLogService.create(
@@ -124,7 +135,7 @@ export const userService = {
       const user = await getUserById.run(tx, { id });
 
       if (!user) {
-        throw new UserNotFoundError(id);
+        throw new HTTPException(404, { message: "User not found" });
       }
 
       return user;
@@ -146,7 +157,11 @@ export const userService = {
       });
 
       if ((await getAffectedRows(tx)) === 0) {
-        throw new UserNotFoundError(id);
+        await throwTransitionError(
+          tx,
+          id,
+          "Deleted users cannot be deactivated"
+        );
       }
 
       await deleteSessionsByUser.run(tx, { user_id: id });
@@ -172,13 +187,12 @@ export const userService = {
     const { perPage, offset, sort, order } = getPaginationParams(query);
 
     type CountFilters = Parameters<typeof countUsers.run>[1]["filters"];
-
     type ListFilters = Parameters<typeof listUsers.run>[1]["filters"];
 
     const filterBase: CountFilters = {};
 
     if (search) {
-      filterBase.search = search;
+      filterBase.search = escapeLikePattern(search);
     }
 
     if (status) {
@@ -209,14 +223,13 @@ export const userService = {
       countUsers.run(db, { filters: filterBase }),
     ]);
 
-    return createPaginatedResponse({
+    return {
       data: data.map((row) => ({
         ...row,
         roleSlugs: asStringArray(row.roleSlugs),
       })),
-      query,
       total: countResult.total,
-    });
+    };
   },
 
   findAccountSummaryById(id: string) {
@@ -237,7 +250,7 @@ export const userService = {
       await unlockUser.run(tx, { id });
 
       if ((await getAffectedRows(tx)) === 0) {
-        throw new UserNotFoundError(id);
+        await throwTransitionError(tx, id, "User is not locked");
       }
 
       await auditLogService.create(
@@ -266,7 +279,7 @@ export const userService = {
       const existing = await getUserById.run(tx, { id });
 
       if (!existing) {
-        throw new UserNotFoundError(id);
+        throw new HTTPException(404, { message: "User not found" });
       }
 
       await updateUserName.run(tx, {
@@ -277,21 +290,20 @@ export const userService = {
       const updatedUser = await getUserById.run(tx, { id });
 
       if (!updatedUser) {
-        throw new UserNotFoundError(id);
+        throw new HTTPException(404, { message: "User not found" });
       }
 
-      const metadata = createChangeMetadata({ name: existing.name }, input, [
-        "name",
-      ]);
-
-      if (metadata.changedFields && metadata.changedFields.length > 0) {
+      if (input.name !== undefined && input.name !== existing.name) {
         await auditLogService.create(
           {
             actorId,
             actorType: "user",
             event: AUDIT_EVENTS.USER.UPDATED.event,
             ipAddress: auditContext.ipAddress,
-            metadata,
+            metadata: {
+              changedFields: ["name"],
+              changes: { name: { from: existing.name, to: input.name } },
+            },
             targetId: id,
             targetType: TARGET_TYPES.USER,
             userAgent: auditContext.userAgent,
@@ -311,15 +323,11 @@ export const userService = {
     auditContext: AuditContext,
     executor: Executor = db
   ): Promise<UserRecord> {
-    if (id === actorId) {
-      throw new HTTPException(403, { message: "Forbidden" });
-    }
-
     return withTransaction(executor, async (tx) => {
       const existing = await getUserById.run(tx, { id });
 
       if (!existing) {
-        throw new UserNotFoundError(id);
+        throw new HTTPException(404, { message: "User not found" });
       }
 
       await updateUserRoles.run(tx, {
@@ -330,7 +338,7 @@ export const userService = {
       const updatedUser = await getUserById.run(tx, { id });
 
       if (!updatedUser) {
-        throw new UserNotFoundError(id);
+        throw new HTTPException(404, { message: "User not found" });
       }
 
       const metadata: AuditLogMetadata = {

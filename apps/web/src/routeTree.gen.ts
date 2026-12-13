@@ -13,13 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as protectedRouteRouteImport } from './routes/(protected)/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SignupRouteImport } from './routes/signup'
-import { Route as protectedHelpCenterRouteRouteImport } from './routes/(protected)/help-center/route'
 import { Route as protectedSettingsRouteRouteImport } from './routes/(protected)/settings/route'
-import { Route as Errors401RouteImport } from './routes/errors/401'
-import { Route as Errors403RouteImport } from './routes/errors/403'
-import { Route as Errors404RouteImport } from './routes/errors/404'
-import { Route as Errors500RouteImport } from './routes/errors/500'
-import { Route as Errors503RouteImport } from './routes/errors/503'
 import { Route as protectedAuditLogsIndexRouteImport } from './routes/(protected)/audit-logs/index'
 import { Route as protectedDashboardIndexRouteImport } from './routes/(protected)/dashboard/index'
 import { Route as protectedSettingsIndexRouteImport } from './routes/(protected)/settings/index'
@@ -47,41 +41,10 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
-const protectedHelpCenterRouteRoute =
-  protectedHelpCenterRouteRouteImport.update({
-    id: '/help-center',
-    path: '/help-center',
-    getParentRoute: () => protectedRouteRoute,
-  } as any)
 const protectedSettingsRouteRoute = protectedSettingsRouteRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => protectedRouteRoute,
-} as any)
-const Errors401Route = Errors401RouteImport.update({
-  id: '/errors/401',
-  path: '/errors/401',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const Errors403Route = Errors403RouteImport.update({
-  id: '/errors/403',
-  path: '/errors/403',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const Errors404Route = Errors404RouteImport.update({
-  id: '/errors/404',
-  path: '/errors/404',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const Errors500Route = Errors500RouteImport.update({
-  id: '/errors/500',
-  path: '/errors/500',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const Errors503Route = Errors503RouteImport.update({
-  id: '/errors/503',
-  path: '/errors/503',
-  getParentRoute: () => rootRouteImport,
 } as any)
 const protectedAuditLogsIndexRoute = protectedAuditLogsIndexRouteImport.update({
   id: '/audit-logs/',
@@ -125,13 +88,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
-  '/help-center': typeof protectedHelpCenterRouteRoute
   '/settings': typeof protectedSettingsRouteRouteWithChildren
-  '/errors/401': typeof Errors401Route
-  '/errors/403': typeof Errors403Route
-  '/errors/404': typeof Errors404Route
-  '/errors/500': typeof Errors500Route
-  '/errors/503': typeof Errors503Route
   '/settings/appearance': typeof protectedSettingsAppearanceRoute
   '/settings/notifications': typeof protectedSettingsNotificationsRoute
   '/users/$userId': typeof protectedUsersUserIdRoute
@@ -144,12 +101,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
-  '/help-center': typeof protectedHelpCenterRouteRoute
-  '/errors/401': typeof Errors401Route
-  '/errors/403': typeof Errors403Route
-  '/errors/404': typeof Errors404Route
-  '/errors/500': typeof Errors500Route
-  '/errors/503': typeof Errors503Route
   '/settings/appearance': typeof protectedSettingsAppearanceRoute
   '/settings/notifications': typeof protectedSettingsNotificationsRoute
   '/users/$userId': typeof protectedUsersUserIdRoute
@@ -164,13 +115,7 @@ export interface FileRoutesById {
   '/(protected)': typeof protectedRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
-  '/(protected)/help-center': typeof protectedHelpCenterRouteRoute
   '/(protected)/settings': typeof protectedSettingsRouteRouteWithChildren
-  '/errors/401': typeof Errors401Route
-  '/errors/403': typeof Errors403Route
-  '/errors/404': typeof Errors404Route
-  '/errors/500': typeof Errors500Route
-  '/errors/503': typeof Errors503Route
   '/(protected)/settings/appearance': typeof protectedSettingsAppearanceRoute
   '/(protected)/settings/notifications': typeof protectedSettingsNotificationsRoute
   '/(protected)/users/$userId': typeof protectedUsersUserIdRoute
@@ -185,13 +130,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/signup'
-    | '/help-center'
     | '/settings'
-    | '/errors/401'
-    | '/errors/403'
-    | '/errors/404'
-    | '/errors/500'
-    | '/errors/503'
     | '/settings/appearance'
     | '/settings/notifications'
     | '/users/$userId'
@@ -204,12 +143,6 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/signup'
-    | '/help-center'
-    | '/errors/401'
-    | '/errors/403'
-    | '/errors/404'
-    | '/errors/500'
-    | '/errors/503'
     | '/settings/appearance'
     | '/settings/notifications'
     | '/users/$userId'
@@ -223,13 +156,7 @@ export interface FileRouteTypes {
     | '/(protected)'
     | '/login'
     | '/signup'
-    | '/(protected)/help-center'
     | '/(protected)/settings'
-    | '/errors/401'
-    | '/errors/403'
-    | '/errors/404'
-    | '/errors/500'
-    | '/errors/503'
     | '/(protected)/settings/appearance'
     | '/(protected)/settings/notifications'
     | '/(protected)/users/$userId'
@@ -244,11 +171,6 @@ export interface RootRouteChildren {
   protectedRouteRoute: typeof protectedRouteRouteWithChildren
   LoginRoute: typeof LoginRoute
   SignupRoute: typeof SignupRoute
-  Errors401Route: typeof Errors401Route
-  Errors403Route: typeof Errors403Route
-  Errors404Route: typeof Errors404Route
-  Errors500Route: typeof Errors500Route
-  Errors503Route: typeof Errors503Route
 }
 
 declare module '@tanstack/react-router' {
@@ -281,54 +203,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/(protected)/help-center': {
-      id: '/(protected)/help-center'
-      path: '/help-center'
-      fullPath: '/help-center'
-      preLoaderRoute: typeof protectedHelpCenterRouteRouteImport
-      parentRoute: typeof protectedRouteRoute
-    }
     '/(protected)/settings': {
       id: '/(protected)/settings'
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof protectedSettingsRouteRouteImport
       parentRoute: typeof protectedRouteRoute
-    }
-    '/errors/401': {
-      id: '/errors/401'
-      path: '/errors/401'
-      fullPath: '/errors/401'
-      preLoaderRoute: typeof Errors401RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/errors/403': {
-      id: '/errors/403'
-      path: '/errors/403'
-      fullPath: '/errors/403'
-      preLoaderRoute: typeof Errors403RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/errors/404': {
-      id: '/errors/404'
-      path: '/errors/404'
-      fullPath: '/errors/404'
-      preLoaderRoute: typeof Errors404RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/errors/500': {
-      id: '/errors/500'
-      path: '/errors/500'
-      fullPath: '/errors/500'
-      preLoaderRoute: typeof Errors500RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/errors/503': {
-      id: '/errors/503'
-      path: '/errors/503'
-      fullPath: '/errors/503'
-      preLoaderRoute: typeof Errors503RouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/(protected)/audit-logs/': {
       id: '/(protected)/audit-logs/'
@@ -401,7 +281,6 @@ const protectedSettingsRouteRouteWithChildren =
   )
 
 interface protectedRouteRouteChildren {
-  protectedHelpCenterRouteRoute: typeof protectedHelpCenterRouteRoute
   protectedSettingsRouteRoute: typeof protectedSettingsRouteRouteWithChildren
   protectedUsersUserIdRoute: typeof protectedUsersUserIdRoute
   protectedAuditLogsIndexRoute: typeof protectedAuditLogsIndexRoute
@@ -410,7 +289,6 @@ interface protectedRouteRouteChildren {
 }
 
 const protectedRouteRouteChildren: protectedRouteRouteChildren = {
-  protectedHelpCenterRouteRoute: protectedHelpCenterRouteRoute,
   protectedSettingsRouteRoute: protectedSettingsRouteRouteWithChildren,
   protectedUsersUserIdRoute: protectedUsersUserIdRoute,
   protectedAuditLogsIndexRoute: protectedAuditLogsIndexRoute,
@@ -427,11 +305,6 @@ const rootRouteChildren: RootRouteChildren = {
   protectedRouteRoute: protectedRouteRouteWithChildren,
   LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,
-  Errors401Route: Errors401Route,
-  Errors403Route: Errors403Route,
-  Errors404Route: Errors404Route,
-  Errors500Route: Errors500Route,
-  Errors503Route: Errors503Route,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

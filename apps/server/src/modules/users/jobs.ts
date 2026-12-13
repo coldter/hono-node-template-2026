@@ -13,7 +13,7 @@ export const userOnboardingJob = defineEventJob({
     });
 
     try {
-      const loginUrl = `${env.BETTER_AUTH_URL}/login`;
+      const loginUrl = `${env.APP_URL}/login`;
 
       const result = await sendEmail({
         props: {

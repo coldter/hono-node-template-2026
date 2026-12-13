@@ -1,6 +1,6 @@
 {
   "name": "@repo/db",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,7 +10,6 @@
     "./queries/audit-logs": "./src/queries/audit-logs/index.ts",
     "./queries/auth": "./src/queries/auth/index.ts",
     "./queries/notifications": "./src/queries/notifications/index.ts",
-    "./queries/roles": "./src/queries/roles/index.ts",
     "./queries/status": "./src/queries/status/index.ts",
     "./queries/users": "./src/queries/users/index.ts"
   },
@@ -25,7 +24,9 @@
     "db:push": "reylo db push",
     "db:reset": "reylo db reset",
     "typecheck": "tsc --noEmit --runExternalCode",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "mysql2": "^3.26.4",

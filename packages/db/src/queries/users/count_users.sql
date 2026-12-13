@@ -17,6 +17,6 @@ with input as (
 )
 select coalesce(cast(count(*) as double), 0) as total
 from users u, input
-where (input.search is null or u.name like concat('%', input.search, '%') or u.email like concat('%', input.search, '%'))
+where (input.search is null or u.name like concat('%', input.search, '%') escape '\\' or u.email like concat('%', input.search, '%') escape '\\')
   and (input.status is null or u.status = input.status)
   and (input.role is null or json_contains(u.role_slugs, json_quote(input.role)))

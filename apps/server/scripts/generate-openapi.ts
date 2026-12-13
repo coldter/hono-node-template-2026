@@ -10,7 +10,7 @@ process.env.BETTER_AUTH_SECRET ??=
 (async () => {
   try {
     const [{ app }, { docs }] = await Promise.all([
-      import("../src/routers/main"),
+      import("../src/server"),
       import("../src/lib/docs"),
     ]);
 

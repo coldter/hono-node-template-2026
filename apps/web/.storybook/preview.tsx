@@ -1,10 +1,20 @@
 import { withThemeByClassName } from "@storybook/addon-themes";
 import type { Preview } from "@storybook/react-vite";
 
+import { ThemeProvider } from "../src/context/theme-provider";
+import { TooltipProvider } from "../src/modules/ui/tooltip";
+
 import "../src/index.css";
 
 const preview: Preview = {
   decorators: [
+    (Story) => (
+      <ThemeProvider>
+        <TooltipProvider delayDuration={0}>
+          <Story />
+        </TooltipProvider>
+      </ThemeProvider>
+    ),
     withThemeByClassName({
       defaultTheme: "light",
       themes: {
@@ -37,22 +47,6 @@ const preview: Preview = {
       },
     },
     layout: "centered",
-    viewport: {
-      viewports: {
-        desktop: {
-          name: "Desktop",
-          styles: { height: "900px", width: "1440px" },
-        },
-        mobile: {
-          name: "Mobile",
-          styles: { height: "667px", width: "375px" },
-        },
-        tablet: {
-          name: "Tablet",
-          styles: { height: "1024px", width: "768px" },
-        },
-      },
-    },
   },
 };
 

@@ -1,23 +1,12 @@
-# @repo/shared
+# `@repo/shared`
 
-Shared runtime primitives and Zod schemas used by the server, web app, database package, and email templates.
+Cross-app domain types, constants, brand config, pagination helpers, and application authorization policies shared by `apps/server`, `apps/web`, and `packages/email`.
 
-## Subpath exports
+## Exports
 
-- `@repo/shared/audit` — canonical audit event catalog (`AUDIT_EVENTS`), actor/target types, and metadata types. `@repo/db` and the server derive their audit types and event keys from here.
-- `@repo/shared/authorization` — application authorization policies, actor builder (`buildActor`), and typed permission/target types built on `@repo/authorization`.
-- `@repo/shared/brand` — brand defaults and `getBrandConfig`.
-- `@repo/shared/pagination` — pagination query/meta schemas plus `getPaginationParams` and `createPaginatedResponse`.
-- `@repo/shared/roles` — system role definitions.
-- `@repo/shared/users` — user status values and related user constants.
-
-## Pagination conventions
-
-`getPaginationParams` clamps `page` and `perPage` to positive integers and caps `perPage` at `PAGINATION_DEFAULTS.MAX_PER_PAGE`, falling back to defaults for non-finite input.
-
-`createPaginatedResponse` treats the database `total` as authoritative: even when a formatter drops rows from the returned page, `meta.total` and `meta.pageCount` describe the full result set.
-
-## Scripts
-
-- `bun run test`
-- `bun run typecheck`
+- `./authorization` — `authorization`, `buildActor`, `AppActor`, `AppPermission`, `AppUntargetedPermission`
+- `./roles` — `SYSTEM_ROLES`, `SYSTEM_ROLE_SLUGS`, `SystemRoleSlug`, `isSystemRole`
+- `./users` — `USER_STATUS`, `USER_STATUS_VALUES`, `UserStatus`, `isUserStatus`, `userStatusSchema`
+- `./audit` — `ACTOR_TYPE_VALUES`, `TARGET_TYPES`, `TARGET_TYPE_VALUES`, `AUDIT_EVENTS`, `AUDIT_EVENT_KEYS`, `AuditEventKey`, `AuditLogMetadata`
+- `./pagination` — `PAGINATION_DEFAULTS`, `paginationQuerySchema`, `createPaginatedResponseSchema`, `getPaginationParams`, `createSortValidator`, `createPaginatedResponse`
+- `./brand` — `BRAND_DEFAULTS`, `BrandConfig`, `getBrandConfig`

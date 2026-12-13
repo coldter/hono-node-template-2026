@@ -26,7 +26,7 @@ import { getUserById } from "@repo/db/queries/users";
 
 ## Migrations & Query Linting
 
-Configure `DATABASE_URL` (in `apps/server/.env`, `packages/db/.env.local`, or the shell environment), then run:
+Configure `DATABASE_URL` in the root `.env` (or the shell environment), then run:
 
 ```sh
 bun run db:migrate:new <name>   # Generate SQL migration from reylo/schema.sql

@@ -23,7 +23,6 @@ export const MYSQL_ER_DUP_ENTRY = 1062;
 export const asJsonObjectOrNull = (
   value: Json | null | undefined
 ): Record<string, Json> | null => {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- narrows Reylo's Json union returned by MySQL CTE queries
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return null;
   }
@@ -55,8 +54,13 @@ export const toNullableUtcIso = (value: string | null): string | null =>
 export const parseUtcTimestamp = (value: string): number =>
   Date.parse(toUtcIso(value));
 
+const LIKE_SPECIAL_CHARS = /[%_\\]/gu;
+
+export const escapeLikePattern = (value: string): string =>
+  value.replaceAll(LIKE_SPECIAL_CHARS, String.raw`\$&`);
+
 export const toMysqlUtcDatetime = (value: Date | string): string => {
-  const date = value instanceof Date ? value : new Date(value);
+  const date = value instanceof Date ? value : new Date(toUtcIso(value));
 
   if (Number.isNaN(date.getTime())) {
     throw new RangeError(`Invalid date value: ${String(value)}`);
@@ -120,7 +124,11 @@ export const withTransaction = async <T>(
 
       return result;
     } catch (error) {
-      await executor.query(`rollback to savepoint ${savepoint}`);
+      try {
+        await executor.query(`rollback to savepoint ${savepoint}`);
+      } catch {
+        // Preserve the original failure when rollback itself fails (e.g. dropped connection).
+      }
       throw error;
     }
   }
@@ -134,7 +142,11 @@ export const withTransaction = async <T>(
 
     return result;
   } catch (error) {
-    await connection.rollback();
+    try {
+      await connection.rollback();
+    } catch {
+      // Preserve the original failure when rollback itself fails (e.g. dropped connection).
+    }
     throw error;
   } finally {
     connection.release();

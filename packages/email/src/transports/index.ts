@@ -15,8 +15,19 @@ export const createTransport = (
   config: EmailConfig,
   createTransporter?: CreateNodemailerTransporter
 ): EmailTransport => {
-  const hasSmtpConfig = Boolean(config.smtp?.host && config.smtp?.auth.user);
+  const isProd = process.env.NODE_ENV === "production";
 
+  if (config.provider === "console") {
+    if (isProd) {
+      throw new Error(
+        'EMAIL_PROVIDER="console" is not allowed in production. Set SMTP_HOST, SMTP_USER and SMTP_PASS, and set EMAIL_PROVIDER="nodemailer" (or leave it unset).'
+      );
+    }
+
+    return new ConsoleTransport();
+  }
+
+  const hasSmtpConfig = Boolean(config.smtp?.host);
   const usesNodemailer =
     config.provider === undefined || config.provider === "nodemailer";
 
@@ -24,14 +35,9 @@ export const createTransport = (
     return new NodemailerTransport(config.smtp, createTransporter);
   }
 
-  if (process.env.NODE_ENV === "production") {
-    const problem =
-      config.provider === "console"
-        ? 'EMAIL_PROVIDER="console" is not allowed in production.'
-        : "No email transport is configured.";
-
+  if (isProd) {
     throw new Error(
-      `${problem} Set SMTP_HOST, SMTP_USER and SMTP_PASS, and set EMAIL_PROVIDER="nodemailer" (or leave it unset).`
+      'No email transport is configured. Set SMTP_HOST, SMTP_USER and SMTP_PASS, and set EMAIL_PROVIDER="nodemailer" (or leave it unset).'
     );
   }
 

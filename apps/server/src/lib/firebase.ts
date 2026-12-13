@@ -117,8 +117,7 @@ class FirebasePushProvider implements PushProvider {
 
       const isInvalidToken =
         errorCode === "messaging/registration-token-not-registered" ||
-        errorCode === "messaging/invalid-registration-token" ||
-        errorCode === "messaging/invalid-argument";
+        errorCode === "messaging/invalid-registration-token";
 
       return {
         error: error instanceof Error ? error.message : String(error),

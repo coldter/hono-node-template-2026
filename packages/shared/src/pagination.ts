@@ -1,23 +1,39 @@
 import { z } from "zod";
 
+export const PAGINATION_DEFAULTS = {
+  MAX_PER_PAGE: 100,
+  ORDER: "desc",
+  PAGE: 1,
+  PER_PAGE: 20,
+} as const;
+
+// Signed 32-bit INT ceiling so SQL `:offset::int` parameters never overflow.
+const MAX_SQL_OFFSET = 2_147_483_647;
+const MAX_PAGE = Math.floor(MAX_SQL_OFFSET / PAGINATION_DEFAULTS.MAX_PER_PAGE);
+
 const sortOrderSchema = z
   .enum(["asc", "desc"])
-  .default("desc")
+  .default(PAGINATION_DEFAULTS.ORDER)
   .meta({ description: "Sort order" });
 
 export const paginationQuerySchema = z.object({
   order: sortOrderSchema,
   page: z.coerce
     .number()
+    .int()
     .min(1)
-    .default(1)
+    .max(MAX_PAGE)
+    .default(PAGINATION_DEFAULTS.PAGE)
     .meta({ description: "Page number (1-indexed)" }),
   perPage: z.coerce
     .number()
+    .int()
     .min(1)
-    .max(100)
-    .default(20)
-    .meta({ description: "Items per page (max 100)" }),
+    .max(PAGINATION_DEFAULTS.MAX_PER_PAGE)
+    .default(PAGINATION_DEFAULTS.PER_PAGE)
+    .meta({
+      description: `Items per page (max ${PAGINATION_DEFAULTS.MAX_PER_PAGE})`,
+    }),
   sort: z
     .string()
     .max(64)
@@ -68,13 +84,6 @@ interface PaginatedResponse<T> {
   meta: PaginationMeta;
 }
 
-export const PAGINATION_DEFAULTS = {
-  MAX_PER_PAGE: 100,
-  ORDER: "desc",
-  PAGE: 1,
-  PER_PAGE: 20,
-} as const;
-
 export const getPaginationParams = (query: Partial<PaginationQuery>) => {
   const requestedPage = query.page ?? PAGINATION_DEFAULTS.PAGE;
   const requestedPerPage = query.perPage ?? PAGINATION_DEFAULTS.PER_PAGE;
@@ -90,8 +99,8 @@ export const getPaginationParams = (query: Partial<PaginationQuery>) => {
       )
     : PAGINATION_DEFAULTS.PER_PAGE;
 
-  const maxPage = Math.floor(Number.MAX_SAFE_INTEGER / perPage);
-  const page = Math.min(requested, maxPage);
+  const maxPageForSize = Math.floor(MAX_SQL_OFFSET / perPage) + 1;
+  const page = Math.min(requested, maxPageForSize);
   const offset = (page - 1) * perPage;
   const { sort } = query;
   const order = query.order ?? PAGINATION_DEFAULTS.ORDER;
@@ -106,7 +115,6 @@ export const createSortValidator = <const T extends readonly string[]>(
 
   return (sort: string | undefined): T[number] | undefined => {
     if (sort !== undefined && valid.has(sort)) {
-      // SAFETY: valid contains exactly the elements of allowed.
       return sort as T[number];
     }
 
@@ -120,15 +128,16 @@ const buildPaginationMeta = (
   total: number
 ): PaginationMeta => {
   const pageCount = Math.ceil(total / perPage);
+  const hasPrev = pageCount > 0 && page > 1;
 
   return {
     hasNext: page < pageCount,
-    hasPrev: page > 1,
+    hasPrev,
     nextPage: page < pageCount ? page + 1 : null,
     page,
     pageCount,
     perPage,
-    prevPage: page > 1 ? page - 1 : null,
+    prevPage: hasPrev ? Math.min(page - 1, pageCount) : null,
     total,
   };
 };

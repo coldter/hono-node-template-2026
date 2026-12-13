@@ -4,12 +4,11 @@ import {
   BadgeCheck,
   Bell,
   ChevronsUpDown,
-  CreditCard,
   LogOut,
-  Sparkles,
+  Palette,
 } from "lucide-react";
+import { useState } from "react";
 
-import useDialogState from "@/hooks/use-dialog-state";
 import { SignOutDialog } from "@/modules/common/sign-out-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
 import {
@@ -31,7 +30,7 @@ import { sessionQueryOptions } from "@/query/session-query";
 
 export const NavUser = () => {
   const { isMobile } = useSidebar();
-  const [open, setOpen] = useDialogState();
+  const [open, setOpen] = useState(false);
   const { data: session } = useQuery(sessionQueryOptions);
   const user = session?.user;
 
@@ -84,23 +83,16 @@ export const NavUser = () => {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
-                <DropdownMenuItem>
-                  <Sparkles />
-                  Upgrade to Pro
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
                   <Link to="/settings">
                     <BadgeCheck />
-                    Account
+                    Profile
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to="/settings">
-                    <CreditCard />
-                    Billing
+                  <Link to="/settings/appearance">
+                    <Palette />
+                    Appearance
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
@@ -123,7 +115,7 @@ export const NavUser = () => {
         </SidebarMenuItem>
       </SidebarMenu>
 
-      <SignOutDialog onOpenChange={setOpen} open={!!open} />
+      <SignOutDialog onOpenChange={setOpen} open={open} />
     </>
   );
 };

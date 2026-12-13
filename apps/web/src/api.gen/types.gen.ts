@@ -760,189 +760,6 @@ export type UpdateNotificationPreferencesResponses = {
 
 export type UpdateNotificationPreferencesResponse = UpdateNotificationPreferencesResponses[keyof UpdateNotificationPreferencesResponses];
 
-export type GetNotificationData = {
-  body?: never;
-  path: {
-    /**
-     * Notification ID
-     */
-    notificationId: string;
-  };
-  query?: never;
-  url: '/api/notifications/{notificationId}';
-};
-
-export type GetNotificationErrors = {
-  /**
-   * Bad request: problem processing request.
-   */
-  400: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Unauthorized: authentication required.
-   */
-  401: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Forbidden: insufficient permissions.
-   */
-  403: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Not found: resource does not exist.
-   */
-  404: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Method not allowed: HTTP method is not supported for this path.
-   */
-  405: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Conflict: the request conflicts with current state (e.g. unique constraint violation).
-   */
-  409: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Unprocessable entity: request body failed validation (Zod schema).
-   */
-  422: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Too many requests: rate limit exceeded.
-   */
-  429: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Server error: something went wrong.
-   */
-  500: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Service unavailable: dependency is not currently available.
-   */
-  503: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-};
-
-export type GetNotificationError = GetNotificationErrors[keyof GetNotificationErrors];
-
-export type GetNotificationResponses = {
-  /**
-   * Notification retrieved successfully
-   */
-  200: {
-    notification: {
-      /**
-       * Notification body text
-       */
-      body: string | null;
-      /**
-       * Delivery channel
-       */
-      channel: 'email' | 'push';
-      /**
-       * Created timestamp
-       */
-      createdAt: string;
-      /**
-       * When notification was delivered to device
-       */
-      deliveredAt: string | null;
-      /**
-       * Notification ID
-       */
-      id: string;
-      /**
-       * Whether the notification has been read. null for channels where read tracking is not available (e.g. email)
-       */
-      isRead: boolean | null;
-      /**
-       * Priority level
-       */
-      priority: 'low' | 'medium' | 'high' | 'critical';
-      /**
-       * Additional props for templates
-       */
-      props: {
-        [key: string]: unknown;
-      } | null;
-      /**
-       * When the notification was read by the user
-       */
-      readAt: string | null;
-      /**
-       * When notification was sent to provider
-       */
-      sentAt: string | null;
-      /**
-       * Delivery status
-       */
-      status: 'pending' | 'sent' | 'delivered' | 'failed' | 'cancelled';
-      /**
-       * Notification subject/title
-       */
-      subject: string | null;
-      /**
-       * Notification type
-       */
-      type: string;
-    };
-  };
-};
-
-export type GetNotificationResponse = GetNotificationResponses[keyof GetNotificationResponses];
-
 export type GetUnreadNotificationCountData = {
   body?: never;
   path?: never;
@@ -1068,137 +885,6 @@ export type GetUnreadNotificationCountResponses = {
 };
 
 export type GetUnreadNotificationCountResponse = GetUnreadNotificationCountResponses[keyof GetUnreadNotificationCountResponses];
-
-export type MarkNotificationAsReadData = {
-  body?: never;
-  path: {
-    /**
-     * Notification ID
-     */
-    notificationId: string;
-  };
-  query?: never;
-  url: '/api/notifications/{notificationId}/read';
-};
-
-export type MarkNotificationAsReadErrors = {
-  /**
-   * Bad request: problem processing request.
-   */
-  400: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Unauthorized: authentication required.
-   */
-  401: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Forbidden: insufficient permissions.
-   */
-  403: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Not found: resource does not exist.
-   */
-  404: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Method not allowed: HTTP method is not supported for this path.
-   */
-  405: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Conflict: the request conflicts with current state (e.g. unique constraint violation).
-   */
-  409: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Unprocessable entity: request body failed validation (Zod schema).
-   */
-  422: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Too many requests: rate limit exceeded.
-   */
-  429: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Server error: something went wrong.
-   */
-  500: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-  /**
-   * Service unavailable: dependency is not currently available.
-   */
-  503: {
-    error: {
-      code?: string;
-      details?: string;
-      message?: string;
-    };
-  };
-};
-
-export type MarkNotificationAsReadError = MarkNotificationAsReadErrors[keyof MarkNotificationAsReadErrors];
-
-export type MarkNotificationAsReadResponses = {
-  /**
-   * Notification marked as read
-   */
-  200: {
-    /**
-     * Operation success status
-     */
-    success: boolean;
-  };
-};
-
-export type MarkNotificationAsReadResponse = MarkNotificationAsReadResponses[keyof MarkNotificationAsReadResponses];
 
 export type MarkAllNotificationsAsReadData = {
   body?: never;
@@ -1790,6 +1476,320 @@ export type DeletePushTokenResponses = {
 
 export type DeletePushTokenResponse = DeletePushTokenResponses[keyof DeletePushTokenResponses];
 
+export type GetNotificationData = {
+  body?: never;
+  path: {
+    /**
+     * Notification ID
+     */
+    notificationId: string;
+  };
+  query?: never;
+  url: '/api/notifications/{notificationId}';
+};
+
+export type GetNotificationErrors = {
+  /**
+   * Bad request: problem processing request.
+   */
+  400: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Unauthorized: authentication required.
+   */
+  401: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Forbidden: insufficient permissions.
+   */
+  403: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Not found: resource does not exist.
+   */
+  404: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Method not allowed: HTTP method is not supported for this path.
+   */
+  405: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Conflict: the request conflicts with current state (e.g. unique constraint violation).
+   */
+  409: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Unprocessable entity: request body failed validation (Zod schema).
+   */
+  422: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Too many requests: rate limit exceeded.
+   */
+  429: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Server error: something went wrong.
+   */
+  500: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Service unavailable: dependency is not currently available.
+   */
+  503: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+};
+
+export type GetNotificationError = GetNotificationErrors[keyof GetNotificationErrors];
+
+export type GetNotificationResponses = {
+  /**
+   * Notification retrieved successfully
+   */
+  200: {
+    notification: {
+      /**
+       * Notification body text
+       */
+      body: string | null;
+      /**
+       * Delivery channel
+       */
+      channel: 'email' | 'push';
+      /**
+       * Created timestamp
+       */
+      createdAt: string;
+      /**
+       * When notification was delivered to device
+       */
+      deliveredAt: string | null;
+      /**
+       * Notification ID
+       */
+      id: string;
+      /**
+       * Whether the notification has been read. null for channels where read tracking is not available (e.g. email)
+       */
+      isRead: boolean | null;
+      /**
+       * Priority level
+       */
+      priority: 'low' | 'medium' | 'high' | 'critical';
+      /**
+       * Additional props for templates
+       */
+      props: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * When the notification was read by the user
+       */
+      readAt: string | null;
+      /**
+       * When notification was sent to provider
+       */
+      sentAt: string | null;
+      /**
+       * Delivery status
+       */
+      status: 'pending' | 'sent' | 'delivered' | 'failed' | 'cancelled';
+      /**
+       * Notification subject/title
+       */
+      subject: string | null;
+      /**
+       * Notification type
+       */
+      type: string;
+    };
+  };
+};
+
+export type GetNotificationResponse = GetNotificationResponses[keyof GetNotificationResponses];
+
+export type MarkNotificationAsReadData = {
+  body?: never;
+  path: {
+    /**
+     * Notification ID
+     */
+    notificationId: string;
+  };
+  query?: never;
+  url: '/api/notifications/{notificationId}/read';
+};
+
+export type MarkNotificationAsReadErrors = {
+  /**
+   * Bad request: problem processing request.
+   */
+  400: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Unauthorized: authentication required.
+   */
+  401: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Forbidden: insufficient permissions.
+   */
+  403: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Not found: resource does not exist.
+   */
+  404: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Method not allowed: HTTP method is not supported for this path.
+   */
+  405: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Conflict: the request conflicts with current state (e.g. unique constraint violation).
+   */
+  409: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Unprocessable entity: request body failed validation (Zod schema).
+   */
+  422: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Too many requests: rate limit exceeded.
+   */
+  429: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Server error: something went wrong.
+   */
+  500: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+  /**
+   * Service unavailable: dependency is not currently available.
+   */
+  503: {
+    error: {
+      code?: string;
+      details?: string;
+      message?: string;
+    };
+  };
+};
+
+export type MarkNotificationAsReadError = MarkNotificationAsReadErrors[keyof MarkNotificationAsReadErrors];
+
+export type MarkNotificationAsReadResponses = {
+  /**
+   * Notification marked as read
+   */
+  200: {
+    /**
+     * Operation success status
+     */
+    success: boolean;
+  };
+};
+
+export type MarkNotificationAsReadResponse = MarkNotificationAsReadResponses[keyof MarkNotificationAsReadResponses];
+
 export type ListRolesData = {
   body?: never;
   path?: never;
@@ -2191,7 +2191,7 @@ export type CreateUserData = {
     /**
      * Role slugs to assign
      */
-    roleSlugs: Array<string>;
+    roleSlugs: Array<'admin' | 'user'>;
   };
   path?: never;
   query?: never;
@@ -2451,7 +2451,6 @@ export type GetMyAccountResponses = {
       id: string;
       image: string | null;
       name: string;
-      onboardingCompletedAt: string | null;
       updatedAt: string;
     };
   };
@@ -2747,7 +2746,7 @@ export type UpdateUserRolesData = {
     /**
      * New role slugs (replaces existing)
      */
-    roleSlugs: Array<string>;
+    roleSlugs: Array<'admin' | 'user'>;
   };
   path: {
     /**

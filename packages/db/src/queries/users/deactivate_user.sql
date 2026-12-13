@@ -5,3 +5,4 @@ set
   deactivated_reason = :reason,
   status = 'inactive'
 where id = :id
+  and status <> 'deleted'

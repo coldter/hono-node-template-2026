@@ -8,12 +8,21 @@ import { trimTrailingSlash } from "hono/trailing-slash";
 import { env } from "@/env";
 import type { Env } from "@/lib/context";
 import { handleError } from "@/lib/errors";
-import { OTEL_ENABLED, SERVICE_NAME, SERVICE_VERSION } from "@/lib/otel-config";
-import { auditContextMiddleware } from "@/middlewares/audit-context";
+import {
+  OTEL_ENABLED,
+  sanitizeUrl,
+  SERVICE_NAME,
+  SERVICE_VERSION,
+} from "@/lib/otel-config";
 import { authContextMiddleware } from "@/middlewares/auth-context";
-import { customOtelMiddleware } from "@/middlewares/otel";
 import { globalRateLimitMW } from "@/middlewares/rate-limit";
 import { requestLogMiddleware } from "@/middlewares/request-log";
+import auditLogsHandler from "@/modules/audit-logs/handler";
+import authRouteHandler from "@/modules/auth/handler";
+import notificationsHandler from "@/modules/notifications/handler";
+import rolesHandler from "@/modules/roles/handler";
+import statusHandler from "@/modules/status/handler";
+import usersHandler from "@/modules/users/handler";
 
 const baseApp = new OpenAPIHono<Env>().basePath(env.BASE_PATH || "");
 
@@ -29,23 +38,18 @@ if (OTEL_ENABLED) {
         "traceparent",
       ],
       captureResponseHeaders: ["content-type", "content-length"],
+      getUrlFull: (c) => sanitizeUrl(c.req.url),
       serviceName: SERVICE_NAME,
       serviceVersion: SERVICE_VERSION,
     })
   );
-
-  baseApp.use(customOtelMiddleware);
 }
 
 baseApp.use(trimTrailingSlash());
 
 baseApp.use(requestLogMiddleware);
 
-const corsOrigins = (
-  Array.isArray(env.CORS_ORIGIN) ? env.CORS_ORIGIN : []
-).filter((s) => s.length > 0);
-
-if (corsOrigins.length === 0) {
+if (env.CORS_ORIGIN.length === 0) {
   throw new Error(
     "CORS_ORIGIN is required and must contain at least one origin"
   );
@@ -57,15 +61,13 @@ baseApp.use(
     allowHeaders: ["Content-Type", "Authorization"],
     allowMethods: ["GET", "POST", "OPTIONS", "PATCH", "DELETE", "PUT"],
     credentials: true,
-    origin: corsOrigins,
+    origin: env.CORS_ORIGIN,
   })
 );
 
 baseApp.use(globalRateLimitMW);
 
 baseApp.use(authContextMiddleware);
-
-baseApp.use(auditContextMiddleware);
 
 baseApp.use(
   methodNotAllowed({
@@ -100,4 +102,10 @@ baseApp.notFound((c) =>
 
 baseApp.onError(handleError);
 
-export default baseApp;
+export const app = baseApp
+  .route("/api/auth", authRouteHandler)
+  .route("/api/audit-logs", auditLogsHandler)
+  .route("/api/notifications", notificationsHandler)
+  .route("/api/roles", rolesHandler)
+  .route("/api/status", statusHandler)
+  .route("/api/users", usersHandler);

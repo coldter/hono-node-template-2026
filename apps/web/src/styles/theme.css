@@ -56,7 +56,7 @@
   --sidebar-border: oklch(0.279 0.029 264.182);
 }
 
-@theme {
+@theme inline {
   --color-slate-0: oklch(1 0 0);
   --color-slate-50: oklch(0.984 0.003 264.536);
   --color-slate-100: oklch(0.968 0.007 264.536);

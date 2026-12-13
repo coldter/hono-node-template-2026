@@ -1,7 +1,7 @@
 import { PAGINATION_DEFAULTS } from "@repo/shared/pagination";
+import { USER_STATUS_VALUES } from "@repo/shared/users";
 import { createFileRoute } from "@tanstack/react-router";
-import * as z from "zod/mini";
-import { catch as catchSchema } from "zod/mini";
+import { z } from "zod";
 
 import { Authorized } from "@/components/authorized";
 import { authorizerForUser } from "@/hooks/use-authorization";
@@ -10,21 +10,21 @@ import { UsersPage } from "@/modules/users/pages/users-page";
 import { usersListQueryOptions } from "@/modules/users/query";
 
 const usersSearchSchema = z.object({
-  order: z.optional(z.enum(["asc", "desc"])),
-  page: catchSchema(z.optional(z.number()), PAGINATION_DEFAULTS.PAGE),
-  perPage: catchSchema(z.optional(z.number()), PAGINATION_DEFAULTS.PER_PAGE),
-  role: z.optional(z.string()),
-  search: z.optional(z.string()),
-  sort: z.optional(z.string()),
-  status: z.optional(z.enum(["active", "inactive", "locked"])),
+  order: z.enum(["asc", "desc"]).optional(),
+  page: z.number().optional().catch(PAGINATION_DEFAULTS.PAGE),
+  perPage: z.number().optional().catch(PAGINATION_DEFAULTS.PER_PAGE),
+  role: z.string().optional(),
+  search: z.string().optional(),
+  sort: z.string().optional(),
+  status: z.enum(USER_STATUS_VALUES).optional(),
 });
 
-type UsersSearch = z.infer<typeof usersSearchSchema>;
+export type UsersSearch = z.infer<typeof usersSearchSchema>;
 
 const usersListParams = (search: UsersSearch) => ({
   order: search.order ?? PAGINATION_DEFAULTS.ORDER,
   page: Math.max(1, search.page ?? PAGINATION_DEFAULTS.PAGE),
-  perPage: PAGINATION_DEFAULTS.PER_PAGE,
+  perPage: search.perPage ?? PAGINATION_DEFAULTS.PER_PAGE,
   role: search.role,
   search: search.search,
   sort: search.sort ?? "createdAt",

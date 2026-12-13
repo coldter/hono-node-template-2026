@@ -5,7 +5,7 @@ import type {
   SortingState,
 } from "@tanstack/react-table";
 import { useMemo } from "react";
-import * as z from "zod/mini";
+import { z } from "zod";
 
 type SearchParamValue =
   | readonly string[]
@@ -108,7 +108,7 @@ export const useTableUrlState = (
   const defaultPage = params.pagination?.defaultPage ?? 1;
   const defaultPageSize = params.pagination?.defaultPageSize ?? 10;
   const pageKey = params.pagination?.pageKey ?? "page";
-  const pageSizeKey = params.pagination?.pageSizeKey ?? "pageSize";
+  const pageSizeKey = params.pagination?.pageSizeKey ?? "perPage";
   const defaultOrder = params.sorting?.defaultOrder ?? "desc";
   const defaultSort = params.sorting?.defaultSort;
   const orderKey = params.sorting?.orderKey ?? "order";

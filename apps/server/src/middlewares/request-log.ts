@@ -1,13 +1,11 @@
-import { getConnInfo } from "@hono/node-server/conninfo";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 
 import { env } from "@/env";
 import type { Env } from "@/lib/context";
-import { resolveClientIpFromParts } from "@/lib/ip";
+import { resolveClientIp } from "@/lib/ip";
 import { logger } from "@/lib/logger";
-import { recordHttpRequestDuration } from "@/lib/metrics";
-import { getTraceIdFromContext } from "@/lib/otel-utils";
+import { getActiveTraceId } from "@/lib/otel-utils";
 
 const BASE_PATH = env.BASE_PATH || "";
 
@@ -19,49 +17,15 @@ const HEALTH_CHECK_PATHS = new Set([
 export const isHealthCheckPath = (path: string): boolean =>
   HEALTH_CHECK_PATHS.has(path);
 
-interface ClientAddressInfo {
-  forwardedFor: string | undefined;
-  remoteAddress: string | undefined;
-}
-
-export const getClientAddressInfo = (c: Context<Env>): ClientAddressInfo => {
-  let remoteAddress: string | undefined;
-
-  try {
-    remoteAddress = getConnInfo(c).remote.address ?? undefined;
-  } catch {
-    remoteAddress = undefined;
-  }
-
-  return { forwardedFor: c.req.header("x-forwarded-for"), remoteAddress };
-};
-
-export const resolveClientIp = (c: Context<Env>): string | null => {
-  const { forwardedFor, remoteAddress } = getClientAddressInfo(c);
-
-  return resolveClientIpFromParts({
-    forwardedFor: forwardedFor ?? null,
-    remoteAddress: remoteAddress ?? null,
-    trustProxy: env.TRUST_PROXY,
-  });
-};
-
 const httpLogger = logger.child({ label: "Http-Request" });
 
 const recordCompletedRequest = (c: Context<Env>, startedAt: number): void => {
-  const { status } = c.res;
-  const durationMs = performance.now() - startedAt;
-
-  recordHttpRequestDuration({
-    durationMs,
-    method: c.req.method,
-    route: c.req.routePath,
-    statusCode: status,
-  });
-
   if (isHealthCheckPath(c.req.path)) {
     return;
   }
+
+  const { status } = c.res;
+  const durationMs = performance.now() - startedAt;
 
   let level = "info";
 
@@ -79,7 +43,7 @@ const recordCompletedRequest = (c: Context<Env>, startedAt: number): void => {
     request_id: c.get("requestId") ?? null,
     route: c.req.routePath,
     status,
-    trace_id: getTraceIdFromContext(c),
+    trace_id: getActiveTraceId(),
   });
 };
 

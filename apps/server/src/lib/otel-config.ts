@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 import { env } from "@/env";
 
 import packageJson from "../../package.json";
@@ -10,7 +8,7 @@ export const SERVICE_VERSION: string = packageJson.version;
 
 export const { OTEL_ENABLED } = env;
 
-const SENSITIVE_BODY_FIELDS = [
+const SENSITIVE_BODY_FIELD_SET = new Set<string>([
   "password",
   "currentPassword",
   "newPassword",
@@ -32,7 +30,7 @@ const SENSITIVE_BODY_FIELDS = [
   "sessionToken",
   "sessionId",
   "csrfToken",
-] as const;
+]);
 
 const SENSITIVE_QUERY_PARAMS = [
   "token",
@@ -47,87 +45,66 @@ const SENSITIVE_QUERY_PARAMS = [
 
 const REDACTED = "[REDACTED]";
 
-const SENSITIVE_BODY_FIELD_SET = new Set<string>(SENSITIVE_BODY_FIELDS);
+const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.getPrototypeOf(value) === Object.prototype;
 
-type RedactableValue =
-  | boolean
-  | null
-  | number
-  | string
-  | undefined
-  | RedactableValue[]
-  | RedactableRecord;
+const redactValue = (value: unknown, seen: WeakSet<object>): unknown => {
+  if (
+    value === null ||
+    value === undefined ||
+    typeof value === "boolean" ||
+    typeof value === "number" ||
+    typeof value === "string"
+  ) {
+    return value;
+  }
 
-interface RedactableRecord {
-  [key: string]: RedactableValue;
-}
+  if (Array.isArray(value)) {
+    if (seen.has(value)) {
+      return REDACTED;
+    }
 
-const numberSchema = z.union([
-  z.number(),
-  z.nan(),
-  z.literal(Number.POSITIVE_INFINITY),
-  z.literal(Number.NEGATIVE_INFINITY),
-]);
+    seen.add(value);
 
-const redactableValueSchema: z.ZodType<RedactableValue> = z.lazy(() =>
-  z.union([
-    z.boolean(),
-    z.null(),
-    numberSchema,
-    z.string(),
-    z.undefined(),
-    z.array(redactableValueSchema),
-    z.record(z.string(), redactableValueSchema),
-  ])
-);
+    return value.map((item) => redactValue(item, seen));
+  }
 
-const redactableRecordSchema: z.ZodType<RedactableRecord> = z.record(
-  z.string(),
-  redactableValueSchema
-);
+  if (isPlainRecord(value)) {
+    if (seen.has(value)) {
+      return REDACTED;
+    }
 
-const scalarRedactableSchema = z.union([
-  z.boolean(),
-  z.null(),
-  numberSchema,
-  z.string(),
-  z.undefined(),
-]);
+    seen.add(value);
 
-const redactEntries = <T extends object>(
-  record: T,
-  redact: (value: RedactableValue) => RedactableValue
-): RedactableRecord => {
-  const redacted: RedactableRecord = {};
+    return redactRecord(value, seen);
+  }
+
+  return REDACTED;
+};
+
+const redactRecord = (
+  record: Record<string, unknown>,
+  seen: WeakSet<object>
+): Record<string, unknown> => {
+  const redacted: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(record)) {
     redacted[key] = SENSITIVE_BODY_FIELD_SET.has(key)
       ? REDACTED
-      : redact(value);
+      : redactValue(value, seen);
   }
 
   return redacted;
 };
 
-const redactValue = (value: RedactableValue): RedactableValue => {
-  if (Array.isArray(value)) {
-    return value.map((item) => redactValue(item));
-  }
-
-  const nested = redactableRecordSchema.safeParse(value);
-
-  if (!nested.success) {
-    const scalar = scalarRedactableSchema.safeParse(value);
-
-    return scalar.success ? scalar.data : REDACTED;
-  }
-
-  return redactEntries(nested.data, redactValue);
-};
-
 export const redactSensitiveFields = <T extends object>(
   record: T
-): RedactableRecord => redactEntries(record, redactValue);
+): Record<string, unknown> =>
+  // SAFETY: object entries are read generically for log/telemetry redaction.
+  redactRecord(record as Record<string, unknown>, new WeakSet<object>());
 
 export const sanitizeUrl = (url: string): string => {
   try {

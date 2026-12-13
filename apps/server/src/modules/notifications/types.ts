@@ -1,59 +1,45 @@
+import type { z } from "@hono/zod-openapi";
 import type {
   NotificationPreferenceRow,
   NotificationRow,
   PushTokenRow,
 } from "@repo/db/queries/notifications";
+
 import type {
   NotificationChannel,
   NotificationPriority,
   NotificationProps,
   NotificationStatus,
+  NotificationType,
   PushPlatform,
-} from "@repo/shared/notifications";
-import type { PaginationQuery } from "@repo/shared/pagination";
+} from "./constants";
+import type {
+  listNotificationsQuerySchema,
+  registerPushTokenBodySchema,
+  updatePreferencesBodySchema,
+} from "./schema";
 
-import type { NotificationsSortColumn, NotificationType } from "./constants";
-
-export interface ListNotificationsQuery extends PaginationQuery {
-  channel?: NotificationChannel;
-  sort?: NotificationsSortColumn;
-  status?: NotificationStatus;
-  type?: string;
-  unreadOnly?: boolean;
-}
+export type ListNotificationsQuery = z.infer<
+  typeof listNotificationsQuerySchema
+>;
 
 export interface SendNotificationInput {
   body: string;
-
   channels?: NotificationChannel[];
-
   priority?: NotificationPriority;
-
   props?: NotificationProps;
   subject: string;
   type: NotificationType;
   userId: string;
 }
 
-export interface RegisterPushTokenInput {
-  deviceId?: string;
-  deviceName?: string;
-  platform: PushPlatform;
+export type RegisterPushTokenInput = z.infer<
+  typeof registerPushTokenBodySchema
+>;
 
-  token: string;
-}
-
-export interface UpdatePreferencesInput {
-  emailEnabled?: boolean;
-  pushEnabled?: boolean;
-
-  typeOverrides?: Record<
-    string,
-    {
-      channels?: NotificationChannel[];
-    }
-  >;
-}
+export type UpdatePreferencesInput = z.infer<
+  typeof updatePreferencesBodySchema
+>;
 
 export type NotificationRecord = NotificationRow;
 
@@ -103,8 +89,6 @@ export interface PreferencesSummary {
 export interface SendResult {
   channels: NotificationChannel[];
   failedChannels: { channel: NotificationChannel; error: string }[];
-
   notificationIds: string[];
-
   sentChannels: NotificationChannel[];
 }

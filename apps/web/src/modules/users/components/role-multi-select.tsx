@@ -87,13 +87,17 @@ export const RoleMultiSelect = ({ value, onChange }: RoleMultiSelectProps) => {
           aria-expanded={open}
           className="w-full justify-between"
           disabled={isLoading || isError}
+          type="button"
           variant="outline"
         >
           {renderTriggerLabel({ isError, roles, value })}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-full p-0">
+      <PopoverContent
+        align="start"
+        className="w-(--radix-popover-trigger-width) p-0"
+      >
         <Command>
           <CommandInput placeholder="Search roles..." />
           <CommandList>
@@ -103,7 +107,7 @@ export const RoleMultiSelect = ({ value, onChange }: RoleMultiSelectProps) => {
                 <CommandItem
                   key={role.slug}
                   onSelect={() => toggleRole(role.slug)}
-                  value={role.slug}
+                  value={`${role.name} ${role.slug}`}
                 >
                   <Check
                     className={cn(

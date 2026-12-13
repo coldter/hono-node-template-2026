@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { Authorized } from "@/components/authorized";
+import { Main } from "@/modules/layout/main";
 import { Button } from "@/modules/ui/button";
 
 import { CreateUserDialog } from "../dialogs/create-user-dialog";
@@ -11,8 +12,8 @@ export const UsersPage = () => {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
 
   return (
-    <div className="@container/content space-y-6 p-6">
-      <div className="flex items-center justify-between">
+    <Main className="space-y-6">
+      <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Users</h1>
           <p className="text-muted-foreground">
@@ -34,6 +35,6 @@ export const UsersPage = () => {
         onOpenChange={setShowCreateDialog}
         open={showCreateDialog}
       />
-    </div>
+    </Main>
   );
 };

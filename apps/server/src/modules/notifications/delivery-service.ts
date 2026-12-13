@@ -78,10 +78,15 @@ export const notificationDeliveryService = {
               });
 
               if (!pushResult.success) {
+                const errorMessage =
+                  pushResult.error?.message ??
+                  "Failed to dispatch delivery job";
                 logger.warn(
                   `Failed to dispatch ${channel} delivery event for notification ${notificationId}`,
-                  { error: pushResult.error?.message }
+                  { error: errorMessage }
                 );
+
+                return { channel, error: errorMessage, notificationId };
               }
             } else {
               logger.info(
@@ -101,16 +106,14 @@ export const notificationDeliveryService = {
     );
 
     for (const result of perChannel) {
+      if (result.notificationId) {
+        notificationIds.push(result.notificationId);
+      }
+
       if (result.error) {
         failedChannels.push({ channel: result.channel, error: result.error });
-      } else if (result.notificationId) {
-        notificationIds.push(result.notificationId);
-        sentChannels.push(result.channel);
       } else {
-        failedChannels.push({
-          channel: result.channel,
-          error: "Insert returned no row",
-        });
+        sentChannels.push(result.channel);
       }
     }
 

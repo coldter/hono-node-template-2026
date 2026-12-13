@@ -1,6 +1,22 @@
 # On a conflict, keep main's and run reylo migrate dev
 version: 1
-schema: cba8dd8d
+schema: 3d4d71fd
 migrations:
   - name: init.sql
     checksum: 2a3c784a
+  - name: 20261213112351_refine_schema.sql
+    checksum: e5a2603a
+  - name: 20261213112352_refine_schema_2.sql
+    checksum: ecbb26ed
+  - name: 20261213112353_refine_schema_3.sql
+    checksum: 0df29ae4
+  - name: 20261213112354_refine_schema_4.sql
+    checksum: 040b1186
+  - name: 20261213112355_refine_schema_5.sql
+    checksum: 10f36ac6
+  - name: 20261213112356_refine_schema_6.sql
+    checksum: b132fcf8
+  - name: 20261213112357_refine_schema_7.sql
+    checksum: 8307539c
+  - name: 20261213112358_refine_schema_8.sql
+    checksum: ab06f967

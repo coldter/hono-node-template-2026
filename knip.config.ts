@@ -1,7 +1,9 @@
 import type { KnipConfig } from "knip";
 
 const config: KnipConfig = {
-  ignore: [".agents/**"],
+  ignoreIssues: {
+    "apps/web/src/modules/ui/**": ["exports"],
+  },
   workspaces: {
     "apps/web": {
       ignore: ["src/api.gen/**"],

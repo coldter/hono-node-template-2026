@@ -27,7 +27,6 @@ interface MyAccountRecord {
   email: string;
   emailVerified: boolean;
   image: string | null;
-  onboardingCompletedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -76,6 +75,5 @@ export const toMyAccountResponse = (user: MyAccountRecord) => ({
   id: user.id,
   image: user.image,
   name: user.name,
-  onboardingCompletedAt: toNullableUtcIso(user.onboardingCompletedAt),
   updatedAt: toUtcIso(user.updatedAt),
 });

@@ -1,22 +1,23 @@
 import { defineConfig } from "oxlint";
-import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
 import react from "ultracite/oxlint/react";
-import storybook from "ultracite/oxlint/storybook";
 import tanstack from "ultracite/oxlint/tanstack";
 import vitest from "ultracite/oxlint/vitest";
 
-const projectIgnores = [
-  ".agents/**",
-  ".claude/**",
-  ".vscode/**",
-  "**/api.gen/**",
-];
+const projectIgnores = [".vscode/**", "**/api.gen/**"];
 
 export default defineConfig({
-  extends: [core, react, vitest, storybook, tanstack, antiSlop],
+  extends: [core, react, vitest, tanstack],
   ignorePatterns: [...core.ignorePatterns, ...projectIgnores],
   rules: {
-    "oxc/no-barrel-file": ["error", { threshold: 1000 }],
+    "oxc/no-barrel-file": "off",
+    "typescript/consistent-type-assertions": [
+      "error",
+      {
+        assertionStyle: "as",
+        objectLiteralTypeAssertions: "allow-as-parameter",
+      },
+    ],
+    "typescript/no-explicit-any": "error",
   },
 });

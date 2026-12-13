@@ -1,5 +1,4 @@
-import * as z from "zod/mini";
-import { catch as catchSchema } from "zod/mini";
+import { z } from "zod";
 
 interface ApiErrorBody {
   error: {
@@ -11,9 +10,9 @@ interface ApiErrorBody {
 
 const apiErrorBodySchema = z.object({
   error: z.object({
-    code: catchSchema(z.optional(z.string()), undefined),
-    details: z.optional(z.unknown()),
-    message: catchSchema(z.optional(z.string()), undefined),
+    code: z.string().optional().catch(undefined),
+    details: z.unknown().optional(),
+    message: z.string().optional().catch(undefined),
   }),
 });
 

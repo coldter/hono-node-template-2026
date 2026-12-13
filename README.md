@@ -8,28 +8,31 @@ Production-ready monorepo template with authentication, RBAC, user management, a
 git clone <your-template-url> my-app
 cd my-app
 bun run template:init        # asks for app/brand details; use --dry-run to preview
-cp apps/server/.env.example apps/server/.env
-cp apps/web/.env.example apps/web/.env
-openssl rand -hex 32         # BETTER_AUTH_SECRET
-docker compose up -d db redis
+cp .env.example .env
+openssl rand -hex 32         # paste into BETTER_AUTH_SECRET in .env
+docker compose up -d
 bun install
 bun run db:migrate:dev
 bun run dev:server           # terminal 1
 bun run dev:web              # terminal 2
 ```
 
-Optional demo data: `bun run db:seed`. Mailpit and other extras are in `compose.extra.yaml`.
+Optional extras:
+
+- Seed demo admin user and audit logs: `bun run db:seed`
+- Local SMTP inbox (Mailpit on `http://127.0.0.1:8025`): `docker compose --profile mail up -d` (and set `EMAIL_PROVIDER="nodemailer"` in `.env`)
 
 ## Commands
 
 ```bash
 bun run build            # Build server and web
-bun run check            # Lint and static checks
+bun run check            # Lint and format checks (oxlint + oxfmt)
 bun run fix              # Auto-fix lint/format
-bun run typecheck        # Type-check all workspaces (uses TS 7.1 + Reylo content mapper)
+bun run typecheck        # Type-check all workspaces (TS 7.1 + Reylo)
 bun run knip             # Unused exports/dependencies check
 bun run test             # Run tests (Vitest)
 bun run test:coverage    # Tests with coverage
+bun run dev:storybook    # Component stories (Storybook)
 ```
 
 ## Database (Reylo)
@@ -43,13 +46,9 @@ bun run db:push                # Sync dev DB directly with schema.sql
 bun run db:reset               # Rebuild dev DB from migrations
 bun run db:lint                # EXPLAIN-check SQL queries for missing indexes
 bun run db:play                # Local Reylo SQL playground
-bun run db:seed                # Seed roles, admin user, and audit logs
+bun run db:seed                # Seed admin user and sample audit logs
 bun run --filter server seed:audit-logs
 ```
-
-## Releases
-
-Versioning uses Changesets. Add a changeset with `bunx changeset`; merging to `main` opens a "Version packages" PR, and merging that PR tags the release. See `.changeset/README.md`.
 
 ## Requirements
 
@@ -62,23 +61,23 @@ Versioning uses Changesets. Add a changeset with `bunx changeset`; merging to `m
 | Path | Purpose |
 | --- | --- |
 | apps/server | Hono API on Node.js 26 with OpenAPI, Reylo, and MySQL |
-| apps/web | React SPA (TanStack Router/Query, Zustand) |
-| packages/authorization | Policy/RBAC evaluation engine |
-| packages/db | Reylo schema, migrations, `.sql` queries, `mysql2` pool, & IDs |
-| packages/shared | Shared constants, types, and helpers |
-| packages/email | React Email templates and transport |
+| apps/web | React SPA (TanStack Router, TanStack Query, Tailwind CSS) |
+| packages/authorization | Deny-by-default RBAC / policy engine |
+| packages/db | Reylo schema, migrations, `.sql` queries, `mysql2` pool, Better Auth adapter, & IDs |
+| packages/shared | Shared constants, authorization policy, pagination, & brand helpers |
+| packages/email | React Email templates and Nodemailer/Console transports |
 
 ## Tech Stack
 
 - Runtime: Node.js 26 (production & server scripts), Bun (package manager & monorepo tooling)
-- API: Hono with OpenAPI
+- API: Hono with OpenAPI (`@hono/zod-openapi` + Scalar)
 - Database: MySQL 8.4 + Reylo (`mysql2` driver)
 - Auth: Better Auth (custom `mysql2` Pool adapter)
 - Authorization: `@repo/authorization` (deny-by-default RBAC)
 - Background jobs: BullMQ (Redis)
-- Rate limiting: Redis
+- Rate limiting: Redis (`hono-rate-limiter`)
 - Email: React Email + Nodemailer
-- Web: React, TanStack Router, TanStack Query, Zustand, Tailwind CSS
+- Web: React, TanStack Router, TanStack Query, Tailwind CSS
 - Notifications: Firebase Cloud Messaging
 
 ## Documentation

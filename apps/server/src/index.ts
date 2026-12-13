@@ -1,17 +1,19 @@
-import "@/lib/tracing";
 import { once } from "node:events";
 
 import { serve } from "@hono/node-server";
+import { closeEmailTransport } from "@repo/email";
 import { showRoutes } from "hono/dev";
 
 import { closeDb } from "@/db";
 import { env } from "@/env";
 import { docs } from "@/lib/docs";
 import { logger } from "@/lib/logger";
-import { shutdownOpenTelemetry } from "@/lib/otel-sdk";
+import { initializeOpenTelemetry, shutdownOpenTelemetry } from "@/lib/otel-sdk";
 import { closeRedis, getRedis, isRedisEnabled } from "@/lib/redis";
-import { app } from "@/routers/main";
-import { registerJobs, startWorker, stopWorker } from "@/worker";
+import { app } from "@/server";
+import { startWorker, stopWorker } from "@/worker";
+
+await initializeOpenTelemetry();
 
 process.on("uncaughtException", (error) => {
   logger.error("Uncaught exception", {
@@ -47,8 +49,6 @@ if (isRedisEnabled()) {
   );
 }
 
-registerJobs();
-
 const server = serve(
   {
     fetch: app.fetch,
@@ -66,7 +66,7 @@ let shuttingDown = false;
 
 const runShutdownPhase = async (
   name: string,
-  fn: () => Promise<void>
+  fn: () => Promise<void> | void
 ): Promise<void> => {
   try {
     await fn();
@@ -106,9 +106,9 @@ const shutdown = async (signal: string): Promise<void> => {
 
   await runShutdownPhase("http server", closeHttpServer);
   await runShutdownPhase("job worker", stopWorker);
+  await runShutdownPhase("email transport", closeEmailTransport);
   await runShutdownPhase("redis", closeRedis);
   await runShutdownPhase("mysql pool", closeDb);
-
   await runShutdownPhase("opentelemetry", shutdownOpenTelemetry);
 
   process.exit(0);

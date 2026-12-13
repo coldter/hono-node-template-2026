@@ -6,8 +6,8 @@
       "type": "node",
       "request": "launch",
       "cwd": "${workspaceFolder}/apps/server",
-      "runtimeExecutable": "bunx",
-      "runtimeArgs": ["tsx", "--import", "reylo/register", "watch", "src/index.ts"],
+      "program": "${workspaceFolder}/apps/server/node_modules/.bin/tsx",
+      "args": ["--import", "reylo/register", "watch", "src/index.ts"],
       "console": "integratedTerminal",
       "skipFiles": ["<node_internals>/**"],
       "env": {

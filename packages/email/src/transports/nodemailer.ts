@@ -3,7 +3,6 @@ import { isIP } from "node:net";
 import type { ConnectionOptions } from "node:tls";
 
 import { createTransport as createNodemailerTransport } from "nodemailer";
-import { z } from "zod";
 
 import type {
   EmailTransport,
@@ -12,7 +11,7 @@ import type {
 } from "./types";
 
 interface NodemailerConfig {
-  auth: {
+  auth?: {
     pass: string;
     user: string;
   };
@@ -23,7 +22,7 @@ interface NodemailerConfig {
 }
 
 interface NodemailerOptions {
-  auth: NodemailerConfig["auth"];
+  auth?: NodemailerConfig["auth"];
   host: string;
   port: number;
   requireTLS: boolean;
@@ -31,29 +30,39 @@ interface NodemailerOptions {
   tls: ConnectionOptions;
 }
 
-const socketErrorSchema = z.object({
-  address: z.string().optional().catch(undefined),
-  code: z.string().optional().catch(undefined),
-  command: z.string().optional().catch(undefined),
-  reason: z.string().optional().catch(undefined),
-});
+interface SocketError {
+  address?: string;
+  code?: string;
+  command?: string;
+  message: string;
+  reason?: string;
+}
 
-type SocketError = z.infer<typeof socketErrorSchema> & { message: string };
+const readOptionalString = (
+  record: Record<string, unknown>,
+  key: string
+): string | undefined => {
+  const value = record[key];
+
+  return typeof value === "string" ? value : undefined;
+};
 
 const parseSocketError = (error: Error): SocketError => {
-  const parsed = socketErrorSchema.safeParse(error);
+  const record = error as unknown as Record<string, unknown>;
 
-  if (!parsed.success) {
-    return { message: error.message };
-  }
-
-  return { ...parsed.data, message: error.message };
+  return {
+    address: readOptionalString(record, "address"),
+    code: readOptionalString(record, "code"),
+    command: readOptionalString(record, "command"),
+    message: error.message,
+    reason: readOptionalString(record, "reason"),
+  };
 };
 
 interface MailOptions {
   bcc: string | string[] | undefined;
   cc: string | string[] | undefined;
-  from: string | undefined;
+  from: { address: string; name: string } | undefined;
   html: string;
   replyTo: string | undefined;
   subject: string;
@@ -64,9 +73,7 @@ interface MailOptions {
 const buildMailOptions = (options: SendEmailOptions): MailOptions => ({
   bcc: options.bcc,
   cc: options.cc,
-  from: options.from
-    ? `${options.from.name} <${options.from.address}>`
-    : undefined,
+  from: options.from,
   html: options.html,
   replyTo: options.replyTo,
   subject: options.subject,
@@ -132,6 +139,7 @@ export class NodemailerTransport implements EmailTransport {
   private config: NodemailerConfig;
   private readonly createTransporter: CreateNodemailerTransporter;
   private transporter: MailTransporter;
+  private upgradeInFlight: Promise<MailTransporter | undefined> | null = null;
 
   constructor(
     config: NodemailerConfig,
@@ -195,31 +203,56 @@ export class NodemailerTransport implements EmailTransport {
   private async sendWithSecureUpgrade(
     mailOptions: MailOptions
   ): Promise<SendEmailResult | undefined> {
+    if (this.upgradeInFlight) {
+      const upgraded = await this.upgradeInFlight;
+
+      if (!upgraded) {
+        return;
+      }
+
+      const info = await upgraded.sendMail(mailOptions);
+
+      return { messageId: info.messageId, success: true };
+    }
+
     const upgradedConfig: NodemailerConfig = { ...this.config, secure: true };
 
     const upgradedTransporter = this.createTransporter(
       buildNodemailerOptions(upgradedConfig)
     );
 
+    const attempt = (async () => {
+      try {
+        const info = await upgradedTransporter.sendMail(mailOptions);
+        const previousTransporter = this.transporter;
+        this.transporter = upgradedTransporter;
+        this.config = upgradedConfig;
+        closeTransporter(previousTransporter, "previous SMTP transport");
+
+        return { info, transporter: upgradedTransporter };
+      } catch (error) {
+        closeTransporter(upgradedTransporter, "temporary SMTP transport");
+        console.warn(
+          `SMTP retry with secure=true failed for ${this.config.host}:${this.config.port}:`,
+          error
+        );
+
+        return null;
+      }
+    })();
+
+    this.upgradeInFlight = attempt.then((res) => res?.transporter);
+
     try {
-      const info = await upgradedTransporter.sendMail(mailOptions);
-      const previousTransporter = this.transporter;
-      this.transporter = upgradedTransporter;
-      this.config = upgradedConfig;
-      closeTransporter(previousTransporter, "previous SMTP transport");
+      const result = await attempt;
 
-      return {
-        messageId: info.messageId,
-        success: true,
-      };
-    } catch (error) {
-      closeTransporter(upgradedTransporter, "temporary SMTP transport");
-      console.warn(
-        `SMTP retry with secure=true failed for ${this.config.host}:${this.config.port}:`,
-        error
-      );
+      if (!result) {
+        return;
+      }
 
-      return undefined;
+      return { messageId: result.info.messageId, success: true };
+    } finally {
+      this.upgradeInFlight = null;
     }
   }
 
@@ -233,23 +266,30 @@ export class NodemailerTransport implements EmailTransport {
         return;
       }
 
+      const ipv4Config: NodemailerConfig = {
+        ...this.config,
+        host: ipv4Host,
+        tls: { ...this.config.tls, servername: this.config.host },
+      };
+
       const ipv4Transporter = this.createTransporter(
-        buildNodemailerOptions({
-          ...this.config,
-          host: ipv4Host,
-          tls: { ...this.config.tls, servername: this.config.host },
-        })
+        buildNodemailerOptions(ipv4Config)
       );
 
       try {
         const info = await ipv4Transporter.sendMail(mailOptions);
+        const previousTransporter = this.transporter;
+        this.transporter = ipv4Transporter;
+        this.config = ipv4Config;
+        closeTransporter(previousTransporter, "previous IPv6 SMTP transport");
 
         return {
           messageId: info.messageId,
           success: true,
         };
-      } finally {
+      } catch (error) {
         closeTransporter(ipv4Transporter, "temporary IPv4 SMTP transport");
+        throw error;
       }
     } catch (error) {
       console.warn("SMTP IPv4 retry failed:", error);

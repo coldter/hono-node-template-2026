@@ -67,17 +67,6 @@ export const updateNotificationPreferences = <ThrowOnError extends boolean = tru
 });
 
 /**
- * Get notification details
- *
- * Returns details of a specific notification
- */
-export const getNotification = <ThrowOnError extends boolean = true>(options: Options<GetNotificationData, ThrowOnError>): RequestResult<GetNotificationResponses, GetNotificationErrors, ThrowOnError, 'data'> => (options.client ?? client).get<GetNotificationResponses, GetNotificationErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/notifications/{notificationId}',
-  ...options
-});
-
-/**
  * Get unread notification count
  *
  * Returns the number of unread notifications for the user
@@ -85,17 +74,6 @@ export const getNotification = <ThrowOnError extends boolean = true>(options: Op
 export const getUnreadNotificationCount = <ThrowOnError extends boolean = true>(options?: Options<GetUnreadNotificationCountData, ThrowOnError>): RequestResult<GetUnreadNotificationCountResponses, GetUnreadNotificationCountErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<GetUnreadNotificationCountResponses, GetUnreadNotificationCountErrors, ThrowOnError, 'data'>({
   responseStyle: 'data',
   url: '/api/notifications/unread/count',
-  ...options
-});
-
-/**
- * Mark notification as read
- *
- * Marks a specific notification as read
- */
-export const markNotificationAsRead = <ThrowOnError extends boolean = true>(options: Options<MarkNotificationAsReadData, ThrowOnError>): RequestResult<MarkNotificationAsReadResponses, MarkNotificationAsReadErrors, ThrowOnError, 'data'> => (options.client ?? client).post<MarkNotificationAsReadResponses, MarkNotificationAsReadErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  url: '/api/notifications/{notificationId}/read',
   ...options
 });
 
@@ -144,6 +122,28 @@ export const registerPushToken = <ThrowOnError extends boolean = true>(options?:
 export const deletePushToken = <ThrowOnError extends boolean = true>(options: Options<DeletePushTokenData, ThrowOnError>): RequestResult<DeletePushTokenResponses, DeletePushTokenErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<DeletePushTokenResponses, DeletePushTokenErrors, ThrowOnError, 'data'>({
   responseStyle: 'data',
   url: '/api/notifications/push-tokens/{tokenId}',
+  ...options
+});
+
+/**
+ * Get notification details
+ *
+ * Returns details of a specific notification
+ */
+export const getNotification = <ThrowOnError extends boolean = true>(options: Options<GetNotificationData, ThrowOnError>): RequestResult<GetNotificationResponses, GetNotificationErrors, ThrowOnError, 'data'> => (options.client ?? client).get<GetNotificationResponses, GetNotificationErrors, ThrowOnError, 'data'>({
+  responseStyle: 'data',
+  url: '/api/notifications/{notificationId}',
+  ...options
+});
+
+/**
+ * Mark notification as read
+ *
+ * Marks a specific notification as read
+ */
+export const markNotificationAsRead = <ThrowOnError extends boolean = true>(options: Options<MarkNotificationAsReadData, ThrowOnError>): RequestResult<MarkNotificationAsReadResponses, MarkNotificationAsReadErrors, ThrowOnError, 'data'> => (options.client ?? client).post<MarkNotificationAsReadResponses, MarkNotificationAsReadErrors, ThrowOnError, 'data'>({
+  responseStyle: 'data',
+  url: '/api/notifications/{notificationId}/read',
   ...options
 });
 

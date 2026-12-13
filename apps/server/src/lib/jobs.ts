@@ -20,6 +20,7 @@ import { env } from "@/env";
 import { logger } from "@/lib/logger";
 import { recordEventPush } from "@/lib/metrics";
 import {
+  OTEL_ENABLED,
   redactSensitiveFields,
   SERVICE_NAME,
   SERVICE_VERSION,
@@ -30,22 +31,12 @@ export { UnrecoverableError } from "bullmq";
 
 export const DEFAULT_QUEUE_NAME = "default";
 
-const DEFAULT_REMOVE_ON_COMPLETE = {
-  age: 3600,
-  count: 1000,
-};
-
-const DEFAULT_REMOVE_ON_FAIL = {
-  age: 604_800,
-  count: 5000,
-};
+const DEFAULT_REMOVE_ON_COMPLETE = { age: 3600, count: 1000 };
+const DEFAULT_REMOVE_ON_FAIL = { age: 604_800, count: 5000 };
 
 const DEFAULT_JOB_OPTIONS: DefaultJobOptions = {
   attempts: 3,
-  backoff: {
-    delay: 1000,
-    type: "exponential",
-  },
+  backoff: { delay: 1000, type: "exponential" },
   removeOnComplete: DEFAULT_REMOVE_ON_COMPLETE,
   removeOnFail: DEFAULT_REMOVE_ON_FAIL,
 };
@@ -53,12 +44,6 @@ const DEFAULT_JOB_OPTIONS: DefaultJobOptions = {
 interface JobBackoffOptions {
   readonly delay: number;
   readonly type: "exponential" | "fixed";
-}
-
-interface JobScheduleOptions {
-  readonly every?: number;
-  readonly pattern?: string;
-  readonly tz?: string;
 }
 
 export interface JobDispatchOptions {
@@ -81,15 +66,12 @@ interface JobContext {
 interface JobDefinition<TPayload extends object, TResult = void> {
   readonly attempts?: number;
   readonly backoff?: JobBackoffOptions;
-  readonly concurrency?: number;
   readonly events: readonly string[];
   readonly handle: (
     payload: TPayload,
     ctx: JobContext
   ) => Promise<TResult> | TResult;
   readonly name: string;
-  readonly queue: string;
-  readonly schedule?: JobScheduleOptions;
 }
 
 interface EventJobInput<
@@ -99,46 +81,18 @@ interface EventJobInput<
 > {
   readonly attempts?: number;
   readonly backoff?: JobBackoffOptions;
-  readonly concurrency?: number;
   readonly handle: (
     payload: TPayload,
     ctx: JobContext
   ) => Promise<TResult> | TResult;
   readonly name: string;
   readonly on: TEventName | readonly TEventName[];
-  readonly queue?: string;
-}
-
-interface StandaloneJobInput<TPayload extends object, TResult = void> {
-  readonly attempts?: number;
-  readonly backoff?: JobBackoffOptions;
-  readonly concurrency?: number;
-  readonly handle: (
-    payload: TPayload,
-    ctx: JobContext
-  ) => Promise<TResult> | TResult;
-  readonly name: string;
-  readonly queue?: string;
-  readonly schedule?: JobScheduleOptions;
 }
 
 export interface DispatchEventResult {
   readonly dispatched: number;
   readonly error?: Error;
   readonly success: boolean;
-}
-
-interface EnqueueJobResult {
-  readonly error?: Error;
-  readonly jobId?: string;
-  readonly success: boolean;
-}
-
-interface RegisteredJobSummary {
-  readonly events: readonly string[];
-  readonly name: string;
-  readonly queue: string;
-  readonly scheduled: boolean;
 }
 
 interface JobEngineConfig {
@@ -150,22 +104,16 @@ interface JobEngineConfig {
 }
 
 type BullJobResult = object | undefined;
-
 type BullQueue = Queue<object, BullJobResult, string>;
-
 type BullWorker = Worker<object, BullJobResult, string>;
-
 type BullJob = Job<object, BullJobResult, string>;
 
 interface StoredJob {
   readonly attempts?: number;
   readonly backoff?: JobBackoffOptions;
-  readonly concurrency?: number;
   readonly events: readonly string[];
   readonly name: string;
-  readonly queue: string;
   readonly run: (bullJob: BullJob, ctx: JobContext) => Promise<BullJobResult>;
-  readonly schedule?: JobScheduleOptions;
   readonly source: object;
 }
 
@@ -198,22 +146,17 @@ const ensureNodeRedisFactory = (): void => {
 };
 
 const buildBullJobOptions = (
-  defaults: {
-    readonly attempts?: number;
-    readonly backoff?: JobBackoffOptions;
-  },
+  defaults: Pick<StoredJob, "attempts" | "backoff">,
   override?: JobDispatchOptions,
   handlerScope?: string
 ): JobsOptions => {
   const opts: JobsOptions = {};
-
   const attempts = override?.attempts ?? defaults.attempts;
+  const backoff = override?.backoff ?? defaults.backoff;
 
   if (attempts !== undefined) {
     opts.attempts = attempts;
   }
-
-  const backoff = override?.backoff ?? defaults.backoff;
 
   if (backoff !== undefined) {
     opts.backoff = backoff;
@@ -245,30 +188,6 @@ const buildBullJobOptions = (
   return opts;
 };
 
-const isEventList = <TEventName extends string>(
-  events: TEventName | readonly TEventName[]
-): events is readonly TEventName[] => Array.isArray(events);
-
-const normalizeEvents = <TEventName extends string>(
-  events: TEventName | readonly TEventName[]
-): readonly TEventName[] => (isEventList(events) ? events : [events]);
-
-const defineStandaloneJob = <
-  TPayload extends object = Record<string, never>,
-  TResult = void,
->(
-  input: StandaloneJobInput<TPayload, TResult>
-): JobDefinition<TPayload, TResult> => ({
-  attempts: input.attempts,
-  backoff: input.backoff,
-  concurrency: input.concurrency,
-  events: [],
-  handle: input.handle,
-  name: input.name,
-  queue: input.queue ?? DEFAULT_QUEUE_NAME,
-  schedule: input.schedule,
-});
-
 export const createJobEngine = <
   TEvents extends { [K in keyof TEvents]: object },
 >(
@@ -276,13 +195,17 @@ export const createJobEngine = <
 ) => {
   const registeredByName = new Map<string, StoredJob>();
   const handlersByEvent = new Map<string, StoredJob[]>();
-  const queues = new Map<string, BullQueue>();
-  const workers = new Map<string, BullWorker>();
-  let telemetry: BullMQOtel | null = null;
+  let queue: BullQueue | null = null;
+  let worker: BullWorker | null = null;
+  let telemetry: BullMQOtel | undefined;
 
   const isEnabled = (): boolean => config.enabled && Boolean(config.redisUrl);
 
-  const getTelemetry = (): BullMQOtel => {
+  const getTelemetry = (): BullMQOtel | undefined => {
+    if (!OTEL_ENABLED) {
+      return;
+    }
+
     telemetry ??= new BullMQOtel({
       enableMetrics: true,
       meterName: SERVICE_NAME,
@@ -302,19 +225,15 @@ export const createJobEngine = <
 
     ensureNodeRedisFactory();
 
-    return {
-      url: config.redisUrl,
-    };
+    return { url: config.redisUrl };
   };
 
-  const getQueue = (queueName: string): BullQueue => {
-    const existing = queues.get(queueName);
-
-    if (existing) {
-      return existing;
+  const getQueue = (): BullQueue => {
+    if (queue) {
+      return queue;
     }
 
-    const queue = new Queue<object, BullJobResult, string>(queueName, {
+    queue = new Queue<object, BullJobResult, string>(DEFAULT_QUEUE_NAME, {
       connection: getConnection(),
       defaultJobOptions: DEFAULT_JOB_OPTIONS,
       prefix: config.prefix,
@@ -322,13 +241,8 @@ export const createJobEngine = <
     });
 
     queue.on("error", (error) => {
-      logger.error("BullMQ queue error", {
-        error: error.message,
-        queue: queueName,
-      });
+      logger.error("BullMQ queue error", { error: error.message });
     });
-
-    queues.set(queueName, queue);
 
     return queue;
   };
@@ -338,102 +252,46 @@ export const createJobEngine = <
   ): JobDefinition<TEvents[K], TResult> => ({
     attempts: input.attempts,
     backoff: input.backoff,
-    concurrency: input.concurrency,
-    events: normalizeEvents(input.on),
+    events: Array.isArray(input.on) ? input.on : [input.on],
     handle: input.handle,
     name: input.name,
-    queue: input.queue ?? DEFAULT_QUEUE_NAME,
-    schedule: undefined,
   });
-
-  const registerOne = <TPayload extends object, TResult>(
-    definition: JobDefinition<TPayload, TResult>
-  ): void => {
-    const existing = registeredByName.get(definition.name);
-
-    if (existing) {
-      if (existing.source === definition) {
-        return;
-      }
-
-      throw new Error(`Duplicate job registration: "${definition.name}"`);
-    }
-
-    const stored: StoredJob = {
-      attempts: definition.attempts,
-      backoff: definition.backoff,
-      concurrency: definition.concurrency,
-      events: definition.events,
-      name: definition.name,
-      queue: definition.queue,
-      run: async (bullJob, ctx) => {
-        // SAFETY: BullMQ serializes payloads under this job's name via the typed dispatchEvent/enqueue entry points.
-        const result = await definition.handle(bullJob.data as TPayload, ctx);
-
-        // SAFETY: job return values are JSON-serializable objects or undefined (void).
-        return result as BullJobResult;
-      },
-      schedule: definition.schedule,
-      source: definition,
-    };
-
-    registeredByName.set(definition.name, stored);
-
-    for (const eventName of definition.events) {
-      const list = handlersByEvent.get(eventName) ?? [];
-      list.push(stored);
-      handlersByEvent.set(eventName, list);
-    }
-  };
 
   const register = (...definitions: readonly AnyJobDefinition[]): void => {
     for (const definition of definitions) {
-      registerOne(definition);
-    }
-  };
+      const existing = registeredByName.get(definition.name);
 
-  const enqueueHandlers = async <TPayload extends object>(
-    handlers: readonly StoredJob[],
-    payload: TPayload,
-    options?: JobDispatchOptions
-  ): Promise<void> => {
-    const byQueue = new Map<string, StoredJob[]>();
-
-    for (const handler of handlers) {
-      const group = byQueue.get(handler.queue) ?? [];
-      group.push(handler);
-      byQueue.set(handler.queue, group);
-    }
-
-    await Promise.all(
-      [...byQueue.entries()].map(async ([queueName, queueHandlers]) => {
-        const queue = getQueue(queueName);
-
-        if (queueHandlers.length === 1) {
-          const [handler] = queueHandlers;
-
-          if (!handler) {
-            return;
-          }
-
-          await queue.add(
-            handler.name,
-            payload,
-            buildBullJobOptions(handler, options, handler.name)
-          );
-
-          return;
+      if (existing) {
+        if (existing.source === definition) {
+          continue;
         }
 
-        await queue.addBulk(
-          queueHandlers.map((handler) => ({
-            data: payload,
-            name: handler.name,
-            opts: buildBullJobOptions(handler, options, handler.name),
-          }))
-        );
-      })
-    );
+        throw new Error(`Duplicate job registration: "${definition.name}"`);
+      }
+
+      const stored: StoredJob = {
+        attempts: definition.attempts,
+        backoff: definition.backoff,
+        events: definition.events,
+        name: definition.name,
+        run: async (bullJob, ctx) => {
+          // SAFETY: BullMQ serializes payloads under this job's name via the typed dispatchEvent entry point.
+          const result = await definition.handle(bullJob.data as never, ctx);
+
+          // SAFETY: job return values are JSON-serializable objects or undefined (void).
+          return result as BullJobResult;
+        },
+        source: definition,
+      };
+
+      registeredByName.set(definition.name, stored);
+
+      for (const eventName of definition.events) {
+        const list = handlersByEvent.get(eventName) ?? [];
+        list.push(stored);
+        handlersByEvent.set(eventName, list);
+      }
+    }
   };
 
   const dispatchEvent = async <K extends keyof TEvents & string>(
@@ -461,7 +319,28 @@ export const createJobEngine = <
         handlerCount: handlers.length,
       });
 
-      await enqueueHandlers(handlers, payload, options);
+      const activeQueue = getQueue();
+
+      if (handlers.length === 1) {
+        const [handler] = handlers;
+
+        if (handler) {
+          await activeQueue.add(
+            handler.name,
+            payload,
+            buildBullJobOptions(handler, options, handler.name)
+          );
+        }
+      } else {
+        await activeQueue.addBulk(
+          handlers.map((handler) => ({
+            data: payload,
+            name: handler.name,
+            opts: buildBullJobOptions(handler, options, handler.name),
+          }))
+        );
+      }
+
       recordEventPush(eventName, "success");
 
       logger.debug(`Event dispatched: ${eventName}`, {
@@ -473,17 +352,12 @@ export const createJobEngine = <
       recordEventPush(eventName, "failure");
       const err = error instanceof Error ? error : new Error(String(error));
 
-      if (env.NODE_ENV === "development") {
-        logger.error(`[JOBS] Failed to dispatch event: ${eventName}`, {
-          error: err.message,
-          payload: redactSensitiveFields(payload),
-          stack: err.stack,
-        });
-      } else {
-        logger.error(`Failed to dispatch event: ${eventName}`, {
-          error: err.message,
-        });
-      }
+      logger.error(`Failed to dispatch event: ${eventName}`, {
+        error: err.message,
+        ...(env.NODE_ENV === "development"
+          ? { payload: redactSensitiveFields(payload), stack: err.stack }
+          : {}),
+      });
 
       if (env.NODE_ENV === "test" && config.throwOnError) {
         throw err;
@@ -493,53 +367,13 @@ export const createJobEngine = <
     }
   };
 
-  const enqueue = async <TPayload extends object, TResult>(
-    job: JobDefinition<TPayload, TResult>,
-    payload: TPayload,
-    options?: JobDispatchOptions
-  ): Promise<EnqueueJobResult> => {
-    if (!isEnabled()) {
-      logger.debug(`Background jobs disabled, skipping job: ${job.name}`);
-
-      return { success: true };
-    }
-
-    try {
-      const queue = getQueue(job.queue);
-
-      const created = await queue.add(
-        job.name,
-        payload,
-        buildBullJobOptions(job, options)
-      );
-
-      return { jobId: created.id, success: true };
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error(String(error));
-
-      logger.error(`Failed to enqueue job: ${job.name}`, {
-        error: err.message,
-        queue: job.queue,
-      });
-
-      if (env.NODE_ENV === "test" && config.throwOnError) {
-        throw err;
-      }
-
-      return { error: err, success: false };
-    }
-  };
-
-  const processJob = (
-    queueName: string,
-    bullJob: BullJob
-  ): Promise<BullJobResult> => {
+  const processJob = (bullJob: BullJob): Promise<BullJobResult> => {
     const handler = registeredByName.get(bullJob.name);
 
     if (!handler) {
       return Promise.reject(
         new UnrecoverableError(
-          `No registered job handler for "${bullJob.name}" on queue "${queueName}"`
+          `No registered job handler for "${bullJob.name}" on queue "${DEFAULT_QUEUE_NAME}"`
         )
       );
     }
@@ -557,7 +391,7 @@ export const createJobEngine = <
       job: handler.name,
       jobId: bullJob.id,
       maxAttempts,
-      queue: queueName,
+      queue: DEFAULT_QUEUE_NAME,
     });
 
     return handler.run(bullJob, {
@@ -565,43 +399,8 @@ export const createJobEngine = <
       jobId: bullJob.id,
       log: jobLogger,
       maxAttempts,
-      queueName,
+      queueName: DEFAULT_QUEUE_NAME,
     });
-  };
-
-  const syncSchedules = async (
-    queueName: string,
-    queueJobs: readonly StoredJob[]
-  ): Promise<void> => {
-    const scheduled = queueJobs.filter((job) => job.schedule !== undefined);
-
-    if (scheduled.length === 0) {
-      return;
-    }
-
-    const queue = getQueue(queueName);
-
-    await Promise.all(
-      scheduled.map(async (job) => {
-        if (!job.schedule) {
-          return;
-        }
-
-        await queue.upsertJobScheduler(
-          job.name,
-          {
-            every: job.schedule.every,
-            pattern: job.schedule.pattern,
-            tz: job.schedule.tz,
-          },
-          {
-            data: {},
-            name: job.name,
-            opts: buildBullJobOptions(job),
-          }
-        );
-      })
-    );
   };
 
   const startWorkers = async (): Promise<void> => {
@@ -617,101 +416,75 @@ export const createJobEngine = <
       return;
     }
 
-    const jobsByQueue = new Map<string, StoredJob[]>();
-
-    for (const job of registeredByName.values()) {
-      const list = jobsByQueue.get(job.queue) ?? [];
-      list.push(job);
-      jobsByQueue.set(job.queue, list);
+    if (worker) {
+      return;
     }
 
-    await Promise.all(
-      [...jobsByQueue.entries()].map(async ([queueName, queueJobs]) => {
-        if (workers.has(queueName)) {
-          return;
-        }
-
-        await syncSchedules(queueName, queueJobs);
-
-        const explicitConcurrencies = queueJobs
-          .map((job) => job.concurrency)
-          .filter((value): value is number => value !== undefined);
-
-        const queueConcurrency =
-          explicitConcurrencies.length > 0
-            ? Math.max(...explicitConcurrencies)
-            : config.concurrency;
-
-        const worker = new Worker<object, BullJobResult, string>(
-          queueName,
-          (bullJob) => processJob(queueName, bullJob),
-          {
-            concurrency: queueConcurrency,
-            connection: getConnection(),
-            prefix: config.prefix,
-            removeOnComplete: DEFAULT_REMOVE_ON_COMPLETE,
-            removeOnFail: DEFAULT_REMOVE_ON_FAIL,
-            telemetry: getTelemetry(),
-          }
-        );
-
-        worker.on("failed", (bullJob, error) => {
-          logger.error("Job failed", {
-            attempt: bullJob ? bullJob.attemptsMade : undefined,
-            error: error.message,
-            job: bullJob?.name,
-            jobId: bullJob?.id,
-            queue: queueName,
-          });
-        });
-
-        worker.on("stalled", (jobId) => {
-          logger.warn("Job stalled", { jobId, queue: queueName });
-        });
-
-        worker.on("error", (error) => {
-          logger.error("BullMQ worker error", {
-            error: error.message,
-            queue: queueName,
-          });
-        });
-
-        workers.set(queueName, worker);
-        await worker.waitUntilReady();
-      })
+    worker = new Worker<object, BullJobResult, string>(
+      DEFAULT_QUEUE_NAME,
+      processJob,
+      {
+        concurrency: config.concurrency,
+        connection: getConnection(),
+        prefix: config.prefix,
+        removeOnComplete: DEFAULT_REMOVE_ON_COMPLETE,
+        removeOnFail: DEFAULT_REMOVE_ON_FAIL,
+        telemetry: getTelemetry(),
+      }
     );
 
-    logger.info("BullMQ workers started", {
+    worker.on("failed", (bullJob, error) => {
+      logger.error("Job failed", {
+        attempt: bullJob ? bullJob.attemptsMade : undefined,
+        error: error.message,
+        job: bullJob?.name,
+        jobId: bullJob?.id,
+      });
+    });
+
+    worker.on("stalled", (jobId) => {
+      logger.warn("Job stalled", { jobId });
+    });
+
+    worker.on("error", (error) => {
+      logger.error("BullMQ worker error", { error: error.message });
+    });
+
+    await worker.waitUntilReady();
+
+    logger.info("BullMQ worker started", {
       concurrency: config.concurrency,
       jobs: registeredByName.size,
       prefix: config.prefix,
-      queues: [...jobsByQueue.keys()],
     });
   };
 
   const stopWorkers = async (): Promise<void> => {
-    const activeWorkers = [...workers.values()];
-    workers.clear();
-    await Promise.all(activeWorkers.map((worker) => worker.close()));
+    const activeWorker = worker;
+    worker = null;
 
-    const activeQueues = [...queues.values()];
-    queues.clear();
-    await Promise.all(activeQueues.map((queue) => queue.close()));
+    if (activeWorker) {
+      await activeWorker.close();
+    }
+
+    const activeQueue = queue;
+    queue = null;
+
+    if (activeQueue) {
+      await activeQueue.close();
+    }
   };
 
-  const listJobs = (): readonly RegisteredJobSummary[] =>
+  const listJobs = () =>
     [...registeredByName.values()].map((job) => ({
       events: job.events,
       name: job.name,
-      queue: job.queue,
-      scheduled: job.schedule !== undefined,
+      queue: DEFAULT_QUEUE_NAME,
     }));
 
   return {
     defineEventJob,
-    defineJob: defineStandaloneJob,
     dispatchEvent,
-    enqueue,
     isEnabled,
     listJobs,
     register,

@@ -39,7 +39,7 @@ export const createAuditLogsHandler = (
       data: result.data,
       formatter: formatAuditLog,
       query,
-      total: result.meta.total,
+      total: result.total,
     });
 
     return c.json(paginated, 200);

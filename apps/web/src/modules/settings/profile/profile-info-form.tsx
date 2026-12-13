@@ -1,4 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -18,7 +20,7 @@ import {
   FormMessage,
 } from "@/modules/ui/form";
 import { Input } from "@/modules/ui/input";
-import { useUserStore } from "@/store/user";
+import { sessionQueryOptions } from "@/query/session-query";
 
 const profileInfoSchema = z.object({
   name: z
@@ -30,8 +32,9 @@ const profileInfoSchema = z.object({
 type ProfileInfoValues = z.infer<typeof profileInfoSchema>;
 
 export const ProfileInfoForm = () => {
-  const user = useUserStore((s) => s.user);
-  const updateUser = useUserStore((s) => s.updateUser);
+  const queryClient = useQueryClient();
+  const { data: session } = useQuery(sessionQueryOptions);
+  const user = session?.user;
 
   const form = useForm<ProfileInfoValues>({
     defaultValues: {
@@ -40,19 +43,35 @@ export const ProfileInfoForm = () => {
     resolver: zodResolver(profileInfoSchema),
   });
 
-  const onSubmit = async (data: ProfileInfoValues) => {
-    const { error } = await authClient.updateUser({
-      name: data.name,
-    });
-
-    if (error) {
-      toast.error(error.message || "Failed to update profile");
-
-      return;
+  useEffect(() => {
+    if (user?.name !== undefined) {
+      form.reset({ name: user.name });
     }
+  }, [user?.name, form]);
 
-    updateUser({ name: data.name });
-    toast.success("Profile updated");
+  const onSubmit = async (data: ProfileInfoValues) => {
+    try {
+      const { error } = await authClient.updateUser({
+        name: data.name,
+      });
+
+      if (error) {
+        toast.error(error.message || "Failed to update profile");
+
+        return;
+      }
+
+      form.reset({ name: data.name });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: sessionQueryOptions.queryKey,
+        }),
+        queryClient.invalidateQueries({ queryKey: ["account", "me"] }),
+      ]);
+      toast.success("Profile updated");
+    } catch {
+      toast.error("Failed to update profile");
+    }
   };
 
   return (

@@ -1,4 +1,4 @@
-import { Spinner } from "@/modules/ui/spinner";
+import { Loader2 } from "lucide-react";
 
 import { FullPageEmptyState } from "./full-page-empty-state";
 
@@ -13,7 +13,9 @@ export const FullPageLoadingState = ({
 }: FullPageLoadingStateProps) => (
   <FullPageEmptyState
     description={description}
-    iconSlot={<Spinner size="xl" />}
+    iconSlot={
+      <Loader2 className="text-muted-foreground size-10 animate-spin" />
+    }
     title={title}
   />
 );

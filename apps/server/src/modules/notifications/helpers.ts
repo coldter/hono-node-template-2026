@@ -1,6 +1,5 @@
 import { toNullableUtcIso, toUtcIso } from "@repo/db/client";
 import { getNotificationById } from "@repo/db/queries/notifications";
-import type { NotificationChannel } from "@repo/shared/notifications";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { Logger } from "winston";
@@ -9,6 +8,7 @@ import { db } from "@/db";
 import type { Env } from "@/lib/context";
 import { UnrecoverableError } from "@/lib/jobs";
 
+import type { NotificationChannel } from "./constants";
 import type {
   NotificationRecord,
   NotificationSummary,

@@ -17,14 +17,16 @@ import { db, getAffectedRows, withTransaction } from "@/db";
 import type { ListNotificationsQuery, NotificationRecord } from "./types";
 
 export const notificationQueryService = {
-  findByIdAndUser(
+  async findByIdAndUser(
     notificationId: string,
     userId: string
   ): Promise<NotificationRecord | null> {
-    return getNotificationByIdAndUser.run(db, {
+    const row = await getNotificationByIdAndUser.run(db, {
       id: notificationId,
       user_id: userId,
     });
+
+    return row ? { ...row, props: asJsonObjectOrNull(row.props) } : null;
   },
 
   async getUnreadCount(userId: string): Promise<number> {
@@ -122,10 +124,12 @@ export const notificationQueryService = {
         return null;
       }
 
-      return getNotificationByIdAndUser.run(tx, {
+      const row = await getNotificationByIdAndUser.run(tx, {
         id: notificationId,
         user_id: userId,
       });
+
+      return row ? { ...row, props: asJsonObjectOrNull(row.props) } : null;
     });
   },
 };

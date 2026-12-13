@@ -1,5 +1,5 @@
-import { CheckIcon, PlusCircledIcon } from "@radix-ui/react-icons";
 import type { Column, RowData } from "@tanstack/react-table";
+import { Check, CirclePlus } from "lucide-react";
 import type * as React from "react";
 import { z } from "zod";
 
@@ -51,7 +51,7 @@ export const DataTableFacetedFilter = <TData extends RowData, TValue>({
     <Popover>
       <PopoverTrigger asChild>
         <Button className="h-8 border-dashed" size="sm" variant="outline">
-          <PlusCircledIcon className="size-4" />
+          <CirclePlus className="size-4" />
           {title}
           {selectedValues?.size > 0 && (
             <>
@@ -121,7 +121,7 @@ export const DataTableFacetedFilter = <TData extends RowData, TValue>({
                           : "opacity-50 [&_svg]:invisible"
                       )}
                     >
-                      <CheckIcon className={cn("text-background h-4 w-4")} />
+                      <Check className={cn("text-background h-4 w-4")} />
                     </div>
                     {option.icon ? (
                       <option.icon className="text-muted-foreground size-4" />

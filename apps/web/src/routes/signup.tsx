@@ -12,9 +12,9 @@ import {
   SignUpForm,
   SignUpVerifyStep,
 } from "@/modules/auth";
-import { resetSessionQuery } from "@/modules/auth/helpers";
 import { LoginLeftPanel } from "@/modules/auth/login-left-panel";
 import { sessionQueryOptions } from "@/query/session-query";
+import { useAlertStore } from "@/store/alert";
 
 const signupEnabled = import.meta.env.VITE_ENABLE_SIGNUP === "true";
 
@@ -26,7 +26,7 @@ const RouteComponent = () => {
   const [credentials, setCredentials] = useState({ email: "", password: "" });
 
   return (
-    <div className="grid min-h-screen md:grid-cols-2">
+    <main className="grid min-h-screen md:grid-cols-2">
       <div className="hidden md:block">
         <LoginLeftPanel />
       </div>
@@ -72,7 +72,7 @@ const RouteComponent = () => {
                   onBack={() => setStep("form")}
                   onSignInFallback={() => navigate({ to: "/login" })}
                   onSuccess={() => {
-                    resetSessionQuery();
+                    useAlertStore.getState().clearDownAlert();
                     navigate({ to: "/dashboard" });
                   }}
                   password={credentials.password}
@@ -82,7 +82,7 @@ const RouteComponent = () => {
           </AuthStepTransition>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

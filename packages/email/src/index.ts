@@ -1,4 +1,4 @@
-export { sendEmail } from "./lib/send";
+export { closeEmailTransport, sendEmail } from "./lib/send";
 
 export { NotificationEmail } from "./templates/notification";
 

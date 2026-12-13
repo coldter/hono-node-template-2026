@@ -1,11 +1,7 @@
-# Version control & editor / agent state
+# Version control & editor state
 .git
 .github
-.changeset
 .vscode
-.claude
-.agents
-.local-docs
 .DS_Store
 
 # Dependencies & build/test caches
@@ -19,8 +15,9 @@ coverage
 **/coverage
 storybook-static
 **/storybook-static
+**/.tanstack
 **/*.tsbuildinfo
-packages/db/reylo/.cache
+**/reylo/.cache
 apps/server/openapi.cache.json
 
 # Secrets & environment files (match at every depth; never ship .env* into images)
@@ -32,7 +29,6 @@ apps/server/openapi.cache.json
 **/*.md
 *.db
 *.log
-docker
 scripts
 compose*.yaml
 deploy/deploy.sh

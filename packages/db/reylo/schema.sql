@@ -13,6 +13,7 @@ create table accounts (
   created_at datetime(6) not null default (utc_timestamp(6)),
   updated_at datetime(6) not null default (utc_timestamp(6)),
   primary key (id),
+  key accounts_provider_account_idx (provider_id, account_id),
   key accounts_user_id_idx (user_id)
 );
 
@@ -69,7 +70,7 @@ create table notifications (
   key notifications_status_idx (status),
   key notifications_type_idx (type),
   key notifications_unread_push_idx (user_id, channel, read_at, status),
-  key notifications_user_id_idx (user_id),
+  key notifications_user_created_idx (user_id, created_at),
   constraint notifications_props_object_check check (((props is null) or json_schema_valid(_utf8mb4'{"type":"object"}', props)))
 );
 
@@ -77,7 +78,7 @@ create table push_tokens (
   id varchar(255) not null,
   user_id varchar(255) not null,
   session_id varchar(255),
-  token varchar(512) not null,
+  token varchar(512) collate utf8mb4_0900_as_cs not null,
   platform enum('ios','android','web') not null,
   device_id varchar(255),
   device_name varchar(100),
@@ -86,32 +87,15 @@ create table push_tokens (
   created_at datetime(6) not null default (utc_timestamp(6)),
   updated_at datetime(6) not null default (utc_timestamp(6)),
   primary key (id),
-  key push_tokens_active_idx (is_active),
   key push_tokens_session_id_idx (session_id),
   unique key push_tokens_token_idx (token),
-  key push_tokens_user_id_idx (user_id)
-);
-
-create table roles (
-  id varchar(255) not null,
-  name varchar(32) not null,
-  slug varchar(32) not null,
-  description text,
-  deleted_at datetime(6),
-  active_name varchar(32) generated always as (if((deleted_at is null), name, null)) virtual,
-  active_slug varchar(32) generated always as (if((deleted_at is null), slug, null)) virtual,
-  created_at datetime(6) not null default (utc_timestamp(6)),
-  updated_at datetime(6) not null default (utc_timestamp(6)),
-  primary key (id),
-  key roles_deleted_at_idx (deleted_at, name, id),
-  unique key roles_name_unique (active_name),
-  unique key roles_slug_unique (active_slug)
+  key push_tokens_user_active_created_idx (user_id, is_active, created_at)
 );
 
 create table sessions (
   id varchar(255) not null,
   expires_at datetime(6) not null,
-  token varchar(255) not null,
+  token varchar(255) collate utf8mb4_0900_as_cs not null,
   ip_address varchar(255),
   user_agent text,
   platform enum('web','mobile') default 'web',
@@ -128,9 +112,9 @@ create table two_factors (
   user_id varchar(255) not null,
   secret text,
   backup_codes text,
-  failed_verification_count int default '0',
+  failed_verification_count int not null default '0',
   locked_until datetime(6),
-  verified tinyint(1) default '1',
+  verified tinyint(1) not null default '1',
   created_at datetime(6) not null default (utc_timestamp(6)),
   updated_at datetime(6) not null default (utc_timestamp(6)),
   primary key (id),
@@ -150,7 +134,6 @@ create table users (
   failed_login_attempts int not null default '0',
   locked_until datetime(6),
   role_slugs json not null default (json_array()),
-  onboarding_completed_at datetime(6),
   two_factor_enabled tinyint(1) not null default '0',
   created_at datetime(6) not null default (utc_timestamp(6)),
   updated_at datetime(6) not null default (utc_timestamp(6)),
@@ -164,8 +147,8 @@ create table users (
 
 create table verifications (
   id varchar(255) not null,
-  identifier varchar(255) not null,
-  value text not null,
+  identifier varchar(255) collate utf8mb4_0900_as_cs not null,
+  value text collate utf8mb4_0900_as_cs not null,
   expires_at datetime(6) not null,
   created_at datetime(6) not null default (utc_timestamp(6)),
   updated_at datetime(6) not null default (utc_timestamp(6)),
@@ -198,8 +181,6 @@ create trigger notification_preferences_set_updated_at before update on notifica
 create trigger notifications_set_updated_at before update on notifications for each row set new.updated_at = if(new.updated_at <=> old.updated_at, utc_timestamp(6), new.updated_at);
 
 create trigger push_tokens_set_updated_at before update on push_tokens for each row set new.updated_at = if(new.updated_at <=> old.updated_at, utc_timestamp(6), new.updated_at);
-
-create trigger roles_set_updated_at before update on roles for each row set new.updated_at = if(new.updated_at <=> old.updated_at, utc_timestamp(6), new.updated_at);
 
 create trigger sessions_set_updated_at before update on sessions for each row set new.updated_at = if(new.updated_at <=> old.updated_at, utc_timestamp(6), new.updated_at);
 

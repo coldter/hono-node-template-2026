@@ -3,11 +3,9 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import {
   createRootRouteWithContext,
   HeadContent,
-  Navigate,
   Outlet,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
-import { StrictMode } from "react";
 
 import { ThemeProvider } from "@/context/theme-provider";
 import type { Session } from "@/lib/auth-client";
@@ -15,8 +13,9 @@ import { brand } from "@/lib/brand";
 import { initErrorReporting } from "@/lib/report-error";
 import AppError from "@/modules/common/app-error";
 import { DownAlert } from "@/modules/common/down-alert";
-import { NavigationProgress } from "@/modules/common/navigation-progress";
+import { NotFoundError } from "@/modules/errors/not-found-error";
 import { Toaster } from "@/modules/ui/sonner";
+import { TooltipProvider } from "@/modules/ui/tooltip";
 
 import "../index.css";
 
@@ -28,21 +27,20 @@ interface RouterAppContext {
 initErrorReporting();
 
 const RootComponent = () => (
-  <StrictMode>
+  <>
     <HeadContent />
     <ThemeProvider>
-      <NavigationProgress />
-      <div className="flex min-h-svh flex-col">
-        <main className="flex-1">
+      <TooltipProvider delayDuration={0}>
+        <div className="flex min-h-svh flex-col">
           <Outlet />
-        </main>
-      </div>
-      <Toaster richColors />
-      <DownAlert />
+        </div>
+        <Toaster richColors />
+        <DownAlert />
+      </TooltipProvider>
     </ThemeProvider>
     <ReactQueryDevtools initialIsOpen={false} />
     <TanStackRouterDevtools position="bottom-left" />
-  </StrictMode>
+  </>
 );
 
 export const Route = createRootRouteWithContext<RouterAppContext>()({
@@ -70,7 +68,11 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
         content: "width=device-width, initial-scale=1",
         name: "viewport",
       },
+      {
+        content: "#ffffff",
+        name: "theme-color",
+      },
     ],
   }),
-  notFoundComponent: () => <Navigate to="/login" />,
+  notFoundComponent: NotFoundError,
 });

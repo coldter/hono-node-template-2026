@@ -1,8 +1,7 @@
-import { USER_STATUS_CONFIG } from "@repo/shared/users";
-
 import { cn } from "@/lib/utils";
 import { Badge } from "@/modules/ui/badge";
 
+import { USER_STATUS_CONFIG } from "../types";
 import type { UserStatus } from "../types";
 
 interface UserStatusBadgeProps {

@@ -2,12 +2,14 @@ import type { RouteConfig } from "@hono/zod-openapi";
 import { isAuthorizationGuard } from "@repo/authorization/hono";
 import { describe, expect, it } from "vitest";
 
-import { isPublicAccessGuard } from "@/middlewares/guard/is-public-access";
+import { isPublicAccessGuard } from "@/middlewares/guard";
 import auditLogsRoutes from "@/modules/audit-logs/routes";
-import rolesRoutes from "@/modules/auth/roles/routes";
+import notificationsHandler from "@/modules/notifications/handler";
 import notificationsRoutes from "@/modules/notifications/routes";
+import rolesRoutes from "@/modules/roles/routes";
 import statusRoutes from "@/modules/status/routes";
 import usersRoutes from "@/modules/users/routes";
+import { app } from "@/server";
 
 const protectedRouteMaps = {
   "audit-logs": auditLogsRoutes,
@@ -56,5 +58,49 @@ describe("authorization route coverage", () => {
       .map(({ operation, routeModule }) => `${routeModule}.${operation}`);
 
     expect(unguarded).toStrictEqual([]);
+  });
+
+  it("ensures every non-auth API route mounted on app has an explicit guard", () => {
+    const routesByEndpoint = new Map<string, unknown[]>();
+
+    for (const route of app.routes) {
+      if (
+        !route.path.startsWith("/api/") ||
+        route.path.startsWith("/api/auth") ||
+        route.method === "ALL"
+      ) {
+        continue;
+      }
+
+      const key = `${route.method} ${route.path}`;
+      const handlers = routesByEndpoint.get(key) ?? [];
+      handlers.push(route.handler);
+      routesByEndpoint.set(key, handlers);
+    }
+
+    const unguarded = [...routesByEndpoint.entries()]
+      .filter(
+        ([, handlers]) =>
+          !handlers.some(
+            (handler) =>
+              isAuthorizationGuard(handler) || isPublicAccessGuard(handler)
+          )
+      )
+      .map(([endpoint]) => endpoint);
+
+    expect(routesByEndpoint.size).toBeGreaterThan(0);
+    expect(unguarded).toStrictEqual([]);
+  });
+
+  it("registers GET /push-tokens before GET /:notificationId so static path is not shadowed", () => {
+    const getPaths = notificationsHandler.routes
+      .filter((route) => route.method === "GET")
+      .map((route) => route.path);
+
+    const pushTokensIndex = getPaths.indexOf("/push-tokens");
+    const notificationByIdIndex = getPaths.indexOf("/:notificationId");
+
+    expect(pushTokensIndex).toBeGreaterThanOrEqual(0);
+    expect(notificationByIdIndex).toBeGreaterThan(pushTokensIndex);
   });
 });

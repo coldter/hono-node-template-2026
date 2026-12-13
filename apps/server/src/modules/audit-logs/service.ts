@@ -1,4 +1,4 @@
-import { toMysqlUtcDatetime } from "@repo/db/client";
+import { escapeLikePattern, toMysqlUtcDatetime } from "@repo/db/client";
 import { generatePrefixedCuid, ID_PREFIXES } from "@repo/db/ids";
 import {
   countAuditLogs,
@@ -7,7 +7,6 @@ import {
 } from "@repo/db/queries/audit-logs";
 import type { AuditLogMetadata } from "@repo/shared/audit";
 import {
-  createPaginatedResponse,
   createSortValidator,
   getPaginationParams,
 } from "@repo/shared/pagination";
@@ -66,7 +65,7 @@ export const auditLogService = {
 
     if (event) {
       if (event.endsWith(".*")) {
-        filterBase.eventPrefix = event.slice(0, -1);
+        filterBase.eventPrefix = escapeLikePattern(event.slice(0, -1));
       } else {
         filterBase.eventExact = event;
       }
@@ -112,10 +111,9 @@ export const auditLogService = {
       countAuditLogs.run(db, { filters: filterBase }),
     ]);
 
-    return createPaginatedResponse({
+    return {
       data,
-      query,
       total: countResult.total,
-    });
+    };
   },
 };

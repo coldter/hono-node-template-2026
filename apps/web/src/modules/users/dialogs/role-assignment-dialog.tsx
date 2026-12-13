@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { isSystemRole, SYSTEM_ROLE_SLUG_VALUES } from "@repo/shared/roles";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -26,7 +27,9 @@ import { useUpdateUserRolesMutation } from "../query";
 import type { User, UserDetail } from "../types";
 
 const rolesSchema = z.object({
-  roleSlugs: z.array(z.string()).min(1, "At least one role is required"),
+  roleSlugs: z
+    .array(z.enum(SYSTEM_ROLE_SLUG_VALUES))
+    .min(1, "At least one role is required"),
 });
 
 type RolesFormValues = z.infer<typeof rolesSchema>;
@@ -46,7 +49,7 @@ export const RoleAssignmentDialog = ({
 
   const form = useForm<RolesFormValues>({
     defaultValues: {
-      roleSlugs: user.roleSlugs,
+      roleSlugs: user.roleSlugs.filter(isSystemRole),
     },
     resolver: zodResolver(rolesSchema),
   });
@@ -54,7 +57,7 @@ export const RoleAssignmentDialog = ({
   useEffect(() => {
     if (open) {
       form.reset({
-        roleSlugs: user.roleSlugs,
+        roleSlugs: user.roleSlugs.filter(isSystemRole),
       });
     }
   }, [open, user, form]);

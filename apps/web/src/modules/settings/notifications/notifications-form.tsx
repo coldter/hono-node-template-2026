@@ -28,7 +28,12 @@ const notificationsFormSchema = z.object({
 type NotificationsFormValues = z.infer<typeof notificationsFormSchema>;
 
 export const NotificationsForm = () => {
-  const { data: preferences, isLoading } = useNotificationPreferencesQuery();
+  const {
+    data: preferences,
+    isError,
+    isLoading,
+    refetch,
+  } = useNotificationPreferencesQuery();
   const updateMutation = useUpdateNotificationPreferencesMutation();
 
   const form = useForm<NotificationsFormValues>({
@@ -58,6 +63,30 @@ export const NotificationsForm = () => {
         <Skeleton className="h-20 w-full" />
         <Skeleton className="h-20 w-full" />
         <Skeleton className="h-20 w-full" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="rounded-lg border p-6 text-center">
+        <p className="text-sm font-medium">
+          Could not load notification preferences
+        </p>
+        <p className="text-muted-foreground mt-1 text-sm">
+          Please try again in a moment.
+        </p>
+        <Button
+          className="mt-4"
+          onClick={() => {
+            refetch();
+          }}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          Retry
+        </Button>
       </div>
     );
   }

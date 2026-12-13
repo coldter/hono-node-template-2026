@@ -19,7 +19,7 @@ const updatePayloads: UpdateCall[] = [];
 const createPayloads: CreateCall[] = [];
 
 // SAFETY: test store ignores the executor argument; passing an empty placeholder avoids connecting to MySQL.
-const dummyExecutor = {} as Executor;
+const dummyExecutor = Object.create(null) as Executor;
 
 const store: PushTokenStore = {
   create: (_executor, params) => {

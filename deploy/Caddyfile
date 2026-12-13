@@ -22,15 +22,6 @@
 	}
 }
 
-{$MAIL_DOMAIN} {
-	log {
-		output stdout
-		format json
-	}
-	encode zstd gzip
-	reverse_proxy mailpit:8025
-}
-
 {$APP_DOMAIN} {
 	log {
 		output stdout

@@ -1,28 +1,25 @@
-import * as z from "zod/mini";
-import { catch as catchSchema } from "zod/mini";
-
 interface ErrorContext {
   source: "router-error-boundary" | "unhandledrejection" | "window.error";
 }
 
-export const reportableErrorSchema = catchSchema(
-  z.union([z.instanceof(Error), z.string()]),
-  (ctx) => {
-    try {
-      return String(ctx.value);
-    } catch {
-      return "Unknown error";
-    }
+const normalizeReportableError = (input: unknown): Error | string => {
+  if (input instanceof Error || typeof input === "string") {
+    return input;
   }
-);
 
-type ReportableError = z.infer<typeof reportableErrorSchema>;
+  try {
+    return String(input);
+  } catch {
+    return "Unknown error";
+  }
+};
 
-export const reportError = (
-  error: ReportableError,
-  context?: ErrorContext
-): void => {
-  console.error("[report-error]", error, context ?? {});
+export const reportError = (error: unknown, context?: ErrorContext): void => {
+  console.error(
+    "[report-error]",
+    normalizeReportableError(error),
+    context ?? {}
+  );
 };
 
 let initialized = false;

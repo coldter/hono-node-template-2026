@@ -3,25 +3,28 @@ import { describe, expect, it, vi } from "vitest";
 import { createRedisRateLimitStorage } from "@/modules/auth/rate-limit-storage";
 
 const makeFakeRedis = () => {
-  const store = new Map<string, string>();
+  const counts = new Map<string, number>();
 
   return {
-    get: vi.fn<(key: string) => Promise<string | null>>((key) =>
-      Promise.resolve(store.get(key) ?? null)
-    ),
-    setEx: vi.fn<(key: string, ttl: number, value: string) => Promise<string>>(
-      (key, _ttl, value) => {
-        store.set(key, value);
+    counts,
+    eval: vi.fn<
+      (
+        script: string,
+        options: { keys: string[]; arguments: string[] }
+      ) => Promise<number[]>
+    >((_script, { keys, arguments: args }) => {
+      const key = keys[0] ?? "";
+      const windowMs = Number(args[0] ?? 60_000);
+      const next = (counts.get(key) ?? 0) + 1;
+      counts.set(key, next);
 
-        return Promise.resolve("OK");
-      }
-    ),
-    store,
+      return Promise.resolve([next, windowMs]);
+    }),
   };
 };
 
 describe(createRedisRateLimitStorage, () => {
-  it("tracks hits under a namespaced key with a double-window TTL and blocks past max", async () => {
+  it("atomically increments under a namespaced key via Lua and blocks past max", async () => {
     const fake = makeFakeRedis();
 
     const storage = createRedisRateLimitStorage(
@@ -43,11 +46,10 @@ describe(createRedisRateLimitStorage, () => {
     const blocked = await storage.consume("key1", rule);
 
     expect(blocked.allowed).toBeFalsy();
-    expect(blocked.retryAfter).toBeGreaterThan(0);
-    expect(fake.setEx).toHaveBeenCalledWith(
-      "ba-rate-limit:key1",
-      120,
-      expect.any(String)
-    );
+    expect(blocked.retryAfter).toBe(60);
+    expect(fake.eval).toHaveBeenCalledWith(expect.stringContaining("INCR"), {
+      arguments: ["60000"],
+      keys: ["ba-rate-limit:key1"],
+    });
   });
 });

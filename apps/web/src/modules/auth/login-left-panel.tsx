@@ -1,73 +1,31 @@
+import { ShieldCheck } from "lucide-react";
+
 import { Logo } from "@/assets/logo";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/modules/ui/carousel";
-
-import { SellingPoint } from "./selling-point";
-
-const sellingPoints = [
-  {
-    bgGradient: "from-indigo-600 via-purple-600 to-pink-500",
-    description: "Sign in to access your dashboard and manage your projects",
-    key: "welcome",
-    title: "Welcome Back",
-  },
-  {
-    bgGradient: "from-emerald-500 via-teal-500 to-cyan-500",
-    description: "Built for performance with real-time updates",
-    key: "fast",
-    title: "Fast and Reliable",
-  },
-  {
-    bgGradient: "from-orange-500 via-red-500 to-pink-500",
-    description: "Your data is protected with enterprise-grade security",
-    key: "secure",
-    title: "Secure by Design",
-  },
-  {
-    bgGradient: "from-blue-600 via-indigo-600 to-violet-600",
-    description: "Designed with simplicity and usability in mind",
-    key: "intuitive",
-    title: "Intuitive Interface",
-  },
-];
+import { brand } from "@/lib/brand";
 
 export const LoginLeftPanel = () => (
-  <div className="relative h-screen overflow-hidden">
-    <div className="p-8">
-      <Logo className="h-8 w-8" />
+  <div className="bg-muted/40 border-border flex h-full min-h-screen flex-col justify-between border-e p-10">
+    <div className="flex items-center gap-3">
+      <Logo className="size-8" />
+      <span className="text-lg font-semibold tracking-tight">
+        {brand.appName}
+      </span>
     </div>
 
-    <div className="flex h-full items-center justify-center">
-      <Carousel
-        autoplay
-        autoplayDelay={5000}
-        className="h-full w-full [&>div]:h-full [&>div]:min-h-full"
-        opts={{
-          align: "center",
-          loop: true,
-        }}
-      >
-        <CarouselContent className="h-full">
-          {sellingPoints.map((point) => (
-            <CarouselItem className="p-8 pt-0 pb-32" key={point.key}>
-              <div className="h-full min-h-full overflow-hidden rounded-xl shadow-lg">
-                <SellingPoint
-                  bgGradient={point.bgGradient}
-                  description={point.description}
-                  title={point.title}
-                />
-              </div>
-            </CarouselItem>
-          ))}
-        </CarouselContent>
-        <CarouselPrevious className="top-auto bottom-30 left-12" />
-        <CarouselNext className="top-auto right-12 bottom-30" />
-      </Carousel>
+    <div className="max-w-md space-y-4">
+      <div className="bg-primary/10 text-primary inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium">
+        <ShieldCheck className="size-3.5" />
+        Secure Workspace
+      </div>
+      <h2 className="text-foreground text-3xl font-bold tracking-tight">
+        Manage users, roles, and audit activity from one place.
+      </h2>
+      <p className="text-muted-foreground text-sm leading-relaxed">
+        Sign in with your account credentials to access your dashboard, review
+        system activity, and configure preferences.
+      </p>
     </div>
+
+    <p className="text-muted-foreground text-xs">{brand.companyName}</p>
   </div>
 );

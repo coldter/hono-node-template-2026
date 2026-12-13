@@ -312,4 +312,37 @@ describe("sendEmail", () => {
       secure: true,
     });
   });
+
+  it("uses ConsoleTransport silently when EMAIL_PROVIDER=console outside production", async () => {
+    vi.stubEnv("EMAIL_PROVIDER", "console");
+    vi.stubEnv("SMTP_HOST", undefined);
+
+    const warnSpy = vi.mocked(console.warn);
+    const result = await sendDummy();
+
+    expect(result.messageId).toMatch(CONSOLE_MESSAGE_ID_PATTERN);
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
+  it("supports localhost EMAIL_FROM and unauthenticated Mailpit outside production", async () => {
+    vi.stubEnv("EMAIL_PROVIDER", "nodemailer");
+    vi.stubEnv("EMAIL_FROM", "noreply@localhost");
+    vi.stubEnv("SMTP_HOST", "127.0.0.1");
+    vi.stubEnv("SMTP_PORT", "1025");
+    vi.stubEnv("SMTP_USER", "");
+    vi.stubEnv("SMTP_PASS", "");
+
+    const transporter = createMessageTransporter("mailpit-message-id");
+    createTransporter.mockReturnValue(transporter);
+
+    await expect(sendDummy()).resolves.toStrictEqual({
+      messageId: "mailpit-message-id",
+    });
+    expect(createTransporter.mock.calls[0]?.[0]).toMatchObject({
+      host: "127.0.0.1",
+      port: 1025,
+      secure: false,
+    });
+    expect(createTransporter.mock.calls[0]?.[0]?.auth).toBeUndefined();
+  });
 });

@@ -1,9 +1,9 @@
-import { authorize } from "@/auth/middleware";
 import {
   commonErrorResponses,
   successResponseSchema,
 } from "@/lib/common-response";
 import { createRouteConfig } from "@/lib/route-config";
+import { authorize } from "@/middlewares/guard";
 
 import {
   getNotificationResponseSchema,

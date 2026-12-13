@@ -8,6 +8,8 @@ export { default as createPushToken } from "./create_push_token.sql";
 
 export { default as deactivatePushToken } from "./deactivate_push_token.sql";
 
+export { default as deletePreferenceOverridesByUser } from "./delete_preference_overrides_by_user.sql";
+
 export { default as deletePushTokenByToken } from "./delete_push_token_by_token.sql";
 
 export { default as getNotificationById } from "./get_notification_by_id.sql";

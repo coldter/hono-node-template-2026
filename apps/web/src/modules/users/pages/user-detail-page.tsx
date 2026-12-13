@@ -16,6 +16,7 @@ import {
 
 import { ApiError } from "@/lib/api";
 import { getInitials } from "@/lib/utils";
+import { Main } from "@/modules/layout/main";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
 import { Badge } from "@/modules/ui/badge";
 import { Button } from "@/modules/ui/button";
@@ -39,7 +40,7 @@ import { isUserStatus } from "../types";
 import { useUserDetailActions } from "./use-user-detail-actions";
 
 const UserDetailSkeleton = () => (
-  <div className="@container/content space-y-6 p-6">
+  <Main className="space-y-6">
     <div className="flex items-center gap-4">
       <Skeleton className="h-10 w-10" />
       <Skeleton className="h-8 w-48" />
@@ -64,7 +65,7 @@ const UserDetailSkeleton = () => (
         </Card>
       </div>
     </div>
-  </div>
+  </Main>
 );
 
 interface UserDetailActionsProps {
@@ -98,28 +99,27 @@ const UserDetailActions = ({
 }: UserDetailActionsProps) => (
   <div className="flex flex-wrap items-center gap-2">
     {canEditProfile && (
-      <>
-        <Button
-          className="gap-2 font-medium transition-colors focus-visible:ring-2"
-          onClick={handleEditProfile}
-          size="sm"
-          variant="outline"
-        >
-          <UserCog className="h-4 w-4" />
-          Edit Profile
-        </Button>
-        {canManageRoles && (
-          <Button
-            className="gap-2 font-medium transition-colors focus-visible:ring-2"
-            onClick={handleManageRoles}
-            size="sm"
-            variant="outline"
-          >
-            <ShieldCheck className="h-4 w-4" />
-            Manage Roles
-          </Button>
-        )}
-      </>
+      <Button
+        className="gap-2 font-medium transition-colors focus-visible:ring-2"
+        onClick={handleEditProfile}
+        size="sm"
+        variant="outline"
+      >
+        <UserCog className="h-4 w-4" />
+        Edit Profile
+      </Button>
+    )}
+
+    {canManageRoles && (
+      <Button
+        className="gap-2 font-medium transition-colors focus-visible:ring-2"
+        onClick={handleManageRoles}
+        size="sm"
+        variant="outline"
+      >
+        <ShieldCheck className="h-4 w-4" />
+        Manage Roles
+      </Button>
     )}
 
     {canDeactivate && (
@@ -159,9 +159,64 @@ const UserDetailActions = ({
   </div>
 );
 
+interface UserDetailErrorStateProps {
+  error: unknown;
+  isError: boolean;
+  onRetry: () => void;
+}
+
+const UserDetailErrorState = ({
+  error,
+  isError,
+  onRetry,
+}: UserDetailErrorStateProps) => {
+  const isForbidden = error instanceof ApiError && error.status === 403;
+  const isNotFound =
+    !isError || (error instanceof ApiError && error.status === 404);
+
+  let title = "Failed to load user";
+  let description =
+    error instanceof Error
+      ? error.message
+      : "An unexpected error occurred while loading this user.";
+
+  if (isForbidden) {
+    title = "Access denied";
+    description = "You do not have permission to view this user.";
+  } else if (isNotFound) {
+    title = "User not found";
+    description = "The user you are looking for does not exist.";
+  }
+
+  return (
+    <Main className="flex h-[50vh] items-center justify-center">
+      <div className="text-center">
+        <h2 className="text-xl font-semibold">{title}</h2>
+        <p className="text-muted-foreground mt-2">{description}</p>
+        <div className="mt-4 flex items-center justify-center gap-2">
+          {!(isForbidden || isNotFound) && (
+            <Button onClick={onRetry} variant="default">
+              Try again
+            </Button>
+          )}
+          <Button asChild variant="outline">
+            <Link to="/users">Back to Users</Link>
+          </Button>
+        </div>
+      </div>
+    </Main>
+  );
+};
+
 export const UserDetailPage = () => {
   const { userId } = useParams({ strict: false });
-  const { data: user, error, isError, isLoading } = useUserQuery(userId ?? "");
+  const {
+    data: user,
+    error,
+    isError,
+    isLoading,
+    refetch,
+  } = useUserQuery(userId ?? "");
   const status = user && isUserStatus(user.status) ? user.status : undefined;
 
   const {
@@ -190,31 +245,21 @@ export const UserDetailPage = () => {
   }
 
   if (isError || !user) {
-    const isForbidden = error instanceof ApiError && error.status === 403;
-
     return (
-      <div className="flex h-[50vh] items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-xl font-semibold">
-            {isForbidden ? "Access denied" : "User not found"}
-          </h2>
-          <p className="text-muted-foreground mt-2">
-            {isForbidden
-              ? "You do not have permission to view this user."
-              : "The user you are looking for does not exist."}
-          </p>
-          <Button asChild className="mt-4" variant="outline">
-            <Link to="/users">Back to Users</Link>
-          </Button>
-        </div>
-      </div>
+      <UserDetailErrorState
+        error={error}
+        isError={isError}
+        onRetry={() => {
+          refetch();
+        }}
+      />
     );
   }
 
   const initials = getInitials(user.name, { maxLength: 2 });
 
   return (
-    <div className="@container/content space-y-6 p-6">
+    <Main className="space-y-6">
       <div className="flex items-center gap-4">
         <Button asChild size="icon" variant="ghost">
           <Link to="/users">
@@ -391,6 +436,6 @@ export const UserDetailPage = () => {
         open={showDeactivateDialog}
         user={user}
       />
-    </div>
+    </Main>
   );
 };

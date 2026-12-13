@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { defineEventJob, EVENTS } from "@/lib/events";
 import { getPushProvider } from "@/lib/firebase";
 import { loadPendingNotification } from "@/modules/notifications/helpers";
-import { notificationService } from "@/modules/notifications/service";
+import { notificationPushTokenService } from "@/modules/notifications/push-token-service";
 
 export const pushNotificationJob = defineEventJob({
   handle: async (input, ctx) => {
@@ -46,6 +46,7 @@ export const pushNotificationJob = defineEventJob({
     const provider = getPushProvider();
     let deliveredCount = 0;
     let failedCount = 0;
+    let transientFailureCount = 0;
 
     const sendResults = await Promise.all(
       tokens.map(async (pushToken) => {
@@ -76,6 +77,7 @@ export const pushNotificationJob = defineEventJob({
 
       if (error !== undefined || result === undefined) {
         failedCount += 1;
+        transientFailureCount += 1;
         taskLogger.warn("Push failed for device", {
           error,
           tokenId: pushToken.id,
@@ -99,6 +101,8 @@ export const pushNotificationJob = defineEventJob({
 
         if (result.invalidToken) {
           invalidTokens.push({ id: pushToken.id, token: pushToken.token });
+        } else {
+          transientFailureCount += 1;
         }
       }
     }
@@ -106,7 +110,7 @@ export const pushNotificationJob = defineEventJob({
     if (invalidTokens.length > 0) {
       await Promise.all(
         invalidTokens.map(({ token }) =>
-          notificationService.deletePushTokenByToken(token)
+          notificationPushTokenService.deletePushTokenByToken(token)
         )
       );
 
@@ -115,15 +119,23 @@ export const pushNotificationJob = defineEventJob({
       }
     }
 
-    await (deliveredCount === 0
-      ? markNotificationFailed.run(db, {
-          error_message: `All ${failedCount} push tokens failed`,
-          id: input.notificationId,
-        })
-      : markNotificationSent.run(db, {
-          id: input.notificationId,
-          provider_message_id: null,
-        }));
+    if (deliveredCount === 0) {
+      const errorMessage = `All ${failedCount} push tokens failed`;
+
+      if (transientFailureCount > 0 && ctx.attempt < ctx.maxAttempts) {
+        throw new Error(errorMessage);
+      }
+
+      await markNotificationFailed.run(db, {
+        error_message: errorMessage,
+        id: input.notificationId,
+      });
+    } else {
+      await markNotificationSent.run(db, {
+        id: input.notificationId,
+        provider_message_id: null,
+      });
+    }
 
     taskLogger.info("Push notification job complete", {
       deliveredCount,

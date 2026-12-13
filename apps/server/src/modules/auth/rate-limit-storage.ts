@@ -1,84 +1,52 @@
-import { z } from "zod";
-
 interface RateLimitRedisClient {
-  get: (key: string) => Promise<string | null>;
-  setEx: (key: string, seconds: number, value: string) => Promise<string>;
+  eval: (
+    script: string,
+    options: { keys: string[]; arguments: string[] }
+  ) => Promise<unknown>;
 }
-
-const rateLimitEntrySchema = z.object({
-  count: z.number(),
-  key: z.string(),
-  lastRequest: z.number(),
-});
-
-type RateLimitEntry = z.infer<typeof rateLimitEntrySchema>;
 
 const KEY_PREFIX = "ba-rate-limit:";
 
-const getRetryAfter = (lastRequest: number, window: number): number => {
-  const now = Date.now();
-  const windowInMs = window * 1000;
-
-  return Math.ceil((lastRequest + windowInMs - now) / 1000);
-};
+const CONSUME_LUA_SCRIPT = `
+local current = redis.call("INCR", KEYS[1])
+if current == 1 then
+  redis.call("PEXPIRE", KEYS[1], ARGV[1])
+end
+local pttl = redis.call("PTTL", KEYS[1])
+if pttl < 0 then
+  redis.call("PEXPIRE", KEYS[1], ARGV[1])
+  pttl = tonumber(ARGV[1])
+end
+return { current, pttl }
+`;
 
 export const createRedisRateLimitStorage = (
   getClient: () => Promise<RateLimitRedisClient>,
-  windowSeconds: number
+  defaultWindowSeconds: number
 ) => {
-  const defaultTtl = windowSeconds * 2;
-
   const consume = async (
     key: string,
     rule: { window: number; max: number }
   ): Promise<{ allowed: boolean; retryAfter: number | null }> => {
     const client = await getClient();
-    const fullKey = KEY_PREFIX + key;
-    const raw = await client.get(fullKey);
-    const now = Date.now();
-    const windowInMs = rule.window * 1000;
+    const windowSeconds = rule.window > 0 ? rule.window : defaultWindowSeconds;
+    const windowMs = windowSeconds * 1000;
 
-    let data: RateLimitEntry | undefined;
+    const result = await client.eval(CONSUME_LUA_SCRIPT, {
+      arguments: [String(windowMs)],
+      keys: [KEY_PREFIX + key],
+    });
 
-    if (raw) {
-      try {
-        const parsed = rateLimitEntrySchema.safeParse(JSON.parse(raw));
-        data = parsed.success ? parsed.data : undefined;
-      } catch {
-        data = undefined;
-      }
-    }
+    const [rawCount, rawPttl] = Array.isArray(result) ? result : [1, windowMs];
+    const count = Number(rawCount);
+    const pttlMs = Number(rawPttl);
 
-    const ttl = rule.window ? rule.window * 2 : defaultTtl;
-
-    if (!data) {
-      const next: RateLimitEntry = { count: 1, key, lastRequest: now };
-      await client.setEx(fullKey, ttl, JSON.stringify(next));
-
-      return { allowed: true, retryAfter: null };
-    }
-
-    if (now - data.lastRequest >= windowInMs) {
-      const next: RateLimitEntry = { ...data, count: 1, lastRequest: now };
-      await client.setEx(fullKey, ttl, JSON.stringify(next));
-
-      return { allowed: true, retryAfter: null };
-    }
-
-    if (data.count >= rule.max) {
+    if (count > rule.max) {
       return {
         allowed: false,
-        retryAfter: getRetryAfter(data.lastRequest, rule.window),
+        retryAfter: Math.max(1, Math.ceil(pttlMs / 1000)),
       };
     }
-
-    const next: RateLimitEntry = {
-      ...data,
-      count: data.count + 1,
-      lastRequest: now,
-    };
-
-    await client.setEx(fullKey, ttl, JSON.stringify(next));
 
     return { allowed: true, retryAfter: null };
   };

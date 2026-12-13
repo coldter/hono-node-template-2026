@@ -1,6 +1,7 @@
 import { format, formatDistanceToNow } from "date-fns";
 import { Check, Copy } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import { Badge } from "@/modules/ui/badge";
@@ -24,7 +25,7 @@ import {
   getEventDisplayName,
   getTargetTypeLabel,
 } from "../event-utils";
-import type { AuditLogMetadata, AuditLogMetadataValue } from "../event-utils";
+import type { AuditLogMetadata } from "../event-utils";
 import type { AuditLog } from "../table/columns";
 
 interface AuditLogDetailSheetProps {
@@ -35,13 +36,33 @@ interface AuditLogDetailSheetProps {
 
 const FIELD_NAME_LEADING_CHAR_REGEX = /^\w/u;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 const CopyableValue = ({ value, label }: { value: string; label?: string }) => {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    },
+    []
+  );
 
   const handleCopy = useCallback(async () => {
-    await navigator.clipboard.writeText(value);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+      timerRef.current = setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error("Failed to copy to clipboard");
+    }
   }, [value]);
 
   return (
@@ -80,27 +101,27 @@ const DetailRow = ({
   </div>
 );
 
-const MetadataValue = ({ data }: { data: AuditLogMetadataValue }) => {
-  if (data.kind === "null") {
+const MetadataValue = ({ data }: { data: unknown }) => {
+  if (data === null || data === undefined) {
     return <span className="text-muted-foreground italic">None</span>;
   }
 
   if (
-    data.kind === "string" ||
-    data.kind === "number" ||
-    data.kind === "boolean"
+    typeof data === "string" ||
+    typeof data === "number" ||
+    typeof data === "boolean"
   ) {
-    return <span className="font-mono text-xs">{String(data.value)}</span>;
+    return <span className="font-mono text-xs">{String(data)}</span>;
   }
 
-  if (data.kind === "array") {
-    if (data.items.length === 0) {
+  if (Array.isArray(data)) {
+    if (data.length === 0) {
       return <span className="text-muted-foreground italic">Empty</span>;
     }
 
     return (
       <div className="flex flex-wrap justify-end gap-1">
-        {data.items.map((item, idx) => (
+        {data.map((item, idx) => (
           <Badge
             className="font-mono text-[10px]"
             key={`${formatMetadataValue(item)}-${idx}`}
@@ -113,25 +134,27 @@ const MetadataValue = ({ data }: { data: AuditLogMetadataValue }) => {
     );
   }
 
-  const { from, to } = data.fields;
-
-  if (from === undefined || to === undefined) {
-    return null;
+  if (isRecord(data) && "from" in data && "to" in data) {
+    return (
+      <div className="flex flex-col items-end gap-1">
+        <div className="flex items-center gap-1.5">
+          <span className="text-muted-foreground text-[10px]">from</span>
+          <MetadataValue data={data.from} />
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[10px] text-emerald-600 dark:text-emerald-400">
+            to
+          </span>
+          <MetadataValue data={data.to} />
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
-      <div className="flex items-center gap-1.5">
-        <span className="text-muted-foreground text-[10px]">from</span>
-        <MetadataValue data={from} />
-      </div>
-      <div className="flex items-center gap-1.5">
-        <span className="text-[10px] text-emerald-600 dark:text-emerald-400">
-          to
-        </span>
-        <MetadataValue data={to} />
-      </div>
-    </div>
+    <code className="bg-muted max-w-[240px] rounded px-1.5 py-0.5 font-mono text-[11px] break-all">
+      {formatMetadataValue(data)}
+    </code>
   );
 };
 
@@ -144,34 +167,26 @@ const formatFieldName = (name: string): string =>
 
 const MetadataSection = ({ metadata }: { metadata: AuditLogMetadata }) => {
   const entries = Object.entries(metadata);
-
   const { changes, changedFields } = metadata;
 
   const otherEntries = entries.filter(
     ([key]) => key !== "changes" && key !== "changedFields"
   );
 
-  const changeEntries =
-    changes?.kind === "object" ? Object.entries(changes.fields) : [];
-
-  const changedFieldCount =
-    changedFields?.kind === "array" ? changedFields.items.length : null;
+  const changeEntries = isRecord(changes) ? Object.entries(changes) : [];
+  const changedFieldCount = Array.isArray(changedFields)
+    ? changedFields.length
+    : null;
 
   return (
     <div className="space-y-3">
-      {otherEntries.map(([key, value]) => {
-        if (value.kind === "object") {
-          return null;
-        }
+      {otherEntries.map(([key, value]) => (
+        <DetailRow key={key} label={formatFieldName(key)}>
+          <MetadataValue data={value} />
+        </DetailRow>
+      ))}
 
-        return (
-          <DetailRow key={key} label={formatFieldName(key)}>
-            <MetadataValue data={value} />
-          </DetailRow>
-        );
-      })}
-
-      {changes?.kind === "object" && (
+      {changeEntries.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center gap-2 pt-1">
             <span className="text-sm font-medium">Changes</span>
@@ -215,11 +230,7 @@ const parseUserAgent = (ua: string) => {
     os = "iOS";
   }
 
-  if (ua.includes("FakerBot")) {
-    browser = "FakerBot";
-  } else if (ua.includes("Googlebot")) {
-    browser = "Googlebot";
-  } else if (ua.includes("Edg/")) {
+  if (ua.includes("Edg/")) {
     browser = "Edge";
   } else if (ua.includes("Chrome/")) {
     browser = "Chrome";

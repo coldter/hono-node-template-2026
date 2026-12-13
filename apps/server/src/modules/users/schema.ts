@@ -3,7 +3,10 @@ import {
   createPaginatedResponseSchema,
   paginationQuerySchema,
 } from "@repo/shared/pagination";
+import { SYSTEM_ROLE_SLUG_VALUES } from "@repo/shared/roles";
 import { USER_STATUS_VALUES } from "@repo/shared/users";
+
+const roleSlugSchema = z.enum(SYSTEM_ROLE_SLUG_VALUES);
 
 export const userParamsSchema = z.object({
   userId: z
@@ -56,7 +59,6 @@ const myAccountSchema = z.object({
   id: z.string(),
   image: z.string().nullable(),
   name: z.string(),
-  onboardingCompletedAt: z.string().datetime().nullable(),
   updatedAt: z.string().datetime(),
 });
 
@@ -81,7 +83,7 @@ export const createUserBodySchema = z.object({
     .max(72)
     .openapi({ description: "Initial password (min 8 characters)" }),
   roleSlugs: z
-    .array(z.string())
+    .array(roleSlugSchema)
     .min(1)
     .openapi({ description: "Role slugs to assign" }),
 });
@@ -100,7 +102,7 @@ export const updateUserBodySchema = z
   });
 
 export const updateUserRolesBodySchema = z.object({
-  roleSlugs: z.array(z.string()).min(1).openapi({
+  roleSlugs: z.array(roleSlugSchema).min(1).openapi({
     description: "New role slugs (replaces existing)",
   }),
 });

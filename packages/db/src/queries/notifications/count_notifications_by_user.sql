@@ -22,10 +22,8 @@ from notifications n, input
 where n.user_id = :user_id
   and (input.type is null or n.type = input.type)
   and (input.channel is null or n.channel = input.channel)
+  and (input.status is null or n.status = input.status)
   and (
-    case
-      when input.status is not null then n.status = input.status
-      when input.unread_only then n.channel = 'push' and n.read_at is null and n.status in ('sent', 'delivered')
-      else true
-    end
+    not input.unread_only
+    or (n.channel = 'push' and n.read_at is null and n.status in ('sent', 'delivered'))
   )

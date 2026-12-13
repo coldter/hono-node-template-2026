@@ -72,7 +72,7 @@ const cleanupPrefix = async (url: string, prefix: string): Promise<void> => {
 const redisAvailable = await isRedisReachable(REDIS_TEST_URL);
 
 describe("job engine (unit)", () => {
-  it("registers event and standalone jobs idempotently and rejects duplicate names", () => {
+  it("registers event jobs idempotently and rejects duplicate names", () => {
     const engine = createJobEngine<TestEvents>({
       concurrency: 5,
       enabled: false,
@@ -87,16 +87,7 @@ describe("job engine (unit)", () => {
       on: "order.created",
     });
 
-    const cleanup = engine.defineJob({
-      handle: () => {
-        // No-op test handler.
-      },
-      name: "nightly-cleanup",
-      queue: "maintenance",
-      schedule: { pattern: "0 3 * * *" },
-    });
-
-    engine.register(onOrder, cleanup);
+    engine.register(onOrder);
     engine.register(onOrder);
 
     expect(engine.listJobs()).toStrictEqual([
@@ -104,13 +95,6 @@ describe("job engine (unit)", () => {
         events: ["order.created"],
         name: "order-audit",
         queue: DEFAULT_QUEUE_NAME,
-        scheduled: false,
-      },
-      {
-        events: [],
-        name: "nightly-cleanup",
-        queue: "maintenance",
-        scheduled: true,
       },
     ]);
 
@@ -127,7 +111,7 @@ describe("job engine (unit)", () => {
     );
   });
 
-  it("skips dispatch, enqueue, and worker startup cleanly when disabled", async () => {
+  it("skips dispatch and worker startup cleanly when disabled", async () => {
     const engine = createJobEngine<TestEvents>({
       concurrency: 4,
       enabled: false,
@@ -136,22 +120,10 @@ describe("job engine (unit)", () => {
       throwOnError: true,
     });
 
-    const pingJob = engine.defineJob<{ userId: string }>({
-      handle: () => {
-        // No-op test handler.
-      },
-      name: "direct-ping",
-    });
-
-    engine.register(pingJob);
-
     expect(engine.isEnabled()).toBeFalsy();
     await expect(
       engine.dispatchEvent("user.ping", { userId: "usr_1" })
     ).resolves.toStrictEqual({ dispatched: 0, success: true });
-    await expect(
-      engine.enqueue(pingJob, { userId: "usr_1" })
-    ).resolves.toStrictEqual({ success: true });
 
     await engine.startWorkers();
     await engine.stopWorkers();
@@ -168,19 +140,16 @@ describe("job engine (unit)", () => {
           events: [EVENTS.USER_CREATED],
           name: "user-onboarding",
           queue: DEFAULT_QUEUE_NAME,
-          scheduled: false,
         },
         {
           events: [EVENTS.NOTIFICATION_EMAIL_SEND],
           name: "email-notification",
           queue: DEFAULT_QUEUE_NAME,
-          scheduled: false,
         },
         {
           events: [EVENTS.NOTIFICATION_PUSH_SEND],
           name: "push-notification",
           queue: DEFAULT_QUEUE_NAME,
-          scheduled: false,
         },
       ])
     );
@@ -203,7 +172,7 @@ describe.runIf(redisAvailable)("job engine (Redis integration)", () => {
     );
   });
 
-  it("fans out an event to multiple handlers and executes direct jobs via node-redis", async () => {
+  it("fans out an event to multiple handlers via node-redis", async () => {
     const prefix = `test-jobs-${randomUUID()}`;
 
     const engine = createJobEngine<TestEvents>({
@@ -217,7 +186,6 @@ describe.runIf(redisAvailable)("job engine (Redis integration)", () => {
     activeRuns.push({ engine, prefix });
 
     const seenOrders: string[] = [];
-    const seenDirect: string[] = [];
 
     const invoiceJob = engine.defineEventJob({
       handle: (payload) => {
@@ -235,16 +203,7 @@ describe.runIf(redisAvailable)("job engine (Redis integration)", () => {
       on: "order.created",
     });
 
-    const pingJob = engine.defineJob<{ userId: string }, { ok: boolean }>({
-      handle: (payload) => {
-        seenDirect.push(payload.userId);
-
-        return { ok: true };
-      },
-      name: "direct-ping",
-    });
-
-    engine.register(invoiceJob, analyticsJob, pingJob);
+    engine.register(invoiceJob, analyticsJob);
     await engine.startWorkers();
 
     const dispatched = await engine.dispatchEvent(
@@ -255,13 +214,9 @@ describe.runIf(redisAvailable)("job engine (Redis integration)", () => {
 
     expect(dispatched).toStrictEqual({ dispatched: 2, success: true });
 
-    const enqueued = await engine.enqueue(pingJob, { userId: "usr_456" });
-    expect(enqueued.success).toBeTruthy();
-
     await vi.waitFor(
       () => {
         expect(seenOrders).toHaveLength(2);
-        expect(seenDirect).toHaveLength(1);
       },
       { interval: 25, timeout: 5000 }
     );
@@ -269,7 +224,6 @@ describe.runIf(redisAvailable)("job engine (Redis integration)", () => {
     expect(seenOrders).toStrictEqual(
       expect.arrayContaining(["invoice:ord_123:42", "analytics:ord_123"])
     );
-    expect(seenDirect).toStrictEqual(["usr_456"]);
   });
 
   it("retries transient failures and stops immediately on UnrecoverableError", async () => {
@@ -288,7 +242,7 @@ describe.runIf(redisAvailable)("job engine (Redis integration)", () => {
     const flakyAttempts: number[] = [];
     let fatalCalls = 0;
 
-    const flakyJob = engine.defineJob<{ key: string }>({
+    const flakyJob = engine.defineEventJob({
       attempts: 3,
       backoff: { delay: 50, type: "fixed" },
       handle: (_payload, ctx) => {
@@ -299,9 +253,10 @@ describe.runIf(redisAvailable)("job engine (Redis integration)", () => {
         }
       },
       name: "flaky-job",
+      on: "user.ping",
     });
 
-    const fatalJob = engine.defineJob<{ key: string }>({
+    const fatalJob = engine.defineEventJob({
       attempts: 3,
       backoff: { delay: 50, type: "fixed" },
       handle: () => {
@@ -309,13 +264,14 @@ describe.runIf(redisAvailable)("job engine (Redis integration)", () => {
         throw new UnrecoverableError("do not retry");
       },
       name: "fatal-job",
+      on: "order.created",
     });
 
     engine.register(flakyJob, fatalJob);
     await engine.startWorkers();
 
-    await engine.enqueue(flakyJob, { key: "a" });
-    await engine.enqueue(fatalJob, { key: "b" });
+    await engine.dispatchEvent("user.ping", { userId: "usr_a" });
+    await engine.dispatchEvent("order.created", { orderId: "ord_b", total: 1 });
 
     await vi.waitFor(
       () => {

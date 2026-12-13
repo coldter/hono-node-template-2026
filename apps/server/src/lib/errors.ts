@@ -6,7 +6,7 @@ import { z } from "zod";
 import { env } from "@/env";
 import type { Env } from "@/lib/context";
 import { logger } from "@/lib/logger";
-import { getTraceIdFromContext } from "@/lib/otel-utils";
+import { getActiveTraceId } from "@/lib/otel-utils";
 
 const errorCauseSchema = z.object({ code: z.string() });
 
@@ -57,7 +57,7 @@ const errorResponse = (code: string, message: string) => ({
 
 const requestCorrelation = (c: Context<Env>) => ({
   request_id: c.get("requestId") ?? null,
-  trace_id: getTraceIdFromContext(c),
+  trace_id: getActiveTraceId(),
 });
 
 const handleHttpException = (err: HTTPException, c: Context<Env>): Response => {
@@ -81,7 +81,7 @@ const handleHttpException = (err: HTTPException, c: Context<Env>): Response => {
     (err.status >= 500 ? "INTERNAL_SERVER_ERROR" : "REQUEST_FAILED");
 
   const responseMessage =
-    env.NODE_ENV === "production" && err.status === 500
+    env.NODE_ENV === "production" && err.status >= 500
       ? "internal server error"
       : err.message;
 
@@ -123,12 +123,6 @@ export const handleError = (err: Error, c: Context<Env>): Response => {
     if (response) {
       return response;
     }
-  }
-
-  if (err.name === "UserNotFoundError") {
-    return c.json(errorResponse("NOT_FOUND", "User not found"), {
-      status: 404,
-    });
   }
 
   logger.error("unhandled exception", {

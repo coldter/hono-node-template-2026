@@ -40,7 +40,7 @@ select
   a.created_at as createdAt
 from audit_logs a, input
 where (input.event_exact is null or a.event = input.event_exact)
-  and (input.event_prefix is null or a.event like concat(input.event_prefix, '%'))
+  and (input.event_prefix is null or a.event like concat(input.event_prefix, '%') escape '\\')
   and (input.actor_id is null or a.actor_id = input.actor_id)
   and (input.target_id is null or a.target_id = input.target_id)
   and (input.target_type is null or a.target_type = input.target_type)

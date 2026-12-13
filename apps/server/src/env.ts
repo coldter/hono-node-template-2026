@@ -1,6 +1,16 @@
-import "dotenv/config";
+import path from "node:path";
+
 import { BRAND_DEFAULTS } from "@repo/shared/brand";
+import dotenv from "dotenv";
 import { z } from "zod";
+
+// Load the single workspace root .env outside tests without overriding process env vars.
+if (process.env.NODE_ENV !== "test") {
+  dotenv.config({
+    path: path.resolve(import.meta.dirname, "../../../.env"),
+    quiet: true,
+  });
+}
 
 const otlpHeadersSchema = z.record(z.string(), z.string());
 
@@ -42,8 +52,6 @@ export const parseOtlpHeaders = (value: string): Record<string, string> => {
   return Object.fromEntries(entries);
 };
 
-const EMAIL_FROM_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
-
 const booleanEnv = (defaultValue: "true" | "false") =>
   z
     .string()
@@ -56,52 +64,39 @@ const optionalUrlEnv = () =>
 const envSchema = z
   .object({
     APP_NAME: z.string().default(BRAND_DEFAULTS.appName),
+    APP_URL: optionalUrlEnv(),
     AUTH_SINGLE_SESSION: booleanEnv("false"),
     BASE_PATH: z.string().default(""),
-    BETTER_AUTH_SECRET: z.string(),
+    BETTER_AUTH_SECRET: z.string().min(1),
     BETTER_AUTH_URL: z.url().default("http://localhost:3000"),
-    BRAND_PRIMARY_COLOR: z.string().default(BRAND_DEFAULTS.primaryColor),
-    COMPANY_NAME: z.string().default(BRAND_DEFAULTS.companyName),
-    CORS_ORIGIN: z
-      .string()
-      .transform((val) => val.split(",").map((s) => s.trim())),
+    CORS_ORIGIN: z.string().transform((val) =>
+      val
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0)
+    ),
     DATABASE_TEST_URL: z.string().optional(),
-    DATABASE_URL: z.string().min(1).max(1000),
-    DB_POOL_MAX: z.coerce.number().default(10),
-    EMAIL_FROM: z
-      .string()
-      .default("noreply@example.com")
-      .refine(
-        (val) => EMAIL_FROM_PATTERN.test(val) || val.endsWith("@localhost"),
-        {
-          message: "Invalid email address",
-        }
-      ),
-    EMAIL_FROM_NAME: z.string().default(BRAND_DEFAULTS.appName),
-
-    EMAIL_PROVIDER: z.enum(["nodemailer", "console"]).default("console"),
+    DATABASE_URL: z.string().max(1000).optional(),
+    DB_POOL_MAX: z.coerce.number().int().positive().default(10),
     ENABLE_DOCS: z
       .string()
-      .default("true")
-      .transform((val) => val === "true"),
-    ENABLE_DOCS_IN_PRODUCTION: booleanEnv("false"),
+      .optional()
+      .transform((val) =>
+        val === undefined ? undefined : val === "true" || val === "1"
+      ),
     ENABLE_SIGNUP: booleanEnv("false"),
-
     FCM_PROVIDER: z.enum(["firebase", "console"]).default("console"),
     FIREBASE_SERVICE_ACCOUNT_KEY_BASE64: z.string().optional(),
     JOBS_ENABLED: booleanEnv("false"),
     JOBS_QUEUE_PREFIX: z.string().min(1).default("jobs"),
     JOBS_WORKER_CONCURRENCY: z.coerce.number().int().positive().default(10),
-
     LOG_LEVEL: z
       .enum(["error", "warn", "info", "http", "verbose", "debug", "silly"])
       .default("info"),
     NODE_ENV: z
       .enum(["development", "production", "test"])
       .default("development"),
-
     OTEL_ENABLED: booleanEnv("false"),
-
     OTEL_EXPORTER_OTLP_HEADERS: z
       .string()
       .optional()
@@ -124,21 +119,25 @@ const envSchema = z
     OTEL_LOGS_ENDPOINT: optionalUrlEnv(),
     OTEL_METRICS_ENDPOINT: optionalUrlEnv(),
     OTEL_TRACES_ENDPOINT: optionalUrlEnv(),
-    PORT: z.coerce.number().default(3000),
-    REDIS_URL: z.string().optional(),
-    SERVER_URL: z.string().default("http://localhost:3000"),
-    SKIP_DB: z
+    PORT: z.coerce.number().int().positive().default(3000),
+    REDIS_URL: z
       .string()
-      .transform((val) => val === "true" || val === "1")
-      .optional(),
-    SMTP_HOST: z.string().optional(),
-    SMTP_PASS: z.string().optional(),
-    SMTP_PORT: z.coerce.number().optional(),
-    SMTP_SECURE: booleanEnv("false"),
-    SMTP_USER: z.string().optional(),
-    SUPPORT_EMAIL: z.email().default(BRAND_DEFAULTS.supportEmail),
-    TRUST_PROXY: booleanEnv("true"),
+      .optional()
+      .transform((val) => (val && val.trim() !== "" ? val : undefined)),
+    SERVER_URL: z.string().default("http://localhost:3000"),
+    SKIP_DB: booleanEnv("false"),
+    TRUST_PROXY: booleanEnv("false"),
   })
+  .refine(
+    (data) =>
+      data.SKIP_DB ||
+      Boolean(data.DATABASE_URL) ||
+      (data.NODE_ENV === "test" && Boolean(data.DATABASE_TEST_URL)),
+    {
+      message: "DATABASE_URL is required unless SKIP_DB=true",
+      path: ["DATABASE_URL"],
+    }
+  )
   .refine((data) => !data.JOBS_ENABLED || Boolean(data.REDIS_URL), {
     message: "REDIS_URL is required when JOBS_ENABLED=true",
     path: ["REDIS_URL"],
@@ -146,37 +145,49 @@ const envSchema = z
   .refine(
     (data) =>
       data.FCM_PROVIDER !== "firebase" ||
-      data.FIREBASE_SERVICE_ACCOUNT_KEY_BASE64,
+      Boolean(data.FIREBASE_SERVICE_ACCOUNT_KEY_BASE64),
     {
       message:
         "FIREBASE_SERVICE_ACCOUNT_KEY_BASE64 is required when FCM_PROVIDER=firebase",
       path: ["FIREBASE_SERVICE_ACCOUNT_KEY_BASE64"],
     }
-  );
+  )
+  .transform((data) => ({
+    ...data,
+    APP_URL: (
+      data.APP_URL ??
+      data.CORS_ORIGIN[0] ??
+      "http://localhost:3001"
+    ).replace(/\/+$/u, ""),
+    ENABLE_DOCS: data.ENABLE_DOCS ?? data.NODE_ENV !== "production",
+  }));
 
 type Env = z.infer<typeof envSchema>;
 
-const parsedEnv = envSchema.safeParse(process.env);
+const isValidationSkipped =
+  process.env.SKIP_ENV_VALIDATION === "true" ||
+  process.env.SKIP_ENV_VALIDATION === "1" ||
+  process.env.NODE_ENV === "test";
+
+const envInput = isValidationSkipped
+  ? {
+      BETTER_AUTH_SECRET: "test-secret-do-not-use-in-production",
+      CORS_ORIGIN: "http://localhost:3001",
+      SKIP_DB: "true",
+      ...process.env,
+    }
+  : process.env;
+
+const parsedEnv = envSchema.safeParse(envInput);
 
 if (!parsedEnv.success) {
-  if (
-    process.env.SKIP_ENV_VALIDATION === "true" ||
-    process.env.SKIP_ENV_VALIDATION === "1" ||
-    process.env.NODE_ENV === "test"
-  ) {
-    console.warn("[warn] Skipping environment validation");
-  } else {
-    console.error("[error] Environment validation failed");
-    console.error(
-      "[error] Invalid environment variables:",
-      z.treeifyError(parsedEnv.error).errors
-    );
-    console.error(parsedEnv.error);
-    process.exit(1);
-  }
+  console.error("[error] Environment validation failed");
+  console.error(
+    "[error] Invalid environment variables:",
+    z.treeifyError(parsedEnv.error).errors
+  );
+  console.error(parsedEnv.error);
+  process.exit(1);
 }
 
-// SAFETY: environment values are copied from the live process.env when validation is skipped; the copy is a deliberate value snapshot typed as Env.
-export const env: Env = parsedEnv.success
-  ? parsedEnv.data
-  : { ...({} as Env), ...process.env };
+export const env: Env = parsedEnv.data;

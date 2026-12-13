@@ -69,10 +69,7 @@ const activeAlertFor = (
 export const DownAlert = () => {
   const [isOnline, setIsOnline] = useState(onlineManager.isOnline());
   const { downAlert, setDownAlert } = useAlertStore();
-
-  const [dismissedAlerts, setDismissedAlerts] = useState<
-    Record<string, boolean>
-  >({});
+  const [dismissedOffline, setDismissedOffline] = useState(false);
 
   useEffect(
     () =>
@@ -81,6 +78,8 @@ export const DownAlert = () => {
         const state = useAlertStore.getState();
 
         if (online) {
+          setDismissedOffline(false);
+
           if (state.downAlert === "offline") {
             state.setDownAlert(null);
           }
@@ -89,9 +88,7 @@ export const DownAlert = () => {
         }
 
         state.setDownAlert("offline");
-        setDismissedAlerts((prev) =>
-          prev.offline ? { ...prev, offline: false } : prev
-        );
+        setDismissedOffline(false);
       }),
     []
   );
@@ -103,32 +100,30 @@ export const DownAlert = () => {
       return;
     }
 
-    setDismissedAlerts((prev) => ({ ...prev, [activeAlert]: true }));
+    if (activeAlert === "offline") {
+      setDismissedOffline(true);
+    }
+
     setDownAlert(null);
   }, [activeAlert, setDownAlert]);
 
-  if (!activeAlert) {
+  if (!activeAlert || (activeAlert === "offline" && dismissedOffline)) {
     return null;
   }
 
-  if (dismissedAlerts[activeAlert]) {
-    return null;
-  }
-
-  const config = downAlertConfig[activeAlert];
-
-  const { title, content, icon: Icon, variant } = config;
+  const { title, content, icon: Icon, variant } = downAlertConfig[activeAlert];
 
   return (
-    <div className="pointer-events-auto fixed top-4 right-4 left-4 z-50 flex justify-center">
+    <div className="pointer-events-none fixed top-4 right-4 left-4 z-50 flex justify-center">
       <Alert
-        className="bg-background/95 supports-backdrop-filter:bg-background/60 w-auto shadow-lg backdrop-blur"
+        className="bg-background/95 supports-backdrop-filter:bg-background/60 pointer-events-auto w-auto shadow-lg backdrop-blur"
         variant={variant}
       >
         <Button
           className="absolute top-1 right-1 h-6 w-6 p-0 hover:bg-transparent"
           onClick={dismissAlert}
           size="sm"
+          type="button"
           variant="ghost"
         >
           <X size={16} />

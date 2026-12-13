@@ -28,6 +28,6 @@ describe("server bootstrap CORS guard", () => {
 
     const server = await import("@/server");
 
-    expect(server.default).toBeInstanceOf(OpenAPIHono);
+    expect(server.app).toBeInstanceOf(OpenAPIHono);
   });
 });

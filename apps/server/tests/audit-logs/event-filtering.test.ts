@@ -66,16 +66,7 @@ describe("audit-logs handler event filtering", () => {
   it("should drop rows with unknown event keys and keep the server-reported total", async () => {
     findMock.mockResolvedValueOnce({
       data: [baseRow, droppedEventRow("row_unknown")],
-      meta: {
-        hasNext: true,
-        hasPrev: false,
-        nextPage: 2,
-        page: 1,
-        pageCount: 3,
-        perPage: 20,
-        prevPage: null,
-        total: 57,
-      },
+      total: 57,
     });
 
     const response = await createApp().request("/?page=1&perPage=20");

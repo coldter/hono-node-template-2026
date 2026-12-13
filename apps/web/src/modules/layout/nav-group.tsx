@@ -38,13 +38,34 @@ import type {
   NavLink,
 } from "./types";
 
-const checkIsActive = (href: string, item: NavItem, mainNav = false) =>
-  href === item.url ||
-  href.split("?")[0] === item.url ||
-  !!item?.items?.filter((i) => i.url === href).length ||
-  (mainNav &&
-    href.split("/")[1] !== "" &&
-    href.split("/")[1] === item?.url?.split("/")[1]);
+const checkIsActive = (href: string, item: NavItem, mainNav = false) => {
+  const pathname = href.split("?")[0] ?? href;
+
+  if (item.url) {
+    if (pathname === item.url) {
+      return true;
+    }
+
+    if (
+      item.url !== "/settings" &&
+      item.url !== "/" &&
+      pathname.startsWith(`${item.url}/`)
+    ) {
+      return true;
+    }
+  }
+
+  if (item.items?.some((child) => pathname === child.url)) {
+    return true;
+  }
+
+  return Boolean(
+    mainNav &&
+    item.url &&
+    pathname.split("/")[1] !== "" &&
+    pathname.split("/")[1] === item.url.split("/")[1]
+  );
+};
 
 const NavBadge = ({ children }: { children: ReactNode }) => (
   <Badge className="rounded-full px-1 py-0 text-xs">{children}</Badge>

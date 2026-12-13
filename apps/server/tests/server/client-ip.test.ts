@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { resolveClientIpFromParts } from "@/lib/ip";
 
 describe(resolveClientIpFromParts, () => {
-  it("should resolve forwarded, remote, and missing client IPs", () => {
+  it("should resolve forwarded and real-ip headers only when trustProxy is enabled", () => {
     expect(
       resolveClientIpFromParts({
         forwardedFor: "1.1.1.1, 2.2.2.2, 3.3.3.3",
@@ -15,11 +15,23 @@ describe(resolveClientIpFromParts, () => {
     expect(
       resolveClientIpFromParts({
         forwardedFor: "1.1.1.1",
+        realIp: "2.2.2.2",
         remoteAddress: "9.9.9.9",
         trustProxy: false,
       })
     ).toBe("9.9.9.9");
 
+    expect(
+      resolveClientIpFromParts({
+        forwardedFor: undefined,
+        realIp: "2.2.2.2",
+        remoteAddress: "9.9.9.9",
+        trustProxy: true,
+      })
+    ).toBe("2.2.2.2");
+  });
+
+  it("should fall back to remoteAddress or null when headers are absent or blank", () => {
     expect(
       resolveClientIpFromParts({
         forwardedFor: undefined,

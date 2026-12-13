@@ -22,7 +22,7 @@ export const isDbSkipped =
 const initializeDb = (): DB => {
   if (isDbSkipped) {
     // SAFETY: when the database is skipped, queries are disabled and this value is only passed around, never called.
-    return {} as DB;
+    return Object.create(null) as DB;
   }
 
   const uri =

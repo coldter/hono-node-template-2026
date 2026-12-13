@@ -7,11 +7,14 @@ import { defineConfig, loadEnv } from "vite";
 
 import { watchBackendOpenApi } from "./vite/openapi-watch-mode.ts";
 
+const repoRoot = path.resolve(import.meta.dirname, "../..");
+
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), "");
-  const appName = env.VITE_APP_NAME ?? "App";
+  const env = loadEnv(mode, repoRoot, "");
+  const appName = env.VITE_APP_NAME || "App";
 
   return {
+    envDir: repoRoot,
     plugins: [
       tailwindcss(),
       tanstackRouter({

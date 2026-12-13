@@ -34,7 +34,8 @@ const changePasswordSchema = z
     currentPassword: z.string().min(1, "Current password is required."),
     newPassword: z
       .string()
-      .min(8, "New password must be at least 8 characters."),
+      .min(8, "New password must be at least 8 characters.")
+      .max(72, "New password must not exceed 72 characters."),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: "Passwords do not match.",
@@ -57,23 +58,27 @@ export const ChangePasswordDialog = () => {
   });
 
   const onSubmit = async (data: ChangePasswordValues) => {
-    const { error } = await authClient.changePassword({
-      currentPassword: data.currentPassword,
-      newPassword: data.newPassword,
-    });
+    try {
+      const { error } = await authClient.changePassword({
+        currentPassword: data.currentPassword,
+        newPassword: data.newPassword,
+      });
 
-    if (error) {
-      toast.error(error.message || "Failed to change password");
+      if (error) {
+        toast.error(error.message || "Failed to change password");
 
-      return;
+        return;
+      }
+
+      await queryClient.invalidateQueries({
+        queryKey: sessionQueryOptions.queryKey,
+      });
+      toast.success("Password changed successfully");
+      form.reset();
+      setOpen(false);
+    } catch {
+      toast.error("Failed to change password");
     }
-
-    await queryClient.invalidateQueries({
-      queryKey: sessionQueryOptions.queryKey,
-    });
-    toast.success("Password changed successfully");
-    form.reset();
-    setOpen(false);
   };
 
   const handleOpenChange = (value: boolean) => {

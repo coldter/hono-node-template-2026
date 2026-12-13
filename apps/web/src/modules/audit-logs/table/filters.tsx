@@ -1,6 +1,6 @@
-import { Cross2Icon } from "@radix-ui/react-icons";
 import { AUDIT_EVENT_KEYS, TARGET_TYPE_VALUES } from "@repo/shared/audit";
 import type { TargetType } from "@repo/shared/audit";
+import { X } from "lucide-react";
 
 import type { NavigateFn } from "@/hooks/use-table-url-state";
 import { cn } from "@/lib/utils";
@@ -54,7 +54,9 @@ export const AuditLogsFilters = ({
   search,
   navigate,
 }: AuditLogsFiltersProps) => {
-  const hasActiveFilters = search.event || search.targetType;
+  const hasActiveFilters = Boolean(
+    search.event || search.targetType || search.actorId
+  );
 
   const updateFilter = (updates: Partial<AuditLogsSearch>) => {
     navigate({
@@ -146,7 +148,7 @@ export const AuditLogsFilters = ({
               variant="ghost"
             >
               Reset
-              <Cross2Icon className="ms-1 size-3" />
+              <X className="ms-1 size-3" />
             </Button>
           </>
         )}
@@ -169,7 +171,7 @@ export const AuditLogsFilters = ({
                 onClick={() => updateFilter({ event: undefined })}
                 type="button"
               >
-                <Cross2Icon className="size-3" />
+                <X className="size-3" />
               </button>
             </Badge>
           )}
@@ -177,11 +179,25 @@ export const AuditLogsFilters = ({
             <Badge className="gap-1 text-[11px]" variant="secondary">
               Target: {getTargetTypeLabel(search.targetType)}
               <button
+                aria-label="Clear target filter"
                 className="hover:text-foreground ml-0.5 transition-colors"
                 onClick={() => updateFilter({ targetType: undefined })}
                 type="button"
               >
-                <Cross2Icon className="size-3" />
+                <X className="size-3" />
+              </button>
+            </Badge>
+          )}
+          {search.actorId && (
+            <Badge className="gap-1 font-mono text-[11px]" variant="secondary">
+              Actor: {search.actorId}
+              <button
+                aria-label="Clear actor filter"
+                className="hover:text-foreground ml-0.5 transition-colors"
+                onClick={() => updateFilter({ actorId: undefined })}
+                type="button"
+              >
+                <X className="size-3" />
               </button>
             </Badge>
           )}

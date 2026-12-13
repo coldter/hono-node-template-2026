@@ -1,10 +1,10 @@
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  DoubleArrowLeftIcon,
-  DoubleArrowRightIcon,
-} from "@radix-ui/react-icons";
 import type { ReactTable, RowData } from "@tanstack/react-table";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from "lucide-react";
 
 import { cn, getPageNumbers } from "@/lib/utils";
 import { Button } from "@/modules/ui/button";
@@ -27,8 +27,9 @@ export const DataTablePagination = <TData extends RowData>({
   table,
   className,
 }: DataTablePaginationProps<TData>) => {
-  const currentPage = table.state.pagination.pageIndex + 1;
-  const totalPages = table.getPageCount();
+  const totalPages = Math.max(0, table.getPageCount());
+  const currentPage =
+    totalPages === 0 ? 0 : table.state.pagination.pageIndex + 1;
   const pageNumbers = getPageNumbers(currentPage, totalPages);
 
   return (
@@ -51,7 +52,7 @@ export const DataTablePagination = <TData extends RowData>({
             }}
             value={`${table.state.pagination.pageSize}`}
           >
-            <SelectTrigger className="h-8 w-[70px]">
+            <SelectTrigger aria-label="Rows per page" className="h-8 w-[70px]">
               <SelectValue placeholder={table.state.pagination.pageSize} />
             </SelectTrigger>
             <SelectContent side="top">
@@ -78,7 +79,7 @@ export const DataTablePagination = <TData extends RowData>({
             variant="outline"
           >
             <span className="sr-only">Go to first page</span>
-            <DoubleArrowLeftIcon className="h-4 w-4" />
+            <ChevronsLeft className="size-4" />
           </Button>
           <Button
             className="size-8 p-0"
@@ -87,7 +88,7 @@ export const DataTablePagination = <TData extends RowData>({
             variant="outline"
           >
             <span className="sr-only">Go to previous page</span>
-            <ChevronLeftIcon className="h-4 w-4" />
+            <ChevronLeft className="size-4" />
           </Button>
 
           {pageNumbers.map((pageNumber, index) => (
@@ -114,7 +115,7 @@ export const DataTablePagination = <TData extends RowData>({
             variant="outline"
           >
             <span className="sr-only">Go to next page</span>
-            <ChevronRightIcon className="h-4 w-4" />
+            <ChevronRight className="size-4" />
           </Button>
           <Button
             className="size-8 p-0 @max-md/content:hidden"
@@ -123,7 +124,7 @@ export const DataTablePagination = <TData extends RowData>({
             variant="outline"
           >
             <span className="sr-only">Go to last page</span>
-            <DoubleArrowRightIcon className="h-4 w-4" />
+            <ChevronsRight className="size-4" />
           </Button>
         </div>
       </div>

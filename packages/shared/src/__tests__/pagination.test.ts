@@ -46,15 +46,15 @@ describe(getPaginationParams, () => {
     ).toBe(PAGINATION_DEFAULTS.PER_PAGE);
   });
 
-  it("caps the page so the offset stays a safe integer", () => {
+  it("caps the page so the offset stays within signed 32-bit SQL INT bounds", () => {
     const capped = getPaginationParams({
       page: Number.MAX_VALUE,
       perPage: PAGINATION_DEFAULTS.MAX_PER_PAGE,
     });
 
-    expect(Number.isSafeInteger(capped.offset)).toBe(true);
+    expect(capped.offset).toBeLessThanOrEqual(2_147_483_647);
     expect(capped.page).toBe(
-      Math.floor(Number.MAX_SAFE_INTEGER / PAGINATION_DEFAULTS.MAX_PER_PAGE)
+      Math.floor(2_147_483_647 / PAGINATION_DEFAULTS.MAX_PER_PAGE) + 1
     );
   });
 
@@ -158,6 +158,24 @@ describe(createPaginatedResponse, () => {
       perPage: 2,
       prevPage: 1,
       total: 5,
+    });
+  });
+
+  it("sets hasPrev=false and prevPage=null when total is 0 even if page > 1", () => {
+    const emptyPastEnd = createPaginatedResponse({
+      data: [],
+      query: { page: 5 },
+      total: 0,
+    });
+
+    expect(emptyPastEnd.meta).toMatchObject({
+      hasNext: false,
+      hasPrev: false,
+      nextPage: null,
+      page: 5,
+      pageCount: 0,
+      prevPage: null,
+      total: 0,
     });
   });
 });

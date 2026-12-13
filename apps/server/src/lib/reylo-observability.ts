@@ -56,7 +56,7 @@ export const registerReyloObservability = (): void => {
         const label = ctx.query.source ?? "sql";
 
         if (env.NODE_ENV === "production") {
-          dbLogger.debug(`${styleText("cyanBright", "DB Query:")} ${label}`, {
+          dbLogger.debug(`DB Query: ${label}`, {
             durationMs,
             paramsCount: Object.keys(ctx.params).length,
           });

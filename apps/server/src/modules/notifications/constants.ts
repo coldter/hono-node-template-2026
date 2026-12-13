@@ -1,7 +1,33 @@
-import type {
-  NotificationChannel,
-  NotificationPriority,
-} from "@repo/shared/notifications";
+import type { Json } from "reylo";
+
+export const NOTIFICATION_CHANNEL = ["email", "push"] as const;
+
+export type NotificationChannel = (typeof NOTIFICATION_CHANNEL)[number];
+
+export const NOTIFICATION_STATUS = [
+  "pending",
+  "sent",
+  "delivered",
+  "failed",
+  "cancelled",
+] as const;
+
+export type NotificationStatus = (typeof NOTIFICATION_STATUS)[number];
+
+export const NOTIFICATION_PRIORITY = [
+  "low",
+  "medium",
+  "high",
+  "critical",
+] as const;
+
+export type NotificationPriority = (typeof NOTIFICATION_PRIORITY)[number];
+
+export const PUSH_PLATFORM = ["ios", "android", "web"] as const;
+
+export type PushPlatform = (typeof PUSH_PLATFORM)[number];
+
+export type NotificationProps = Record<string, Json>;
 
 export const NOTIFICATION_TYPES = {
   SECURITY_LOGIN_NEW_DEVICE: "security.login_new_device",
@@ -40,9 +66,6 @@ const NOTIFICATIONS_SORT_COLUMNS = {
   status: "status",
   type: "type",
 } as const;
-
-export type NotificationsSortColumn =
-  (typeof NOTIFICATIONS_SORT_COLUMNS)[keyof typeof NOTIFICATIONS_SORT_COLUMNS];
 
 export const NOTIFICATIONS_SORT_COLUMN_VALUES = Object.values(
   NOTIFICATIONS_SORT_COLUMNS
