@@ -8,6 +8,10 @@ const PUSH_PLATFORM = ["ios", "android", "web"] as const;
 
 export type PushPlatform = (typeof PUSH_PLATFORM)[number];
 
+const pushPlatformSchema = z
+  .enum(PUSH_PLATFORM)
+  .openapi("PushPlatform", { description: "Device platform", example: "ios" });
+
 export const notificationParamsSchema = z.object({
   notificationId: z
     .string()
@@ -46,27 +50,29 @@ export const listNotificationsQuerySchema = z
   })
   .extend(paginationQuerySchema.omit({ sort: true }).shape);
 
-const notificationSummarySchema = z.object({
-  body: z.string().openapi({ description: "Notification body text" }),
-  createdAt: z.iso.datetime().openapi({ description: "Created timestamp" }),
-  data: z
-    .record(z.string(), z.unknown())
-    .nullable()
-    .openapi({ description: "Optional structured metadata" }),
-  id: z.string().openapi({ description: "Notification ID" }),
-  isRead: z
-    .boolean()
-    .openapi({ description: "Whether the notification is read" }),
-  readAt: z.iso
-    .datetime()
-    .nullable()
-    .openapi({ description: "When the notification was read" }),
-  title: z.string().openapi({ description: "Notification title" }),
-  type: z.string().openapi({
-    description: "Notification type",
-    example: "security.new_device_login",
-  }),
-});
+const notificationSummarySchema = z
+  .object({
+    body: z.string().openapi({ description: "Notification body text" }),
+    createdAt: z.iso.datetime().openapi({ description: "Created timestamp" }),
+    data: z
+      .record(z.string(), z.unknown())
+      .nullable()
+      .openapi({ description: "Optional structured metadata" }),
+    id: z.string().openapi({ description: "Notification ID" }),
+    isRead: z
+      .boolean()
+      .openapi({ description: "Whether the notification is read" }),
+    readAt: z.iso
+      .datetime()
+      .nullable()
+      .openapi({ description: "When the notification was read" }),
+    title: z.string().openapi({ description: "Notification title" }),
+    type: z.string().openapi({
+      description: "Notification type",
+      example: "security.new_device_login",
+    }),
+  })
+  .openapi("NotificationSummary");
 
 export const listNotificationsResponseSchema = createPaginatedResponseSchema(
   notificationSummarySchema,
@@ -91,22 +97,27 @@ export const markReadResponseSchema = z.object({
   success: z.boolean().openapi({ description: "Operation success status" }),
 });
 
-const pushTokenSummarySchema = z.object({
-  createdAt: z.iso.datetime().openapi({ description: "Created timestamp" }),
-  deviceId: z.string().nullable().openapi({ description: "Device identifier" }),
-  deviceName: z.string().nullable().openapi({ description: "Device name" }),
-  id: z.string().openapi({ description: "Push token ID" }),
-  isActive: z.boolean().openapi({ description: "Whether token is active" }),
-  lastUsedAt: z.iso
-    .datetime()
-    .nullable()
-    .openapi({ description: "Last time token was used" }),
-  platform: z.enum(PUSH_PLATFORM).openapi({ description: "Device platform" }),
-  sessionId: z
-    .string()
-    .nullable()
-    .openapi({ description: "Associated session ID" }),
-});
+const pushTokenSummarySchema = z
+  .object({
+    createdAt: z.iso.datetime().openapi({ description: "Created timestamp" }),
+    deviceId: z
+      .string()
+      .nullable()
+      .openapi({ description: "Device identifier" }),
+    deviceName: z.string().nullable().openapi({ description: "Device name" }),
+    id: z.string().openapi({ description: "Push token ID" }),
+    isActive: z.boolean().openapi({ description: "Whether token is active" }),
+    lastUsedAt: z.iso
+      .datetime()
+      .nullable()
+      .openapi({ description: "Last time token was used" }),
+    platform: pushPlatformSchema,
+    sessionId: z
+      .string()
+      .nullable()
+      .openapi({ description: "Associated session ID" }),
+  })
+  .openapi("PushTokenSummary");
 
 export const listPushTokensResponseSchema = z.object({
   tokens: z.array(pushTokenSummarySchema),
@@ -120,10 +131,7 @@ export const registerPushTokenBodySchema = z.object({
     description: "Human-readable device name",
     example: "iPhone 15 Pro",
   }),
-  platform: z.enum(PUSH_PLATFORM).openapi({
-    description: "Device platform",
-    example: "ios",
-  }),
+  platform: pushPlatformSchema,
   token: z.string().min(1).openapi({
     description: "Firebase Cloud Messaging (FCM) device token",
   }),

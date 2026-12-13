@@ -5,6 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { getGetMyAccountQueryKey } from "@/api.gen/users";
 import { authClient } from "@/lib/auth-client";
 import { getInitials } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
@@ -64,7 +65,7 @@ export const ProfileInfoForm = () => {
         queryClient.invalidateQueries({
           queryKey: sessionQueryOptions.queryKey,
         }),
-        queryClient.invalidateQueries({ queryKey: ["account", "me"] }),
+        queryClient.invalidateQueries({ queryKey: getGetMyAccountQueryKey() }),
       ]);
       toast.success("Profile updated");
     } catch {

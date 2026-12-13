@@ -3,17 +3,21 @@ import type { createRoute } from "@hono/zod-openapi";
 
 type ResponseConfig = Parameters<typeof createRoute>[0]["responses"];
 
-export const successResponseSchema = z.object({
-  success: z.boolean().openapi({ description: "Operation success status" }),
-});
+export const successResponseSchema = z
+  .object({
+    success: z.boolean().openapi({ description: "Operation success status" }),
+  })
+  .openapi("SuccessResponse");
 
-const failWithErrorSchema = z.object({
-  error: z.object({
-    code: z.string().optional(),
-    details: z.string().optional(),
-    message: z.string().optional(),
-  }),
-});
+const failWithErrorSchema = z
+  .object({
+    error: z.object({
+      code: z.string().optional(),
+      details: z.string().optional(),
+      message: z.string().optional(),
+    }),
+  })
+  .openapi("ErrorResponse");
 
 export const commonErrorResponses = {
   400: {

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Bell, Settings, ShieldCheck } from "lucide-react";
 
-import { getMyAccount } from "@/api.gen/sdk.gen";
+import { useGetMyAccount } from "@/api.gen/users";
 import { Main } from "@/modules/layout/main";
 import { Badge } from "@/modules/ui/badge";
 import { Button } from "@/modules/ui/button";
@@ -13,10 +13,7 @@ import { sessionQueryOptions } from "@/query/session-query";
 export const Dashboard = () => {
   const { data: session } = useQuery(sessionQueryOptions);
 
-  const { data: account, isLoading } = useQuery({
-    queryFn: ({ signal }) => getMyAccount({ signal }),
-    queryKey: ["account", "me"] as const,
-  });
+  const { data: account, isLoading } = useGetMyAccount();
 
   const user = session?.user;
   const unreadCount = account?.notifications.unreadCount ?? 0;

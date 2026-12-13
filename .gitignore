@@ -12,3 +12,5 @@ storybook-static
 
 # Generated OpenAPI cache (regenerated via generate-openapi)
 apps/server/openapi.cache.json
+
+.tmp

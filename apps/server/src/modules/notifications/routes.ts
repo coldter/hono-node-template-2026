@@ -178,6 +178,7 @@ const notificationsRoutes = {
         content: {
           "application/json": { schema: registerPushTokenBodySchema },
         },
+        required: true,
       },
     },
     responses: {
