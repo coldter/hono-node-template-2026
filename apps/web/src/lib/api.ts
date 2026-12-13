@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 interface ApiErrorBody {
   error: {
     code?: string;
@@ -8,13 +6,23 @@ interface ApiErrorBody {
   };
 }
 
-const apiErrorBodySchema = z.object({
-  error: z.object({
-    code: z.string().optional().catch(undefined),
-    details: z.unknown().optional(),
-    message: z.string().optional().catch(undefined),
-  }),
-});
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+const parseApiErrorBody = (body: unknown): ApiErrorBody | null => {
+  if (!isRecord(body) || !isRecord(body.error)) {
+    return null;
+  }
+
+  return {
+    error: {
+      code: typeof body.error.code === "string" ? body.error.code : undefined,
+      details: body.error.details,
+      message:
+        typeof body.error.message === "string" ? body.error.message : undefined,
+    },
+  };
+};
 
 export class ApiError extends Error {
   error: ApiErrorBody["error"];
@@ -35,11 +43,9 @@ export class ApiError extends Error {
     body: TBody,
     cause?: unknown
   ): ApiError {
-    const parsed = apiErrorBodySchema.safeParse(body);
-
-    const errorBody: ApiErrorBody = parsed.success
-      ? parsed.data
-      : { error: { message: res.statusText || "Request failed" } };
+    const errorBody: ApiErrorBody = parseApiErrorBody(body) ?? {
+      error: { message: res.statusText || "Request failed" },
+    };
 
     return new ApiError(errorBody, res.status, cause);
   }

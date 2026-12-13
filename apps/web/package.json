@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "NODE_ENV=production vite build",
     "build-storybook": "storybook build",
     "typecheck": "tsc --noEmit",
     "dev": "vite --port=3001",

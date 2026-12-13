@@ -1,15 +1,42 @@
 import type * as React from "react";
-import { useEffect, useMemo, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import { SearchContext } from "@/context/search-context";
-import { CommandMenu } from "@/modules/common/command-menu";
+
+const LazyCommandMenu = lazy(async () => {
+  const { CommandMenu } = await import("@/modules/common/command-menu");
+
+  return { default: CommandMenu };
+});
 
 interface SearchProviderProps {
   children: React.ReactNode;
 }
 
 export const SearchProvider = ({ children }: SearchProviderProps) => {
-  const [open, setOpen] = useState(false);
+  const [state, setState] = useState({ hasOpened: false, open: false });
+
+  const setOpen = useCallback<React.Dispatch<React.SetStateAction<boolean>>>(
+    (action) => {
+      setState((prev) => {
+        const nextOpen =
+          typeof action === "function" ? action(prev.open) : action;
+
+        return {
+          hasOpened: prev.hasOpened || nextOpen,
+          open: nextOpen,
+        };
+      });
+    },
+    []
+  );
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -22,14 +49,21 @@ export const SearchProvider = ({ children }: SearchProviderProps) => {
     document.addEventListener("keydown", down);
 
     return () => document.removeEventListener("keydown", down);
-  }, []);
+  }, [setOpen]);
 
-  const value = useMemo(() => ({ open, setOpen }), [open]);
+  const value = useMemo(
+    () => ({ open: state.open, setOpen }),
+    [setOpen, state.open]
+  );
 
   return (
     <SearchContext value={value}>
       {children}
-      <CommandMenu />
+      {state.hasOpened && (
+        <Suspense fallback={null}>
+          <LazyCommandMenu />
+        </Suspense>
+      )}
     </SearchContext>
   );
 };

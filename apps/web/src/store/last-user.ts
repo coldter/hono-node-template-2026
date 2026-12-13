@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, devtools, persist } from "zustand/middleware";
 
-import type { SessionUser } from "@/modules/auth";
+import type { SessionUser } from "@/lib/auth-client";
 
 interface LastUser {
   email: string;
@@ -42,6 +42,6 @@ export const useLastUserStore = create<LastUserStoreState>()(
         version: 1,
       }
     ),
-    { name: "LastUserStore" }
+    { enabled: import.meta.env.DEV, name: "LastUserStore" }
   )
 );

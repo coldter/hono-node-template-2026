@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 
-import { SignOutDialog } from "@/modules/common/sign-out-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
 import { Button } from "@/modules/ui/button";
 import {
@@ -16,8 +15,15 @@ import {
 } from "@/modules/ui/dropdown-menu";
 import { sessionQueryOptions } from "@/query/session-query";
 
+const LazySignOutDialog = lazy(async () => {
+  const { SignOutDialog } = await import("@/modules/common/sign-out-dialog");
+
+  return { default: SignOutDialog };
+});
+
 export const ProfileDropdown = () => {
   const [open, setOpen] = useState(false);
+  const [hasOpened, setHasOpened] = useState(false);
   const { data: session } = useQuery(sessionQueryOptions);
   const user = session?.user;
 
@@ -56,13 +62,23 @@ export const ProfileDropdown = () => {
             </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => setOpen(true)} variant="destructive">
+          <DropdownMenuItem
+            onClick={() => {
+              setHasOpened(true);
+              setOpen(true);
+            }}
+            variant="destructive"
+          >
             Sign out
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <SignOutDialog onOpenChange={setOpen} open={open} />
+      {hasOpened && (
+        <Suspense fallback={null}>
+          <LazySignOutDialog onOpenChange={setOpen} open={open} />
+        </Suspense>
+      )}
     </>
   );
 };

@@ -33,6 +33,6 @@ export const useAlertStore = create<AlertStoreState>()(
         version: 1,
       }
     ),
-    { name: "AlertStore" }
+    { enabled: import.meta.env.DEV, name: "AlertStore" }
   )
 );

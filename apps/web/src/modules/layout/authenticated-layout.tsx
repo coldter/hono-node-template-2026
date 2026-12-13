@@ -10,6 +10,7 @@ import { ThemeSwitch } from "@/modules/common/theme-switch";
 import { AppSidebar } from "@/modules/layout/app-sidebar";
 import { Header } from "@/modules/layout/header";
 import { SidebarInset, SidebarProvider } from "@/modules/ui/sidebar";
+import { TooltipProvider } from "@/modules/ui/tooltip";
 
 const SIDEBAR_STORAGE_KEY = "app-sidebar-open";
 
@@ -40,26 +41,28 @@ export const AuthenticatedLayout = ({ children }: AuthenticatedLayoutProps) => {
 
   return (
     <SearchProvider>
-      <SidebarProvider onOpenChange={handleOpenChange} open={sidebarOpen}>
-        <SkipToMain />
-        <AppSidebar />
-        <SidebarInset
-          className={cn(
-            "@container/content",
-            "has-data-[layout=fixed]:h-svh",
-            "peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]"
-          )}
-        >
-          <Header fixed>
-            <Search />
-            <div className="ms-auto flex items-center space-x-4">
-              <ThemeSwitch />
-              <ProfileDropdown />
-            </div>
-          </Header>
-          {children ?? <Outlet />}
-        </SidebarInset>
-      </SidebarProvider>
+      <TooltipProvider delayDuration={0}>
+        <SidebarProvider onOpenChange={handleOpenChange} open={sidebarOpen}>
+          <SkipToMain />
+          <AppSidebar />
+          <SidebarInset
+            className={cn(
+              "@container/content",
+              "has-data-[layout=fixed]:h-svh",
+              "peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]"
+            )}
+          >
+            <Header fixed>
+              <Search />
+              <div className="ms-auto flex items-center space-x-4">
+                <ThemeSwitch />
+                <ProfileDropdown />
+              </div>
+            </Header>
+            {children ?? <Outlet />}
+          </SidebarInset>
+        </SidebarProvider>
+      </TooltipProvider>
     </SearchProvider>
   );
 };

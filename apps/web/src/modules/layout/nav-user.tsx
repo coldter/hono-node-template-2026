@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { BadgeCheck, ChevronsUpDown, LogOut, Palette } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 
-import { SignOutDialog } from "@/modules/common/sign-out-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
 import {
   DropdownMenu,
@@ -22,9 +21,16 @@ import {
 } from "@/modules/ui/sidebar";
 import { sessionQueryOptions } from "@/query/session-query";
 
+const LazySignOutDialog = lazy(async () => {
+  const { SignOutDialog } = await import("@/modules/common/sign-out-dialog");
+
+  return { default: SignOutDialog };
+});
+
 export const NavUser = () => {
   const { isMobile } = useSidebar();
   const [open, setOpen] = useState(false);
+  const [hasOpened, setHasOpened] = useState(false);
   const { data: session } = useQuery(sessionQueryOptions);
   const user = session?.user;
 
@@ -92,7 +98,10 @@ export const NavUser = () => {
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => setOpen(true)}
+                onClick={() => {
+                  setHasOpened(true);
+                  setOpen(true);
+                }}
                 variant="destructive"
               >
                 <LogOut />
@@ -103,7 +112,11 @@ export const NavUser = () => {
         </SidebarMenuItem>
       </SidebarMenu>
 
-      <SignOutDialog onOpenChange={setOpen} open={open} />
+      {hasOpened && (
+        <Suspense fallback={null}>
+          <LazySignOutDialog onOpenChange={setOpen} open={open} />
+        </Suspense>
+      )}
     </>
   );
 };

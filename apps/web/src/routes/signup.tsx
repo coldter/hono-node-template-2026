@@ -4,17 +4,22 @@ import {
   redirect,
   useNavigate,
 } from "@tanstack/react-router";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 
 import { Logo } from "@/assets/logo";
-import {
-  AuthStepTransition,
-  SignUpForm,
-  SignUpVerifyStep,
-} from "@/modules/auth";
+import { AuthStepTransition } from "@/modules/auth/auth-step-transition";
 import { LoginLeftPanel } from "@/modules/auth/login-left-panel";
+import { SignUpForm } from "@/modules/auth/sign-up-form";
+import { Skeleton } from "@/modules/ui/skeleton";
 import { sessionQueryOptions } from "@/query/session-query";
 import { useAlertStore } from "@/store/alert";
+
+const LazySignUpVerifyStep = lazy(async () => {
+  const { SignUpVerifyStep } =
+    await import("@/modules/auth/sign-up-verify-step");
+
+  return { default: SignUpVerifyStep };
+});
 
 const signupEnabled = import.meta.env.VITE_ENABLE_SIGNUP === "true";
 
@@ -67,16 +72,18 @@ const RouteComponent = () => {
                     We sent a verification code to {credentials.email}.
                   </p>
                 </div>
-                <SignUpVerifyStep
-                  email={credentials.email}
-                  onBack={() => setStep("form")}
-                  onSignInFallback={() => navigate({ to: "/login" })}
-                  onSuccess={() => {
-                    useAlertStore.getState().clearDownAlert();
-                    void navigate({ replace: true, to: "/dashboard" });
-                  }}
-                  password={credentials.password}
-                />
+                <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                  <LazySignUpVerifyStep
+                    email={credentials.email}
+                    onBack={() => setStep("form")}
+                    onSignInFallback={() => navigate({ to: "/login" })}
+                    onSuccess={() => {
+                      useAlertStore.getState().clearDownAlert();
+                      void navigate({ replace: true, to: "/dashboard" });
+                    }}
+                    password={credentials.password}
+                  />
+                </Suspense>
               </div>
             )}
           </AuthStepTransition>

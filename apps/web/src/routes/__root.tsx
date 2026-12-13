@@ -12,9 +12,8 @@ import { brand } from "@/lib/brand";
 import { initErrorReporting } from "@/lib/report-error";
 import AppError from "@/modules/common/app-error";
 import { DownAlert } from "@/modules/common/down-alert";
-import { NotFoundError } from "@/modules/errors/not-found-error";
+import { FullPageLoadingState } from "@/modules/common/full-page-loading-state";
 import { Toaster } from "@/modules/ui/sonner";
-import { TooltipProvider } from "@/modules/ui/tooltip";
 
 import "../index.css";
 
@@ -44,17 +43,27 @@ const Devtools = import.meta.env.DEV
     })
   : () => null;
 
+const LazyNotFoundError = lazy(async () => {
+  const { NotFoundError } = await import("@/modules/errors/not-found-error");
+
+  return { default: NotFoundError };
+});
+
+const NotFoundComponent = () => (
+  <Suspense fallback={<FullPageLoadingState />}>
+    <LazyNotFoundError />
+  </Suspense>
+);
+
 const RootComponent = () => (
   <>
     <HeadContent />
     <ThemeProvider>
-      <TooltipProvider delayDuration={0}>
-        <div className="flex min-h-svh flex-col">
-          <Outlet />
-        </div>
-        <Toaster richColors />
-        <DownAlert />
-      </TooltipProvider>
+      <div className="flex min-h-svh flex-col">
+        <Outlet />
+      </div>
+      <Toaster richColors />
+      <DownAlert />
     </ThemeProvider>
     <Suspense fallback={null}>
       <Devtools />
@@ -93,5 +102,5 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
       },
     ],
   }),
-  notFoundComponent: NotFoundError,
+  notFoundComponent: NotFoundComponent,
 });

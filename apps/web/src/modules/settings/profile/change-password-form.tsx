@@ -1,7 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { KeyRound } from "lucide-react";
-import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -16,7 +14,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/modules/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/modules/ui/field";
 import { sessionQueryOptions } from "@/query/session-query";
@@ -37,8 +34,15 @@ const changePasswordSchema = z
 
 type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
 
-export const ChangePasswordDialog = () => {
-  const [open, setOpen] = useState(false);
+interface ChangePasswordDialogProps {
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+}
+
+export const ChangePasswordDialog = ({
+  open,
+  onOpenChange,
+}: ChangePasswordDialogProps) => {
   const queryClient = useQueryClient();
 
   const form = useForm<ChangePasswordValues>({
@@ -68,14 +72,14 @@ export const ChangePasswordDialog = () => {
       });
       toast.success("Password changed successfully");
       form.reset();
-      setOpen(false);
+      onOpenChange(false);
     } catch {
       toast.error("Failed to change password");
     }
   };
 
   const handleOpenChange = (value: boolean) => {
-    setOpen(value);
+    onOpenChange(value);
 
     if (!value) {
       form.reset();
@@ -84,12 +88,6 @@ export const ChangePasswordDialog = () => {
 
   return (
     <Dialog onOpenChange={handleOpenChange} open={open}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
-          <KeyRound className="size-4" />
-          Change password
-        </Button>
-      </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Change password</DialogTitle>

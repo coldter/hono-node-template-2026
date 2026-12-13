@@ -1,5 +1,4 @@
 import { toast } from "sonner";
-import { z } from "zod";
 
 import { authClient } from "@/lib/auth-client";
 import { useAlertStore } from "@/store/alert";
@@ -16,20 +15,37 @@ const FALLBACK_MESSAGES = new Map<number, string>([
   [504, "Request timed out. Please try again."],
 ]);
 
-const thrownErrorSchema = z
-  .object({
-    error: z
-      .object({
-        message: z.string().optional().catch(undefined),
-      })
-      .optional()
-      .catch(undefined),
-    message: z.string().optional().catch(undefined),
-    status: z.number().optional().catch(undefined),
-  })
-  .catch({});
+interface ErrorDetails {
+  error?: {
+    message?: string;
+  };
+  message?: string;
+  status?: number;
+}
 
-type ErrorDetails = z.infer<typeof thrownErrorSchema>;
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+const parseErrorDetails = (error: unknown): ErrorDetails => {
+  if (!isRecord(error)) {
+    return {};
+  }
+
+  const nestedError = isRecord(error.error)
+    ? {
+        message:
+          typeof error.error.message === "string"
+            ? error.error.message
+            : undefined,
+      }
+    : undefined;
+
+  return {
+    error: nestedError,
+    message: typeof error.message === "string" ? error.message : undefined,
+    status: typeof error.status === "number" ? error.status : undefined,
+  };
+};
 
 interface GlobalErrorOptions {
   hasLocalErrorHandler?: boolean;
@@ -97,7 +113,7 @@ export const handleGlobalError = (
 ): Promise<boolean> => {
   console.error("Global query/mutation error:", error);
 
-  const details = thrownErrorSchema.parse(error);
+  const details = parseErrorDetails(error);
   const statusCode = details.status ?? 0;
 
   if (options.isSessionQuery) {
