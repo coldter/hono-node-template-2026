@@ -7,7 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { PasswordInput } from "@/modules/common/password-input";
 import { Badge } from "@/modules/ui/badge";
 import { Button } from "@/modules/ui/button";
-import { Label } from "@/modules/ui/label";
+import { Field, FieldLabel } from "@/modules/ui/field";
 import { sessionQueryOptions } from "@/query/session-query";
 
 type ConfirmAction = "enable" | "disable" | null;
@@ -108,7 +108,7 @@ export const TwoFactorSection = () => {
             <p className="text-sm leading-none font-medium">
               Two-factor authentication
             </p>
-            <Badge variant={isEnabled ? "default" : "outline"}>
+            <Badge variant={isEnabled ? "success-light" : "outline"}>
               {isEnabled ? "Enabled" : "Disabled"}
             </Badge>
           </div>
@@ -135,15 +135,15 @@ export const TwoFactorSection = () => {
           <p className="text-muted-foreground text-sm">
             Enter your password to {confirmAction} two-factor authentication.
           </p>
-          <div className="max-w-xs space-y-2">
-            <Label htmlFor="2fa-password">Password</Label>
+          <Field className="max-w-xs">
+            <FieldLabel htmlFor="2fa-password">Password</FieldLabel>
             <PasswordInput
               id="2fa-password"
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
               value={password}
             />
-          </div>
+          </Field>
           <div className="flex gap-2">
             <Button
               disabled={isLoading || !password}

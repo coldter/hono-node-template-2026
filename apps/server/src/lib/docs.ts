@@ -45,13 +45,24 @@ export const docs = async (
 
   if (env.NODE_ENV !== "production" || skipScalar) {
     const openApiDoc = app.getOpenAPI31Document(openApiConfig);
-    await fs.writeFile(
-      "./openapi.cache.json",
-      JSON.stringify(openApiDoc, null, 2)
-    );
-    logger.info(
-      `${styleText(["greenBright", "bold"], "\u2714")} OpenAPI document written to ./openapi.cache.json`
-    );
+    const serialized = JSON.stringify(openApiDoc, null, 2);
+    const cachePath = "./openapi.cache.json";
+    const tmpPath = "./openapi.cache.json.tmp";
+    let existing: string | null = null;
+
+    try {
+      existing = await fs.readFile(cachePath, "utf-8");
+    } catch {
+      // Cache does not exist yet.
+    }
+
+    if (existing !== serialized) {
+      await fs.writeFile(tmpPath, serialized);
+      await fs.rename(tmpPath, cachePath);
+      logger.info(
+        `${styleText(["greenBright", "bold"], "\u2714")} OpenAPI document written to ${cachePath}`
+      );
+    }
   }
 
   if (skipScalar) {

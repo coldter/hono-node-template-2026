@@ -14,7 +14,8 @@
     "tests",
     "scripts",
     "tsdown.config.ts",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "../../packages/email/src"
   ],
   "exclude": ["node_modules", "dist"]
 }

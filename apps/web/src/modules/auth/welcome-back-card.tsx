@@ -45,13 +45,14 @@ export const WelcomeBackCard = ({
           <ArrowRight className="ml-2 size-5" />
         </Button>
 
-        <button
-          className="text-muted-foreground hover:text-foreground w-full text-center text-sm hover:underline"
+        <Button
+          className="w-full"
           onClick={onSwitchAccount}
           type="button"
+          variant="ghost"
         >
           Not you? Use a different account
-        </button>
+        </Button>
       </div>
     </div>
   );

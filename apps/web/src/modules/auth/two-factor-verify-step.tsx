@@ -1,14 +1,15 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, Loader2, ShieldCheck } from "lucide-react";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { ChevronLeft, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { refreshSession } from "@/modules/auth/helpers";
 import { Button } from "@/modules/ui/button";
-import { Input } from "@/modules/ui/input";
-import { Label } from "@/modules/ui/label";
-import { sessionQueryOptions } from "@/query/session-query";
+import { Field, FieldGroup, FieldLabel } from "@/modules/ui/field";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/modules/ui/input-otp";
+import { Spinner } from "@/modules/ui/spinner";
 
 interface TwoFactorVerifyStepProps {
   email: string;
@@ -21,7 +22,6 @@ export const TwoFactorVerifyStep = ({
   onBack,
   onSuccess,
 }: TwoFactorVerifyStepProps) => {
-  const queryClient = useQueryClient();
   const [code, setCode] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -85,9 +85,7 @@ export const TwoFactorVerifyStep = ({
         return;
       }
 
-      await queryClient.invalidateQueries({
-        queryKey: sessionQueryOptions.queryKey,
-      });
+      await refreshSession();
       toast.success("Signed in successfully");
       onSuccess();
     } catch {
@@ -107,14 +105,16 @@ export const TwoFactorVerifyStep = ({
   return (
     <div className="space-y-6">
       <div className="flex items-center">
-        <button
+        <Button
           aria-label="Go back"
-          className="group bg-background hover:bg-accent flex size-10 items-center justify-center rounded-full border transition-colors"
+          className="rounded-full"
           onClick={onBack}
+          size="icon-lg"
           type="button"
+          variant="outline"
         >
-          <ChevronLeft className="text-muted-foreground group-hover:text-foreground size-6" />
-        </button>
+          <ChevronLeft />
+        </Button>
       </div>
 
       <div className="space-y-2">
@@ -131,49 +131,59 @@ export const TwoFactorVerifyStep = ({
         </p>
       </div>
 
-      <form className="space-y-4" onSubmit={handleSubmit}>
-        <div className="space-y-2">
-          <Label htmlFor="otp-code">Verification code</Label>
-          <Input
-            autoComplete="one-time-code"
-            disabled={isVerifying}
-            id="otp-code"
-            inputMode="numeric"
-            maxLength={6}
-            onChange={(e) => setCode(e.target.value.replaceAll(/\D/gu, ""))}
-            pattern="[0-9]{6}"
-            placeholder="000000"
-            ref={inputRef}
-            value={code}
-          />
-        </div>
+      <form onSubmit={handleSubmit}>
+        <FieldGroup className="gap-4">
+          <Field>
+            <FieldLabel htmlFor="otp-code">Verification code</FieldLabel>
+            <InputOTP
+              autoComplete="one-time-code"
+              disabled={isVerifying}
+              id="otp-code"
+              maxLength={6}
+              onChange={setCode}
+              pattern={REGEXP_ONLY_DIGITS}
+              ref={inputRef}
+              value={code}
+            >
+              <InputOTPGroup>
+                <InputOTPSlot index={0} />
+                <InputOTPSlot index={1} />
+                <InputOTPSlot index={2} />
+                <InputOTPSlot index={3} />
+                <InputOTPSlot index={4} />
+                <InputOTPSlot index={5} />
+              </InputOTPGroup>
+            </InputOTP>
+          </Field>
 
-        <Button
-          className="w-full"
-          disabled={isVerifying || code.trim().length !== 6}
-          type="submit"
-        >
-          {isVerifying ? (
-            <>
-              <Loader2 className="animate-spin" />
-              Verifying...
-            </>
-          ) : (
-            "Verify and sign in"
-          )}
-        </Button>
+          <Button
+            className="w-full"
+            disabled={isVerifying || code.trim().length !== 6}
+            type="submit"
+          >
+            {isVerifying ? (
+              <>
+                <Spinner data-icon="inline-start" />
+                Verifying...
+              </>
+            ) : (
+              "Verify and sign in"
+            )}
+          </Button>
+        </FieldGroup>
       </form>
 
       <p className="text-muted-foreground text-center text-sm">
         Didn&apos;t receive the code?{" "}
-        <button
-          className="text-primary font-medium underline-offset-4 hover:underline disabled:opacity-50"
+        <Button
+          className="h-auto p-0"
           disabled={isSending}
           onClick={handleResend}
           type="button"
+          variant="link"
         >
           {isSending ? "Sending..." : "Resend code"}
-        </button>
+        </Button>
       </p>
     </div>
   );

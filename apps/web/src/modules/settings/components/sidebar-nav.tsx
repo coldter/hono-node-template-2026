@@ -3,7 +3,7 @@ import type { JSX } from "react";
 
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/modules/ui/button";
-import { ScrollArea } from "@/modules/ui/scroll-area";
+import { ScrollArea, ScrollBar } from "@/modules/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -51,7 +51,6 @@ export const SidebarNav = ({ className, items, ...props }: SidebarNavProps) => {
 
       <ScrollArea
         className="bg-background hidden w-full min-w-40 px-1 py-2 md:block"
-        orientation="horizontal"
         type="always"
       >
         <nav
@@ -78,6 +77,7 @@ export const SidebarNav = ({ className, items, ...props }: SidebarNavProps) => {
             </Link>
           ))}
         </nav>
+        <ScrollBar orientation="horizontal" />
       </ScrollArea>
     </>
   );

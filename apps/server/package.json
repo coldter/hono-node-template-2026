@@ -8,7 +8,7 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit --runExternalCode",
     "db:seed": "tsx --import reylo/register scripts/seeds/index.ts",
-    "dev": "tsx --import reylo/register watch src/index.ts",
+    "dev": "tsx watch --import reylo/register src/index.ts",
     "generate-openapi": "tsx --import reylo/register scripts/generate-openapi.ts",
     "start": "node dist/index.mjs",
     "test": "vitest run",

@@ -14,8 +14,7 @@ export const Route = createFileRoute("/(protected)")({
       context.queryClient.getQueryData(sessionQueryOptions.queryKey)
     );
 
-    const session =
-      await context.queryClient.ensureQueryData(sessionQueryOptions);
+    const session = await context.queryClient.fetchQuery(sessionQueryOptions);
 
     if (!session) {
       if (hadCachedSession) {

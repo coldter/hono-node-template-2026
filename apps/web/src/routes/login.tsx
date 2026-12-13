@@ -38,7 +38,7 @@ const RouteComponent = () => {
   const handleSuccess = () => {
     useAlertStore.getState().clearDownAlert();
     const safeTarget = sanitizeRedirectPath(redirectTo);
-    router.history.push(safeTarget);
+    void router.navigate({ href: safeTarget, replace: true });
   };
 
   const handleTwoFactorRequired = (email: string) => {
@@ -120,7 +120,7 @@ const RouteComponent = () => {
 export const Route = createFileRoute("/login")({
   beforeLoad: async ({ context, search }) => {
     const session = await context.queryClient
-      .ensureQueryData(sessionQueryOptions)
+      .fetchQuery(sessionQueryOptions)
       .catch(() => null);
 
     if (session) {

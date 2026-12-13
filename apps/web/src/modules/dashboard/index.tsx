@@ -47,10 +47,14 @@ export const Dashboard = () => {
               </div>
             )}
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={user?.emailVerified ? "secondary" : "outline"}>
+              <Badge
+                variant={user?.emailVerified ? "success-light" : "outline"}
+              >
                 {user?.emailVerified ? "Email verified" : "Email unverified"}
               </Badge>
-              <Badge variant={user?.twoFactorEnabled ? "default" : "outline"}>
+              <Badge
+                variant={user?.twoFactorEnabled ? "success-light" : "outline"}
+              >
                 {user?.twoFactorEnabled ? "2FA enabled" : "2FA off"}
               </Badge>
             </div>

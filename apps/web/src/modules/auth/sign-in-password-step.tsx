@@ -2,6 +2,7 @@ import { ChevronLeft } from "lucide-react";
 
 import { getInitials } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
+import { Button } from "@/modules/ui/button";
 
 import { SignInForm } from "./sign-in-form";
 
@@ -31,14 +32,16 @@ export const SignInPasswordStep = ({
   return (
     <div className="space-y-6">
       <div className="flex items-center space-x-4">
-        <button
+        <Button
           aria-label="Go back"
-          className="group bg-background hover:bg-accent flex size-10 items-center justify-center rounded-full border transition-colors"
+          className="rounded-full"
           onClick={onBack}
+          size="icon-lg"
           type="button"
+          variant="outline"
         >
-          <ChevronLeft className="text-muted-foreground group-hover:text-foreground size-6" />
-        </button>
+          <ChevronLeft />
+        </Button>
         <div className="flex items-center space-x-3">
           <Avatar className="size-10">
             <AvatarImage alt={displayName} src={user.image ?? undefined} />

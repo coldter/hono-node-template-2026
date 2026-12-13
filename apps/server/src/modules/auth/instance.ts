@@ -243,7 +243,10 @@ const authConfig = {
           "sign-in": "Sign In Verification",
         };
 
-        logger.info(`Sending ${typeLabels[type]} OTP to ${maskEmail(email)}`);
+        logger.info(
+          `Sending ${typeLabels[type]} OTP to ${maskEmail(email)}`,
+          env.NODE_ENV === "development" ? { otp } : undefined
+        );
 
         const templateType =
           type === "change-email" ? "email-verification" : type;
@@ -278,7 +281,10 @@ const authConfig = {
       otpOptions: {
         period: TWO_FACTOR_CONFIG.twoFactorOtpPeriodMinutes,
         sendOTP({ user, otp }, ctx) {
-          logger.info(`Sending 2FA OTP to ${maskEmail(user.email)}`);
+          logger.info(
+            `Sending 2FA OTP to ${maskEmail(user.email)}`,
+            env.NODE_ENV === "development" ? { otp } : undefined
+          );
 
           const ipAddress = sanitizeHeaderText(
             resolveClientIpFromHeaders(ctx?.headers, env.TRUST_PROXY),

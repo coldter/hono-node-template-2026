@@ -3,14 +3,20 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/modules/ui/empty";
 
 interface FullPageEmptyStateProps {
   children?: React.ReactNode;
   className?: string;
   description?: string;
-
   icon?: LucideIcon;
-
   iconSlot?: ReactNode;
   title: string;
 }
@@ -25,23 +31,19 @@ export const FullPageEmptyState = ({
 }: FullPageEmptyStateProps) => (
   <div
     className={cn(
-      "flex min-h-[calc(100vh-theme(spacing.16))] items-center justify-center p-4 text-center",
+      "flex min-h-[calc(100vh-4rem)] items-center justify-center p-4 text-center",
       className
     )}
   >
-    <div className="flex w-full max-w-xl flex-col items-center justify-center p-8">
-      <div className="bg-card mb-6 flex h-24 w-24 items-center justify-center rounded-full shadow-sm">
-        {iconSlot ?? <Icon size={60} strokeWidth={1} />}
-      </div>
-
-      <div className="mb-4 space-y-1">
-        <h1 className="text-2xl font-semibold">{title}</h1>
-        {description && (
-          <p className="text-muted-foreground font-medium">{description}</p>
-        )}
-      </div>
-
-      {children}
-    </div>
+    <Empty className="max-w-xl flex-none">
+      <EmptyHeader>
+        <EmptyMedia className="size-16 rounded-full" variant="icon">
+          {iconSlot ?? <Icon className="size-8" strokeWidth={1.5} />}
+        </EmptyMedia>
+        <EmptyTitle className="text-xl font-semibold">{title}</EmptyTitle>
+        {description && <EmptyDescription>{description}</EmptyDescription>}
+      </EmptyHeader>
+      {children && <EmptyContent>{children}</EmptyContent>}
+    </Empty>
   </div>
 );

@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { KeyRound } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -18,14 +18,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/modules/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/modules/ui/form";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/modules/ui/field";
 import { sessionQueryOptions } from "@/query/session-query";
 
 const changePasswordSchema = z
@@ -105,65 +98,71 @@ export const ChangePasswordDialog = () => {
             must be at least 8 characters.
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form
-            className="space-y-4"
-            id="change-password-form"
-            onSubmit={form.handleSubmit(onSubmit)}
-          >
-            <FormField
+        <form id="change-password-form" onSubmit={form.handleSubmit(onSubmit)}>
+          <FieldGroup className="gap-4">
+            <Controller
               control={form.control}
               name="currentPassword"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Current password</FormLabel>
-                  <FormControl>
-                    <PasswordInput
-                      autoComplete="current-password"
-                      placeholder="Enter current password"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="current-password">
+                    Current password
+                  </FieldLabel>
+                  <PasswordInput
+                    aria-invalid={fieldState.invalid}
+                    autoComplete="current-password"
+                    id="current-password"
+                    placeholder="Enter current password"
+                    {...field}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
               )}
             />
-            <FormField
+            <Controller
               control={form.control}
               name="newPassword"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>New password</FormLabel>
-                  <FormControl>
-                    <PasswordInput
-                      autoComplete="new-password"
-                      placeholder="Enter new password"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="new-password">New password</FieldLabel>
+                  <PasswordInput
+                    aria-invalid={fieldState.invalid}
+                    autoComplete="new-password"
+                    id="new-password"
+                    placeholder="Enter new password"
+                    {...field}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
               )}
             />
-            <FormField
+            <Controller
               control={form.control}
               name="confirmPassword"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Confirm new password</FormLabel>
-                  <FormControl>
-                    <PasswordInput
-                      autoComplete="new-password"
-                      placeholder="Re-enter new password"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="confirm-password">
+                    Confirm new password
+                  </FieldLabel>
+                  <PasswordInput
+                    aria-invalid={fieldState.invalid}
+                    autoComplete="new-password"
+                    id="confirm-password"
+                    placeholder="Re-enter new password"
+                    {...field}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
               )}
             />
-          </form>
-        </Form>
+          </FieldGroup>
+        </form>
         <DialogFooter>
           <Button onClick={() => handleOpenChange(false)} variant="ghost">
             Cancel

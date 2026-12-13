@@ -1,14 +1,13 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { refreshSession } from "@/modules/auth/helpers";
 import { Button } from "@/modules/ui/button";
+import { Field, FieldGroup, FieldLabel } from "@/modules/ui/field";
 import { Input } from "@/modules/ui/input";
-import { Label } from "@/modules/ui/label";
-import { sessionQueryOptions } from "@/query/session-query";
+import { Spinner } from "@/modules/ui/spinner";
 
 interface SignInFormProps {
   initialEmail?: string;
@@ -23,7 +22,6 @@ export const SignInForm = ({
   initialEmail = "",
   showEmailField = true,
 }: SignInFormProps) => {
-  const queryClient = useQueryClient();
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -64,9 +62,7 @@ export const SignInForm = ({
         return;
       }
 
-      await queryClient.invalidateQueries({
-        queryKey: sessionQueryOptions.queryKey,
-      });
+      await refreshSession();
       toast.success("Signed in successfully");
       onSuccess?.();
     } catch (error) {
@@ -79,47 +75,49 @@ export const SignInForm = ({
   };
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
-      {showEmailField && (
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            autoComplete="email"
-            disabled={isLoading}
-            id="email"
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            required
-            type="email"
-            value={email}
-          />
-        </div>
-      )}
-
-      <div className="space-y-2">
-        <Label htmlFor="password">Password</Label>
-        <Input
-          autoComplete="current-password"
-          disabled={isLoading}
-          id="password"
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Enter your password"
-          required
-          type="password"
-          value={password}
-        />
-      </div>
-
-      <Button className="w-full" disabled={isLoading} type="submit">
-        {isLoading ? (
-          <>
-            <Loader2 className="animate-spin" />
-            Signing in...
-          </>
-        ) : (
-          "Sign in"
+    <form onSubmit={handleSubmit}>
+      <FieldGroup className="gap-4">
+        {showEmailField && (
+          <Field>
+            <FieldLabel htmlFor="email">Email</FieldLabel>
+            <Input
+              autoComplete="email"
+              disabled={isLoading}
+              id="email"
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              required
+              type="email"
+              value={email}
+            />
+          </Field>
         )}
-      </Button>
+
+        <Field>
+          <FieldLabel htmlFor="password">Password</FieldLabel>
+          <Input
+            autoComplete="current-password"
+            disabled={isLoading}
+            id="password"
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Enter your password"
+            required
+            type="password"
+            value={password}
+          />
+        </Field>
+
+        <Button className="w-full" disabled={isLoading} type="submit">
+          {isLoading ? (
+            <>
+              <Spinner data-icon="inline-start" />
+              Signing in...
+            </>
+          ) : (
+            "Sign in"
+          )}
+        </Button>
+      </FieldGroup>
     </form>
   );
 };

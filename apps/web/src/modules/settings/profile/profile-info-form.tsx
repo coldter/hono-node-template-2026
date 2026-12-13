@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -11,14 +11,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
 import { Badge } from "@/modules/ui/badge";
 import { Button } from "@/modules/ui/button";
 import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/modules/ui/form";
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/modules/ui/field";
 import { Input } from "@/modules/ui/input";
 import { sessionQueryOptions } from "@/query/session-query";
 
@@ -75,52 +73,53 @@ export const ProfileInfoForm = () => {
   };
 
   return (
-    <Form {...form}>
-      <form className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="flex items-center gap-4">
-          <Avatar className="size-16">
-            <AvatarImage alt={user?.name ?? ""} src={user?.image ?? ""} />
-            <AvatarFallback className="text-lg">
-              {getInitials(user?.name ?? "", { maxLength: 2 })}
-            </AvatarFallback>
-          </Avatar>
-          <div className="space-y-1">
-            <p className="leading-none font-medium">{user?.name ?? ""}</p>
-            <div className="flex items-center gap-2">
-              <p className="text-muted-foreground text-sm">
-                {user?.email ?? ""}
-              </p>
-              {user?.emailVerified ? (
-                <Badge variant="secondary">Verified</Badge>
-              ) : (
-                <Badge variant="outline">Unverified</Badge>
-              )}
-            </div>
+    <form className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
+      <div className="flex items-center gap-4">
+        <Avatar className="size-16">
+          <AvatarImage alt={user?.name ?? ""} src={user?.image ?? ""} />
+          <AvatarFallback className="text-lg">
+            {getInitials(user?.name ?? "", { maxLength: 2 })}
+          </AvatarFallback>
+        </Avatar>
+        <div className="space-y-1">
+          <p className="leading-none font-medium">{user?.name ?? ""}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-muted-foreground text-sm">{user?.email ?? ""}</p>
+            {user?.emailVerified ? (
+              <Badge variant="success-light">Verified</Badge>
+            ) : (
+              <Badge variant="outline">Unverified</Badge>
+            )}
           </div>
         </div>
-        <FormField
+      </div>
+      <FieldGroup>
+        <Controller
           control={form.control}
           name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Display name</FormLabel>
-              <FormControl>
-                <Input placeholder="Your name" {...field} />
-              </FormControl>
-              <FormDescription>
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="profile-name">Display name</FieldLabel>
+              <Input
+                aria-invalid={fieldState.invalid}
+                id="profile-name"
+                placeholder="Your name"
+                {...field}
+              />
+              <FieldDescription>
                 This is the name displayed on your profile and in emails.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
+              </FieldDescription>
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
           )}
         />
-        <Button
-          disabled={form.formState.isSubmitting || !form.formState.isDirty}
-          type="submit"
-        >
-          {form.formState.isSubmitting ? "Saving..." : "Save changes"}
-        </Button>
-      </form>
-    </Form>
+      </FieldGroup>
+      <Button
+        disabled={form.formState.isSubmitting || !form.formState.isDirty}
+        type="submit"
+      >
+        {form.formState.isSubmitting ? "Saving..." : "Save changes"}
+      </Button>
+    </form>
   );
 };

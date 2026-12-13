@@ -1,4 +1,6 @@
-import * as CollapsiblePrimitive from "@radix-ui/react-collapsible";
+"use client";
+
+import { Collapsible as CollapsiblePrimitive } from "radix-ui";
 
 const Collapsible = ({
   ...props
@@ -24,4 +26,4 @@ const CollapsibleContent = ({
   />
 );
 
-export { Collapsible, CollapsibleContent, CollapsibleTrigger };
+export { Collapsible, CollapsibleTrigger, CollapsibleContent };

@@ -27,6 +27,17 @@
   --sidebar-accent-foreground: oklch(0.199 0.028 264.531);
   --sidebar-border: oklch(0.929 0.011 264.531);
   --sidebar-ring: var(--ring);
+  --destructive-foreground: var(--color-red-800);
+  --success: var(--color-emerald-500);
+  --success-foreground: var(--color-emerald-900);
+  --info: var(--color-violet-500);
+  --info-foreground: var(--color-violet-900);
+  --warning: var(--color-yellow-500);
+  --warning-foreground: var(--color-yellow-900);
+  --invert: var(--color-zinc-900);
+  --invert-foreground: var(--color-zinc-50);
+  --focus: var(--color-indigo-500);
+  --focus-foreground: var(--color-indigo-900);
 }
 
 .dark {
@@ -54,24 +65,20 @@
   --sidebar-accent: oklch(0.279 0.029 264.182);
   --sidebar-accent-foreground: oklch(0.984 0.003 264.536);
   --sidebar-border: oklch(0.279 0.029 264.182);
+  --destructive-foreground: var(--color-red-600);
+  --success: var(--color-emerald-500);
+  --success-foreground: var(--color-emerald-600);
+  --info: var(--color-violet-500);
+  --info-foreground: var(--color-violet-600);
+  --warning: var(--color-yellow-500);
+  --warning-foreground: var(--color-yellow-600);
+  --invert: var(--color-zinc-700);
+  --invert-foreground: var(--color-zinc-50);
+  --focus: var(--color-indigo-500);
+  --focus-foreground: var(--color-indigo-400);
 }
 
 @theme inline {
-  --color-slate-0: oklch(1 0 0);
-  --color-slate-50: oklch(0.984 0.003 264.536);
-  --color-slate-100: oklch(0.968 0.007 264.536);
-  --color-slate-200: oklch(0.929 0.011 264.531);
-  --color-slate-300: oklch(0.869 0.014 264.531);
-  --color-slate-400: oklch(0.704 0.018 264.364);
-  --color-slate-500: oklch(0.554 0.022 264.364);
-  --color-slate-600: oklch(0.446 0.024 264.182);
-  --color-slate-700: oklch(0.372 0.026 264.182);
-  --color-slate-800: oklch(0.279 0.029 264.182);
-  --color-slate-900: oklch(0.199 0.028 264.531);
-  --color-slate-950: oklch(0.106 0.021 264.531);
-
-  --color-white: oklch(1 0 0);
-
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
 
   --shadow-sm: 0px 1px 2px 0px rgba(0, 0, 0, 0.05);
@@ -80,11 +87,10 @@
   --shadow-lg:
     0px 12px 32px -4px rgba(0, 0, 0, 0.08), 0px 4px 8px -2px rgba(0, 0, 0, 0.08);
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-DEFAULT: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
   --radius-full: 9999px;
 
   --color-background: var(--background);
@@ -113,4 +119,15 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-invert: var(--invert);
+  --color-invert-foreground: var(--invert-foreground);
+  --color-focus: var(--focus);
+  --color-focus-foreground: var(--focus-foreground);
 }

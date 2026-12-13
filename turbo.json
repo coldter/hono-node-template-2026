@@ -30,6 +30,11 @@
       "cache": false,
       "persistent": true
     },
+    "web#dev": {
+      "dependsOn": ["generate-client"],
+      "cache": false,
+      "persistent": true
+    },
     "preview": {
       "cache": false,
       "persistent": true

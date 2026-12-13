@@ -7,8 +7,10 @@ export const clearSession = () => {
   queryClient.clear();
 };
 
-const resetSessionQuery = () => {
+export const refreshSession = () => {
   queryClient.removeQueries({ queryKey: sessionQueryOptions.queryKey });
+
+  return queryClient.fetchQuery(sessionQueryOptions);
 };
 
 export const sanitizeRedirectPath = (
@@ -43,10 +45,12 @@ export const signOutAndReset = async (
     return false;
   }
 
-  resetSessionQuery();
+  queryClient.setQueryData(sessionQueryOptions.queryKey, null);
   useAlertStore.getState().clearDownAlert();
   await onAfterSignOut();
-  queryClient.clear();
+  queryClient.removeQueries({
+    predicate: (query) => query.queryKey[0] !== sessionQueryOptions.queryKey[0],
+  });
 
   return true;
 };

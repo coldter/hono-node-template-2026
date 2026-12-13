@@ -73,7 +73,7 @@ const RouteComponent = () => {
                   onSignInFallback={() => navigate({ to: "/login" })}
                   onSuccess={() => {
                     useAlertStore.getState().clearDownAlert();
-                    navigate({ to: "/dashboard" });
+                    void navigate({ replace: true, to: "/dashboard" });
                   }}
                   password={credentials.password}
                 />
@@ -93,7 +93,7 @@ export const Route = createFileRoute("/signup")({
     }
 
     const session = await context.queryClient
-      .ensureQueryData(sessionQueryOptions)
+      .fetchQuery(sessionQueryOptions)
       .catch(() => null);
 
     if (session) {

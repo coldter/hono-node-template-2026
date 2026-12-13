@@ -1,14 +1,14 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { refreshSession } from "@/modules/auth/helpers";
 import { Button } from "@/modules/ui/button";
-import { Input } from "@/modules/ui/input";
-import { Label } from "@/modules/ui/label";
-import { sessionQueryOptions } from "@/query/session-query";
+import { Field, FieldGroup, FieldLabel } from "@/modules/ui/field";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/modules/ui/input-otp";
+import { Spinner } from "@/modules/ui/spinner";
 
 interface SignUpVerifyStepProps {
   email: string;
@@ -25,7 +25,6 @@ export const SignUpVerifyStep = ({
   onBack,
   onSignInFallback,
 }: SignUpVerifyStepProps) => {
-  const queryClient = useQueryClient();
   const [otp, setOtp] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -73,9 +72,7 @@ export const SignUpVerifyStep = ({
         return;
       }
 
-      await queryClient.invalidateQueries({
-        queryKey: sessionQueryOptions.queryKey,
-      });
+      await refreshSession();
       toast.success("Welcome!");
       onSuccess();
     } catch (error) {
@@ -115,59 +112,69 @@ export const SignUpVerifyStep = ({
 
   return (
     <div className="space-y-6">
-      <form className="space-y-4" onSubmit={handleSubmit}>
-        <div className="space-y-2">
-          <Label htmlFor="otp">Verification code</Label>
-          <Input
-            autoComplete="one-time-code"
+      <form onSubmit={handleSubmit}>
+        <FieldGroup className="gap-4">
+          <Field>
+            <FieldLabel htmlFor="otp">Verification code</FieldLabel>
+            <InputOTP
+              autoComplete="one-time-code"
+              disabled={isLoading}
+              id="otp"
+              maxLength={6}
+              onChange={setOtp}
+              pattern={REGEXP_ONLY_DIGITS}
+              ref={inputRef}
+              value={otp}
+            >
+              <InputOTPGroup>
+                <InputOTPSlot index={0} />
+                <InputOTPSlot index={1} />
+                <InputOTPSlot index={2} />
+                <InputOTPSlot index={3} />
+                <InputOTPSlot index={4} />
+                <InputOTPSlot index={5} />
+              </InputOTPGroup>
+            </InputOTP>
+          </Field>
+
+          <Button
+            className="w-full"
+            disabled={isLoading || otp.trim().length !== 6}
+            type="submit"
+          >
+            {isLoading ? (
+              <>
+                <Spinner data-icon="inline-start" />
+                Verifying...
+              </>
+            ) : (
+              "Verify email"
+            )}
+          </Button>
+
+          <Button
+            className="w-full"
             disabled={isLoading}
-            id="otp"
-            inputMode="numeric"
-            maxLength={6}
-            onChange={(e) => setOtp(e.target.value.replaceAll(/\D/gu, ""))}
-            pattern="[0-9]{6}"
-            placeholder="000000"
-            ref={inputRef}
-            value={otp}
-          />
-        </div>
-
-        <Button
-          className="w-full"
-          disabled={isLoading || otp.trim().length !== 6}
-          type="submit"
-        >
-          {isLoading ? (
-            <>
-              <Loader2 className="animate-spin" />
-              Verifying...
-            </>
-          ) : (
-            "Verify email"
-          )}
-        </Button>
-
-        <Button
-          className="w-full"
-          disabled={isLoading}
-          onClick={onBack}
-          type="button"
-          variant="ghost"
-        >
-          Back
-        </Button>
+            onClick={onBack}
+            type="button"
+            variant="ghost"
+          >
+            Back
+          </Button>
+        </FieldGroup>
       </form>
 
       <p className="text-muted-foreground text-center text-sm">
         Didn&apos;t receive the code?{" "}
-        <button
-          className="text-primary font-medium underline-offset-4 hover:underline disabled:opacity-50"
+        <Button
+          className="h-auto p-0"
           disabled={isSending}
           onClick={handleResend}
           type="button"
+          variant="link"
         >
           {isSending ? "Sending..." : "Resend code"}
-        </button>
+        </Button>
       </p>
     </div>
   );
