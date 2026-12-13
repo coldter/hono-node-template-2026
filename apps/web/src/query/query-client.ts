@@ -24,11 +24,12 @@ export const queryClient: QueryClient = new QueryClient({
       retry: false,
     },
     queries: {
-      gcTime: 1000 * 60 * 60 * 24,
-      refetchOnReconnect: true,
+      gcTime: 0,
+      refetchOnMount: true,
+      refetchOnReconnect: false,
       refetchOnWindowFocus: false,
       retry: false,
-      staleTime: 1000 * 30,
+      staleTime: 0,
     },
   },
   mutationCache: new MutationCache({

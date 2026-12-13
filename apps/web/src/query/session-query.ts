@@ -5,7 +5,6 @@ import { authClient } from "@/lib/auth-client";
 import type { Session } from "@/lib/auth-client";
 
 export const sessionQueryOptions = queryOptions({
-  gcTime: 5 * 60_000,
   queryFn: async (): Promise<Session | null> => {
     const { data, error } = await authClient.getSession();
 
@@ -25,5 +24,4 @@ export const sessionQueryOptions = queryOptions({
     return data ?? null;
   },
   queryKey: ["session"] as const,
-  staleTime: 60_000,
 });

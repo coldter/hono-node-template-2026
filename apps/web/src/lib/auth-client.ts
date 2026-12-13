@@ -12,6 +12,9 @@ const trimmedPath = pathname.replace(/\/+$/u, "");
 export const authClient = createAuthClient({
   basePath: trimmedPath ? `${trimmedPath}/api/auth` : "/api/auth",
   baseURL: origin,
+  fetchOptions: {
+    retry: 0,
+  },
   plugins: [
     emailOTPClient(),
     twoFactorClient(),
